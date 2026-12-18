@@ -54,6 +54,25 @@ test('reports backup success and bulk validation errors through Tribal Wars UI m
   assert.match(messages[1][1], /village list changed/i);
 });
 
+test('spaces request starts by 200 ms without adding delay after a slow response', async () => {
+  let clock = 0;
+  const starts = [];
+  const { panel, section } = setup({
+    now: () => clock,
+    wait: async (delay) => { clock += delay; },
+    send: async (_url, options) => {
+      starts.push(clock);
+      clock += options.body.get('text') === '0001 Foobar' ? 350 : 50;
+      return { ok: true, json: async () => ({ response: { raw: options.body.get('text') } }) };
+    },
+  });
+  panel.querySelector('[name=mode]').value = 'numbered';
+  panel.querySelector('form').dispatchEvent(new panel.ownerDocument.defaultView.Event('input', { bubbles: true }));
+  section.querySelector('[data-apply]').click();
+  await new Promise(setImmediate);
+  assert.deepEqual(starts, [0, 350, 550]);
+});
+
 test('cancellation and changing the preview never send a request', async () => {
   const { window, panel, section, calls } = setup({ confirm: () => false });
   section.querySelector('[data-backup]').click();

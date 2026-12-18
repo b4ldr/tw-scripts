@@ -1,4 +1,4 @@
-// Version: 0.1.3
+// Version: 0.1.4
 (() => {
   // src/scripts/village-renamer/naming.mjs
   function proposeNames(villages, { mode, name = "", names = [], numbered = false, force = false }) {
@@ -395,8 +395,22 @@
     }));
   }
 
+  // src/scripts/village-renamer/request-throttle.mjs
+  function createRequestThrottle({ intervalMs = 200, wait, now = () => performance.now() }) {
+    if (!Number.isFinite(intervalMs) || intervalMs < 0) throw new Error("Request interval must be a non-negative number.");
+    if (typeof wait !== "function" || typeof now !== "function") throw new Error("Request throttle requires wait and clock functions.");
+    let lastStartedAt = null;
+    return async function waitForRequestSlot() {
+      if (lastStartedAt !== null) {
+        const remaining = intervalMs - (now() - lastStartedAt);
+        if (remaining > 0) await wait(remaining);
+      }
+      lastStartedAt = now();
+    };
+  }
+
   // src/scripts/village-renamer/bulk-ui.mjs
-  function mountBulk(document2, panel, { confirm, confirmDelete = (record) => document2.defaultView.confirm(`Delete backup \u201C${record.name || record.createdAt}\u201D?`), getToken, send, getStorage = () => document2.defaultView.localStorage, wait = () => new Promise((resolve) => setTimeout(resolve, 1e3)) }) {
+  function mountBulk(document2, panel, { confirm, confirmDelete = (record) => document2.defaultView.confirm(`Delete backup \u201C${record.name || record.createdAt}\u201D?`), getToken, send, getStorage = () => document2.defaultView.localStorage, wait = (delay) => new Promise((resolve) => setTimeout(resolve, delay)), now = () => document2.defaultView.performance.now() }) {
     const villages = extractVillages(document2);
     const pageUrl = document2.location.href;
     const form = panel.querySelector("form");
@@ -438,6 +452,7 @@
     let restorePlan = null;
     let stopping = false;
     const getStore = () => createBackupStore(getStorage(), document2.location.origin);
+    const waitForRequestSlot = createRequestThrottle({ intervalMs: 200, wait, now });
     function refreshBackups(selectedKey = backupList.value) {
       const backups = getStore().list();
       backupList.replaceChildren();
@@ -580,10 +595,8 @@
         const force = form.elements.force.checked;
         const expected = snapshot();
         verify(expected, force);
-        const totalChanges = expected.filter((village) => !village.unassigned && (force || village.name !== village.proposedName)).length;
         const waiting = expected.filter((village) => village.unassigned).length;
         const waitingMessage = `${waiting} ${waiting === 1 ? "village is" : "villages are"} waiting for a name.`;
-        let completed = 0;
         const result = await applyRenames({
           proposals: expected,
           force,
@@ -599,6 +612,7 @@
           rename: async (village) => {
             verify(expected, force);
             status.textContent = `Renaming ${village.name} [${village.id}]...`;
+            await waitForRequestSlot();
             await renameVillage({
               id: village.id,
               name: village.proposedName,
@@ -608,8 +622,6 @@
                 return send(...args);
               }
             });
-            completed += 1;
-            if (completed < totalChanges && !stopping) await wait();
           }
         });
         if (result.status === "cancelled") status.textContent = "Cancelled. No request was sent.";
@@ -666,8 +678,6 @@
           if (JSON.stringify(getStore().get(plan.key)) !== plan.record) throw new Error("The selected backup is unavailable or has changed.");
         };
         verifyRestore();
-        const totalChanges = plan.proposals.filter((village) => village.name !== village.proposedName).length;
-        let completed = 0;
         const result = await applyRenames({
           proposals: plan.proposals,
           confirm: (changes) => {
@@ -682,6 +692,7 @@
           rename: async (village) => {
             verifyRestore();
             status.textContent = `Restoring ${village.name} [${village.id}]...`;
+            await waitForRequestSlot();
             await renameVillage({
               id: village.id,
               name: village.proposedName,
@@ -691,8 +702,6 @@
                 return send(...args);
               }
             });
-            completed += 1;
-            if (completed < totalChanges && !stopping) await wait();
           }
         });
         if (result.status === "cancelled") status.textContent = "Restore cancelled. No request was sent.";

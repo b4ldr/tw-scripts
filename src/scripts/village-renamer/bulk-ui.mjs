@@ -5,8 +5,9 @@ import { applyRenames } from './rename-workflow.mjs';
 import { createBackupStore } from './backup-store.mjs';
 import { prepareRestore } from './restore-preview.mjs';
 import { notifyTribalWarsUI } from './tribal-wars-ui.mjs';
+import { createRequestThrottle } from './request-throttle.mjs';
 
-export function mountBulk(document, panel, { confirm, confirmDelete = (record) => document.defaultView.confirm(`Delete backup “${record.name || record.createdAt}”?`), getToken, send, getStorage = () => document.defaultView.localStorage, wait = () => new Promise((resolve) => setTimeout(resolve, 1000)) }) {
+export function mountBulk(document, panel, { confirm, confirmDelete = (record) => document.defaultView.confirm(`Delete backup “${record.name || record.createdAt}”?`), getToken, send, getStorage = () => document.defaultView.localStorage, wait = (delay) => new Promise((resolve) => setTimeout(resolve, delay)), now = () => document.defaultView.performance.now() }) {
   const villages = extractVillages(document);
   const pageUrl = document.location.href;
   const form = panel.querySelector('form');
@@ -49,6 +50,7 @@ export function mountBulk(document, panel, { confirm, confirmDelete = (record) =
   let stopping = false;
 
   const getStore = () => createBackupStore(getStorage(), document.location.origin);
+  const waitForRequestSlot = createRequestThrottle({ intervalMs: 200, wait, now });
 
   function refreshBackups(selectedKey = backupList.value) {
     const backups = getStore().list();
@@ -194,10 +196,8 @@ export function mountBulk(document, panel, { confirm, confirmDelete = (record) =
       const force = form.elements.force.checked;
       const expected = snapshot();
       verify(expected, force);
-      const totalChanges = expected.filter((village) => !village.unassigned && (force || village.name !== village.proposedName)).length;
       const waiting = expected.filter((village) => village.unassigned).length;
       const waitingMessage = `${waiting} ${waiting === 1 ? 'village is' : 'villages are'} waiting for a name.`;
-      let completed = 0;
       const result = await applyRenames({
         proposals: expected,
         force,
@@ -213,14 +213,13 @@ export function mountBulk(document, panel, { confirm, confirmDelete = (record) =
         rename: async (village) => {
           verify(expected, force);
           status.textContent = `Renaming ${village.name} [${village.id}]...`;
+          await waitForRequestSlot();
           await renameVillage({
             id: village.id,
             name: village.proposedName,
             token: getToken(),
             send: (...args) => { attempted = true; return send(...args); },
           });
-          completed += 1;
-          if (completed < totalChanges && !stopping) await wait();
         },
       });
       if (result.status === 'cancelled') status.textContent = 'Cancelled. No request was sent.';
@@ -277,8 +276,6 @@ export function mountBulk(document, panel, { confirm, confirmDelete = (record) =
         if (JSON.stringify(getStore().get(plan.key)) !== plan.record) throw new Error('The selected backup is unavailable or has changed.');
       };
       verifyRestore();
-      const totalChanges = plan.proposals.filter((village) => village.name !== village.proposedName).length;
-      let completed = 0;
       const result = await applyRenames({
         proposals: plan.proposals,
         confirm: (changes) => {
@@ -293,14 +290,13 @@ export function mountBulk(document, panel, { confirm, confirmDelete = (record) =
         rename: async (village) => {
           verifyRestore();
           status.textContent = `Restoring ${village.name} [${village.id}]...`;
+          await waitForRequestSlot();
           await renameVillage({
             id: village.id,
             name: village.proposedName,
             token: getToken(),
             send: (...args) => { attempted = true; return send(...args); },
           });
-          completed += 1;
-          if (completed < totalChanges && !stopping) await wait();
         },
       });
       if (result.status === 'cancelled') status.textContent = 'Restore cancelled. No request was sent.';
