@@ -2,11 +2,12 @@
   "name": "tribal-wars-village-renamer",
   "private": true,
   "scripts": {
-    "build": "esbuild game-entry.mjs --bundle --format=iife --outfile=dist/village-renamer-preview.js && esbuild canary-entry.mjs --bundle --format=iife --outfile=dist/village-renamer-canary.js",
+    "build": "node scripts/build.mjs",
     "test": "node --test"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",
-    "happy-dom": "^21.0.4"
+    "happy-dom": "^21.0.4",
+    "jquery": "^3.8.0"
   }
 }

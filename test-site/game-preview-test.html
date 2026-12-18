@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Village Renamer mock game</title></head>
+<body>
+  <h1>Mock village overview</h1>
+  <table>
+    <tr><td><span class="quickedit-vn" data-id="12121" data-length="32"><span class="quickedit-content"><a href="#"><span class="quickedit-label" data-text="Old Village Name">Old Village Name (430|414) K44</span></a><a class="rename-icon" href="#" title="Rename"></a></span></span></td></tr>
+    <tr><td><span class="quickedit-vn" data-id="7193" data-length="32"><span class="quickedit-content"><a href="#"><span class="quickedit-label" data-text="Orbit City">Orbit City (406|505) K54</span></a><a class="rename-icon" href="#" title="Rename"></a></span></span></td></tr>
+    <tr><td><span class="quickedit-vn" data-id="7194" data-length="32"><span class="quickedit-content"><a href="#"><span class="quickedit-label" data-text="Northgate">Northgate (407|505) K54</span></a><a class="rename-icon" href="#" title="Rename"></a></span></span></td></tr>
+  </table>
+  <script type="module">
+    import { mountGamePreview } from '../src/scripts/village-renamer/game-preview.mjs';
+    import { mountMockRename } from './mock-rename-ui.mjs';
+    mountMockRename(document, mountGamePreview(document));
+  </script>
+</body>
+</html>

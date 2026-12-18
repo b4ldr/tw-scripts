@@ -1,0 +1,568 @@
+(() => {
+  // src/scripts/village-renamer/naming.mjs
+  function proposeNames(villages, { mode, name = "", names = [], numbered = false }) {
+    if (!Array.isArray(villages)) throw new Error("Villages must be a list.");
+    let selectedNames;
+    if (mode === "same" || mode === "numbered") {
+      const trimmedName = name.trim();
+      if (!trimmedName) throw new Error("Enter a village name.");
+      selectedNames = villages.map(() => trimmedName);
+    } else if (mode === "unique") {
+      selectedNames = names.map((entry) => entry.trim()).filter(Boolean);
+      if (new Set(selectedNames.map((entry) => entry.toLocaleLowerCase())).size !== selectedNames.length) {
+        throw new Error("Unique names must not contain duplicates.");
+      }
+      if (selectedNames.length < villages.length) {
+        throw new Error("Enter at least one distinct name per village.");
+      }
+    } else {
+      throw new Error("Select a naming mode.");
+    }
+    return villages.map((village, index) => ({
+      ...village,
+      proposedName: `${mode === "numbered" || mode === "unique" && numbered ? `${String(index + 1).padStart(4, "0")} ` : ""}${selectedNames[index]}`
+    }));
+  }
+
+  // src/scripts/village-renamer/villages.mjs
+  function extractVillages(root) {
+    const elements = [...root.querySelectorAll(".quickedit-vn")];
+    if (elements.length === 0) throw new Error("No villages found on this page.");
+    const ids = /* @__PURE__ */ new Set();
+    return elements.map((element) => {
+      const id = element.getAttribute("data-id");
+      const label = element.querySelector(".quickedit-label");
+      const name = label?.getAttribute("data-text");
+      if (!id || !/^\d+$/.test(id) || !name?.trim()) {
+        throw new Error("A village is missing a valid ID or name.");
+      }
+      if (ids.has(id)) throw new Error(`Duplicate village ID: ${id}.`);
+      ids.add(id);
+      const coordinates = label.textContent.match(/\((\d+\|\d+)\)\s*K\d+\s*$/)?.[1] ?? "";
+      return { id, name, coordinates };
+    });
+  }
+
+  // src/scripts/village-renamer/game-preview.mjs
+  function mountGamePreview(document2) {
+    if (document2.getElementById("village-renamer-preview")) {
+      throw new Error("Village Renamer is already open.");
+    }
+    const villages = extractVillages(document2);
+    const panel = document2.createElement("section");
+    panel.id = "village-renamer-preview";
+    panel.innerHTML = `
+    <style>
+      #village-renamer-preview { margin: 12px 0; padding: 14px; border: 1px solid #9d8b69; background: #f4e4bc; color: #281e14; font: 14px/1.4 sans-serif; }
+      #village-renamer-preview h2 { margin: 0 0 8px; font-size: 18px; }
+      #village-renamer-preview p { margin: 8px 0; }
+      #village-renamer-preview label { display: block; margin: 8px 0; }
+      #village-renamer-preview input[type=text], #village-renamer-preview textarea { display: block; box-sizing: border-box; max-width: 100%; width: 300px; margin-top: 4px; }
+      #village-renamer-preview table { width: 100%; border-collapse: collapse; margin-top: 12px; text-align: left; }
+      #village-renamer-preview th, #village-renamer-preview td { padding: 6px; border: 1px solid #c5b18a; overflow-wrap: anywhere; }
+      #village-renamer-preview [hidden] { display: none; }
+      #village-renamer-preview .renamer-error { color: #8d2418; font-weight: bold; }
+    </style>
+    <h2>Village Renamer: preview</h2>
+    <p>Current page only. No villages will be renamed.</p>
+    <form>
+      <label>Naming mode
+        <select name="mode"><option value="same">Same name</option><option value="numbered">Numbered name</option><option value="unique">Unique names</option></select>
+      </label>
+      <label data-single>Village name <input type="text" name="name" value="Foobar" autocomplete="off"></label>
+      <div data-unique hidden>
+        <label>Names, one per line <textarea name="names" rows="5"></textarea></label>
+        <label><input type="checkbox" name="numbered"> Add number prefix</label>
+      </div>
+    </form>
+    <p class="renamer-error" role="alert" hidden></p>
+    <table><thead><tr><th>Current village</th><th>Proposed name</th></tr></thead><tbody></tbody></table>
+    <button type="button" data-close>Close preview</button>
+  `;
+    const form = panel.querySelector("form");
+    const rows = panel.querySelector("tbody");
+    const error = panel.querySelector("[role=alert]");
+    function render() {
+      const mode = form.elements.mode.value;
+      panel.querySelector("[data-single]").hidden = mode === "unique";
+      panel.querySelector("[data-unique]").hidden = mode !== "unique";
+      rows.replaceChildren();
+      error.hidden = true;
+      try {
+        const proposals = proposeNames(villages, {
+          mode,
+          name: form.elements.name.value,
+          names: form.elements.names.value.split(/\r?\n/),
+          numbered: form.elements.numbered.checked
+        });
+        for (const village of proposals) {
+          const row = document2.createElement("tr");
+          const current = document2.createElement("td");
+          const proposed = document2.createElement("td");
+          current.textContent = village.coordinates ? `${village.name} (${village.coordinates})` : village.name;
+          proposed.textContent = village.proposedName;
+          row.append(current, proposed);
+          rows.append(row);
+        }
+      } catch (problem) {
+        error.textContent = problem.message;
+        error.hidden = false;
+      }
+    }
+    form.addEventListener("input", render);
+    form.addEventListener("submit", (event) => event.preventDefault());
+    panel.querySelector("[data-close]").addEventListener("click", () => panel.remove());
+    document2.body.prepend(panel);
+    render();
+    return panel;
+  }
+
+  // src/shared/game-request.mjs
+  function postGameAction({ send, query, form }) {
+    if (typeof send !== "function") throw new Error("A request transport is required.");
+    return send(`/game.php?${new URLSearchParams(query)}`, {
+      method: "POST",
+      headers: {
+        "Accept": "application/json, text/javascript, */*; q=0.01",
+        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+        "TribalWars-Ajax": "1",
+        "X-Requested-With": "XMLHttpRequest"
+      },
+      body: new URLSearchParams(form)
+    });
+  }
+
+  // src/scripts/village-renamer/rename.mjs
+  async function renameVillage({ id, name, token, send }) {
+    if (!/^\d+$/.test(String(id)) || !String(id)) throw new Error("Invalid village ID.");
+    if (typeof name !== "string" || !name.trim()) throw new Error("Invalid village name.");
+    if (typeof token !== "string" || !token) throw new Error("Missing security token.");
+    if (typeof send !== "function") throw new Error("A request transport is required.");
+    let response;
+    try {
+      response = await postGameAction({
+        send,
+        query: { village: String(id), screen: "main", ajaxaction: "change_name" },
+        form: { text: name, h: token }
+      });
+    } catch {
+      throw new Error("Rename request did not complete; verify the village before retrying.");
+    }
+    if (!response.ok) throw new Error(`Rename request failed with HTTP ${response.status}; verify the village before retrying.`);
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error("Rename response was not valid JSON; verify the village before retrying.");
+    }
+    if (result?.response?.raw !== name) {
+      throw new Error("Rename was not confirmed; verify the village before retrying.");
+    }
+    return { id: String(id), name: result.response.raw };
+  }
+
+  // src/scripts/village-renamer/rename-workflow.mjs
+  async function applyRenames({ proposals, confirm, rename, shouldStop = () => false }) {
+    if (!Array.isArray(proposals) || typeof confirm !== "function" || typeof rename !== "function" || typeof shouldStop !== "function") {
+      throw new Error("A preview, confirmation, and rename function are required.");
+    }
+    const ids = /* @__PURE__ */ new Set();
+    const changes = proposals.map((village) => {
+      const id = String(village.id);
+      if (!/^\d+$/.test(id) || ids.has(id) || typeof village.name !== "string" || typeof village.proposedName !== "string" || !village.proposedName.trim()) {
+        throw new Error("The preview contains an invalid or duplicate village.");
+      }
+      ids.add(id);
+      return Object.freeze({ id, name: village.name, proposedName: village.proposedName });
+    }).filter((village) => village.name !== village.proposedName);
+    Object.freeze(changes);
+    if (changes.length === 0) return { status: "unchanged", results: [] };
+    if (!await confirm(changes)) return { status: "cancelled", results: [] };
+    const results = changes.map((village) => ({ ...village, status: "pending" }));
+    for (const result of results) {
+      if (shouldStop()) return { status: "stopped", results };
+      try {
+        await rename(result);
+        result.status = "renamed";
+      } catch (error) {
+        result.status = "unconfirmed";
+        result.error = error instanceof Error ? error.message : "Rename was not confirmed.";
+        return { status: "interrupted", results };
+      }
+    }
+    return { status: "completed", results };
+  }
+
+  // src/scripts/village-renamer/backup-store.mjs
+  var prefix = "village-renamer:backup:v1:";
+  function createBackupStore(storage, world, { createId = () => globalThis.crypto.randomUUID(), now = () => (/* @__PURE__ */ new Date()).toISOString() } = {}) {
+    return {
+      save(villages) {
+        if (!Array.isArray(villages) || villages.length === 0) throw new Error("There are no villages to back up.");
+        try {
+          const key = prefix + createId();
+          if (storage.getItem(key) !== null) throw new Error("Backup ID already exists.");
+          const content = JSON.stringify({ version: 1, world, createdAt: now(), villages });
+          storage.setItem(key, content);
+          if (storage.getItem(key) !== content) throw new Error("Backup verification failed.");
+          return key;
+        } catch {
+          throw new Error("Could not save and verify the backup in local storage. No villages were renamed.");
+        }
+      },
+      get(key) {
+        if (typeof key !== "string" || !key.startsWith(prefix)) return null;
+        const content = storage.getItem(key);
+        if (content === null) return null;
+        const record = JSON.parse(content);
+        if (record?.version !== 1 || record.world !== world || !Array.isArray(record.villages)) return null;
+        return { key, ...record };
+      },
+      list() {
+        const backups = [];
+        for (let index = 0; index < storage.length; index += 1) {
+          const key = storage.key(index);
+          if (!key?.startsWith(prefix)) continue;
+          try {
+            const record = JSON.parse(storage.getItem(key));
+            if (record?.version === 1 && record.world === world && typeof record.createdAt === "string" && Array.isArray(record.villages)) {
+              backups.push({ key, ...record });
+            }
+          } catch {
+            continue;
+          }
+        }
+        return backups.sort((first, second) => second.createdAt.localeCompare(first.createdAt));
+      }
+    };
+  }
+
+  // src/scripts/village-renamer/restore-preview.mjs
+  function prepareRestore(current, saved) {
+    if (!Array.isArray(current) || !Array.isArray(saved) || saved.length === 0) {
+      throw new Error("The saved backup does not contain villages.");
+    }
+    const savedNames = /* @__PURE__ */ new Map();
+    for (const village of saved) {
+      if (!village || !/^\d+$/.test(String(village.id)) || typeof village.name !== "string" || !village.name.trim() || savedNames.has(String(village.id))) {
+        throw new Error("The saved backup contains an invalid or duplicate village.");
+      }
+      savedNames.set(String(village.id), village.name);
+    }
+    const currentIds = new Set(current.map((village) => String(village.id)));
+    const missing = [...savedNames.keys()].filter((id) => !currentIds.has(id));
+    if (missing.length) throw new Error(`The current page is missing ${missing.length} villages from this backup. No changes were made.`);
+    return current.filter((village) => savedNames.has(String(village.id))).map((village) => ({
+      ...village,
+      proposedName: savedNames.get(String(village.id))
+    }));
+  }
+
+  // src/scripts/village-renamer/bulk-ui.mjs
+  function mountBulk(document2, panel, { confirm, getToken, send, getStorage = () => document2.defaultView.localStorage, wait = () => new Promise((resolve) => setTimeout(resolve, 1e3)) }) {
+    const villages = extractVillages(document2);
+    const pageUrl = document2.location.href;
+    const form = panel.querySelector("form");
+    const close = panel.querySelector("[data-close]");
+    const section = document2.createElement("section");
+    section.innerHTML = `
+    <h3>Rename current page</h3>
+    <p>Review the preview before confirming. Saving names locally is optional. Other pages are not included.</p>
+    <button type="button" data-backup>Save names locally</button>
+    <button type="button" data-apply>Rename villages</button>
+    <button type="button" data-stop disabled>Stop after current request</button>
+    <p data-result role="status" aria-live="polite"></p>
+    <ul data-results></ul>
+    <label>Saved backups <select data-backup-list></select></label>
+    <button type="button" data-preview-restore>Preview restore</button>
+    <div data-restore-preview hidden>
+      <h4>Restore preview</h4>
+      <table><thead><tr><th>Current village</th><th>Restore name</th></tr></thead><tbody></tbody></table>
+      <button type="button" data-restore>Restore names</button>
+    </div>
+  `;
+    panel.querySelector("h2").textContent = "Village Renamer: bulk rename";
+    panel.querySelector("h2 + p").textContent = "Current page only. Names change after confirmation.";
+    panel.append(section);
+    const backup = section.querySelector("[data-backup]");
+    const apply = section.querySelector("[data-apply]");
+    const stop = section.querySelector("[data-stop]");
+    const status = section.querySelector("[data-result]");
+    const list = section.querySelector("[data-results]");
+    const backupList = section.querySelector("[data-backup-list]");
+    const previewRestore = section.querySelector("[data-preview-restore]");
+    const restorePreview = section.querySelector("[data-restore-preview]");
+    const restoreButton = section.querySelector("[data-restore]");
+    const restoreRows = restorePreview.querySelector("tbody");
+    let restorePlan = null;
+    let stopping = false;
+    const getStore = () => createBackupStore(getStorage(), document2.location.origin);
+    function refreshBackups(selectedKey = backupList.value) {
+      const backups = getStore().list();
+      backupList.replaceChildren();
+      if (backups.length === 0) {
+        const option = document2.createElement("option");
+        option.value = "";
+        option.textContent = "No saved backups";
+        backupList.append(option);
+      }
+      backupList.disabled = backups.length === 0;
+      for (const record of backups) {
+        const option = document2.createElement("option");
+        option.value = record.key;
+        option.textContent = record.createdAt;
+        backupList.append(option);
+      }
+      if (backups.length) backupList.value = backups.some((record) => record.key === selectedKey) ? selectedKey : backups[0].key;
+    }
+    try {
+      refreshBackups();
+    } catch {
+      backupList.disabled = true;
+      status.textContent = "Local storage is unavailable.";
+    }
+    function verifyPage() {
+      if (document2.location.href !== pageUrl) throw new Error("The page changed. Reload before continuing.");
+      if (JSON.stringify(extractVillages(document2)) !== JSON.stringify(villages)) throw new Error("The village list changed. Reload before continuing.");
+    }
+    function validateLengths(proposals) {
+      for (const village of proposals.filter((entry) => entry.name !== entry.proposedName)) {
+        const element = document2.querySelector(`.quickedit-vn[data-id="${village.id}"]`);
+        const limit = Number(element?.getAttribute("data-length"));
+        if (!Number.isSafeInteger(limit) || limit < 1) throw new Error(`Name length limit is unavailable for village ${village.id}.`);
+        if (village.proposedName.length > limit) throw new Error(`The proposed name for village ${village.id} exceeds ${limit} characters.`);
+      }
+    }
+    function snapshot() {
+      verifyPage();
+      const proposals = proposeNames(villages, {
+        mode: form.elements.mode.value,
+        name: form.elements.name.value,
+        names: form.elements.names.value.split(/\r?\n/),
+        numbered: form.elements.numbered.checked
+      });
+      validateLengths(proposals);
+      return proposals;
+    }
+    function verify(expected) {
+      if (JSON.stringify(snapshot()) !== JSON.stringify(expected)) throw new Error("The preview changed. Review it before continuing.");
+    }
+    form.addEventListener("input", () => {
+      status.textContent = "";
+    });
+    backupList.addEventListener("change", () => {
+      restorePlan = null;
+      restorePreview.hidden = true;
+    });
+    backup.addEventListener("click", () => {
+      try {
+        verifyPage();
+        const key = getStore().save(villages);
+        refreshBackups(key);
+        restorePlan = null;
+        restorePreview.hidden = true;
+        status.textContent = "Names saved locally.";
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    });
+    stop.addEventListener("click", () => {
+      stopping = true;
+      stop.disabled = true;
+      status.textContent = "Stopping after the current request.";
+    });
+    previewRestore.addEventListener("click", () => {
+      restorePlan = null;
+      restorePreview.hidden = true;
+      restoreRows.replaceChildren();
+      try {
+        verifyPage();
+        const record = getStore().get(backupList.value);
+        if (!record) throw new Error("Select an available backup.");
+        const proposals = prepareRestore(villages, record.villages);
+        validateLengths(proposals);
+        restorePlan = { key: record.key, record: JSON.stringify(record), proposals };
+        for (const village of proposals) {
+          const row = document2.createElement("tr");
+          const current = document2.createElement("td");
+          const restored = document2.createElement("td");
+          current.textContent = `${village.name} [${village.id}]`;
+          restored.textContent = village.proposedName;
+          row.append(current, restored);
+          restoreRows.append(row);
+        }
+        restorePreview.hidden = false;
+        status.textContent = "Review the restore preview before confirming.";
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    });
+    apply.addEventListener("click", async () => {
+      backup.disabled = true;
+      apply.disabled = true;
+      previewRestore.disabled = true;
+      restoreButton.disabled = true;
+      backupList.disabled = true;
+      close.disabled = true;
+      for (const control of form.elements) control.disabled = true;
+      let attempted = false;
+      stopping = false;
+      list.replaceChildren();
+      try {
+        const expected = snapshot();
+        verify(expected);
+        const totalChanges = expected.filter((village) => village.name !== village.proposedName).length;
+        let completed = 0;
+        const result = await applyRenames({
+          proposals: expected,
+          confirm: (changes) => {
+            const accepted = confirm(changes);
+            if (accepted) {
+              verify(expected);
+              stop.disabled = false;
+            }
+            return accepted;
+          },
+          shouldStop: () => stopping,
+          rename: async (village) => {
+            verify(expected);
+            status.textContent = `Renaming ${village.name} [${village.id}]...`;
+            await renameVillage({
+              id: village.id,
+              name: village.proposedName,
+              token: getToken(),
+              send: (...args) => {
+                attempted = true;
+                return send(...args);
+              }
+            });
+            completed += 1;
+            if (completed < totalChanges && !stopping) await wait();
+          }
+        });
+        if (result.status === "cancelled") status.textContent = "Cancelled. No request was sent.";
+        if (result.status === "unchanged") status.textContent = "No names need changing.";
+        if (result.status === "completed") status.textContent = "All requests confirmed. Reload and verify the villages.";
+        if (result.status === "interrupted") status.textContent = "Stopped on an unconfirmed result. Verify it before retrying; pending villages were not attempted.";
+        if (result.status === "stopped") status.textContent = "Stopped. Pending villages were not attempted; reload and verify.";
+        for (const village of result.results) {
+          const item = document2.createElement("li");
+          item.textContent = `${village.name} -> ${village.proposedName} [${village.id}]: ${village.status}${village.error ? ` (${village.error})` : ""}`;
+          list.append(item);
+        }
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        stop.disabled = true;
+        close.disabled = false;
+        if (!attempted) {
+          backup.disabled = false;
+          apply.disabled = false;
+          previewRestore.disabled = false;
+          restoreButton.disabled = false;
+          backupList.disabled = !backupList.value;
+          for (const control of form.elements) control.disabled = false;
+        }
+      }
+    });
+    restoreButton.addEventListener("click", async () => {
+      const plan = restorePlan;
+      const applyWasDisabled = apply.disabled;
+      backup.disabled = true;
+      apply.disabled = true;
+      previewRestore.disabled = true;
+      restoreButton.disabled = true;
+      backupList.disabled = true;
+      close.disabled = true;
+      for (const control of form.elements) control.disabled = true;
+      let attempted = false;
+      stopping = false;
+      list.replaceChildren();
+      try {
+        if (!plan) throw new Error("Preview the restore first.");
+        const verifyRestore = () => {
+          verifyPage();
+          validateLengths(plan.proposals);
+          if (JSON.stringify(getStore().get(plan.key)) !== plan.record) throw new Error("The selected backup is unavailable or has changed.");
+        };
+        verifyRestore();
+        const totalChanges = plan.proposals.filter((village) => village.name !== village.proposedName).length;
+        let completed = 0;
+        const result = await applyRenames({
+          proposals: plan.proposals,
+          confirm: (changes) => {
+            const accepted = confirm(changes, { action: "restore" });
+            if (accepted) {
+              verifyRestore();
+              stop.disabled = false;
+            }
+            return accepted;
+          },
+          shouldStop: () => stopping,
+          rename: async (village) => {
+            verifyRestore();
+            status.textContent = `Restoring ${village.name} [${village.id}]...`;
+            await renameVillage({
+              id: village.id,
+              name: village.proposedName,
+              token: getToken(),
+              send: (...args) => {
+                attempted = true;
+                return send(...args);
+              }
+            });
+            completed += 1;
+            if (completed < totalChanges && !stopping) await wait();
+          }
+        });
+        if (result.status === "cancelled") status.textContent = "Restore cancelled. No request was sent.";
+        if (result.status === "unchanged") status.textContent = "The selected villages already have their saved names.";
+        if (result.status === "completed") status.textContent = "Restore requests confirmed. Reload and verify the villages.";
+        if (result.status === "interrupted") status.textContent = "Restore stopped on an unconfirmed result. Verify it before retrying; pending villages were not attempted.";
+        if (result.status === "stopped") status.textContent = "Restore stopped. Pending villages were not attempted; reload and verify.";
+        for (const village of result.results) {
+          const item = document2.createElement("li");
+          item.textContent = `${village.name} -> ${village.proposedName} [${village.id}]: ${village.status}${village.error ? ` (${village.error})` : ""}`;
+          list.append(item);
+        }
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        stop.disabled = true;
+        close.disabled = false;
+        if (!attempted) {
+          backup.disabled = false;
+          apply.disabled = applyWasDisabled;
+          previewRestore.disabled = false;
+          restoreButton.disabled = false;
+          backupList.disabled = !backupList.value;
+          for (const control of form.elements) control.disabled = false;
+        }
+      }
+    });
+    return section;
+  }
+
+  // src/shared/game-page.mjs
+  function isGameScreen(location2, screen) {
+    return location2.pathname === "/game.php" && new URLSearchParams(location2.search).get("screen") === screen;
+  }
+
+  // src/scripts/village-renamer/bulk-entry.mjs
+  try {
+    if (!isGameScreen(location, "overview_villages")) {
+      throw new Error("Open the village overview before starting bulk renaming.");
+    }
+    mountBulk(document, mountGamePreview(document), {
+      confirm: (changes, { action = "rename" } = {}) => window.confirm(`${action === "restore" ? "Restore" : "Rename"} ${changes.length} villages on ${location.host}?
+
+Only villages on this page are included. Check the preview before confirming. Names are not backed up automatically.
+
+This changes the game.`),
+      getToken: () => window.csrf_token,
+      send: (...args) => window.fetch(...args)
+    });
+  } catch (error) {
+    alert(`Village Renamer: ${error.message}`);
+  }
+})();

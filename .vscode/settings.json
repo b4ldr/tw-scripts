@@ -8,6 +8,14 @@
             "approve": true,
             "matchCommandLine": true
         },
-        "npm install": true
+        "npm install": true,
+        "/^node --test mock-bulk\\.test\\.mjs$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "/^node --test backup-store\\.test\\.mjs$/": {
+            "approve": true,
+            "matchCommandLine": true
+        }
     }
 }

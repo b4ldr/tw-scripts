@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Village Renamer bulk test</title></head>
+<body>
+  <div id="mock-banner">
+    <h1>Local bulk rename test</h1>
+    <p>This page simulates renames locally. It cannot change villages in the game. Reload to see simulated changes.</p>
+    <button type="button" id="mock-reset">Reset sample villages</button>
+    <label>Simulated response
+      <select id="mock-outcome"><option value="success">Success</option><option value="server">Server failure on second request</option><option value="network">Network interruption on second request</option></select>
+    </label>
+  </div>
+  <h2>Simulated server names</h2>
+  <table><thead><tr><th>Village ID</th><th>Name</th></tr></thead><tbody id="mock-state"></tbody></table>
+  <h2>Sample village overview</h2>
+  <table>
+    <tr><td><span class="quickedit-vn" data-id="12121" data-length="32"><span class="quickedit-label" data-text="Old Village Name">Old Village Name (430|414) K44</span></span></td></tr>
+    <tr><td><span class="quickedit-vn" data-id="7193" data-length="32"><span class="quickedit-label" data-text="Orbit City">Orbit City (406|505) K54</span></span></td></tr>
+    <tr><td><span class="quickedit-vn" data-id="7194" data-length="32"><span class="quickedit-label" data-text="Northgate">Northgate (407|505) K54</span></span></td></tr>
+  </table>
+  <script type="module">
+    import { mountMockBulk } from './mock-bulk.mjs';
+    mountMockBulk(document);
+  </script>
+</body>
+</html>
