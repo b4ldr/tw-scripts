@@ -1,4 +1,4 @@
-// Version: 0.1.4
+// Version: 0.1.5
 (() => {
   // src/scripts/village-renamer/naming.mjs
   function proposeNames(villages, { mode, name = "", names = [], numbered = false, force = false }) {

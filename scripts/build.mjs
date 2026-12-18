@@ -9,7 +9,7 @@ const scripts = {
   bulk: 'src/scripts/village-renamer/bulk-entry.mjs',
 };
 
-const version = '0.1.4';
+const version = '0.1.5';
 const banner = { js: `// Version: ${version}` };
 
 export const defaultOutputDirectory = join('docs', 'js');
