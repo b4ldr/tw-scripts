@@ -6,7 +6,7 @@ import { createBackupStore } from './backup-store.mjs';
 import { prepareRestore } from './restore-preview.mjs';
 import { notifyTribalWarsUI } from './tribal-wars-ui.mjs';
 
-export function mountBulk(document, panel, { confirm, getToken, send, getStorage = () => document.defaultView.localStorage, wait = () => new Promise((resolve) => setTimeout(resolve, 1000)) }) {
+export function mountBulk(document, panel, { confirm, confirmDelete = (record) => document.defaultView.confirm(`Delete backup “${record.name || record.createdAt}”?`), getToken, send, getStorage = () => document.defaultView.localStorage, wait = () => new Promise((resolve) => setTimeout(resolve, 1000)) }) {
   const villages = extractVillages(document);
   const pageUrl = document.location.href;
   const form = panel.querySelector('form');
@@ -15,12 +15,14 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
   section.innerHTML = `
     <h3>Rename current page</h3>
     <p>Review the preview before confirming. Saving names locally is optional. Other pages are not included.</p>
+    <label>Backup name (optional) <input type="text" data-backup-name maxlength="60" autocomplete="off"></label>
     <button type="button" class="btn" data-backup>Save names locally</button>
     <button type="button" class="btn" data-apply>Rename villages</button>
     <button type="button" class="btn" data-stop disabled>Stop after current request</button>
     <p data-result role="status" aria-live="polite"></p>
     <ul data-results></ul>
     <label>Saved backups <select data-backup-list></select></label>
+    <button type="button" class="btn" data-delete-backup disabled>Delete selected backup</button>
     <button type="button" class="btn" data-preview-restore>Preview restore</button>
     <div data-restore-preview hidden>
       <h4>Restore preview</h4>
@@ -32,11 +34,13 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
   panel.querySelector('h2 + p').textContent = 'Current page only. Names change after confirmation.';
   panel.append(section);
   const backup = section.querySelector('[data-backup]');
+  const backupName = section.querySelector('[data-backup-name]');
   const apply = section.querySelector('[data-apply]');
   const stop = section.querySelector('[data-stop]');
   const status = section.querySelector('[data-result]');
   const list = section.querySelector('[data-results]');
   const backupList = section.querySelector('[data-backup-list]');
+  const deleteBackup = section.querySelector('[data-delete-backup]');
   const previewRestore = section.querySelector('[data-preview-restore]');
   const restorePreview = section.querySelector('[data-restore-preview]');
   const restoreButton = section.querySelector('[data-restore]');
@@ -56,10 +60,11 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
       backupList.append(option);
     }
     backupList.disabled = backups.length === 0;
+    deleteBackup.disabled = backups.length === 0;
     for (const record of backups) {
       const option = document.createElement('option');
       option.value = record.key;
-      option.textContent = record.createdAt;
+      option.textContent = record.name ? `${record.name} — ${record.createdAt}` : record.createdAt;
       backupList.append(option);
     }
     if (backups.length) backupList.value = backups.some((record) => record.key === selectedKey) ? selectedKey : backups[0].key;
@@ -69,6 +74,7 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
     refreshBackups();
   } catch {
     backupList.disabled = true;
+    deleteBackup.disabled = true;
     status.textContent = 'Local storage is unavailable.';
   }
 
@@ -110,14 +116,33 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
     restorePlan = null;
     restorePreview.hidden = true;
   });
+  deleteBackup.addEventListener('click', () => {
+    try {
+      const store = getStore();
+      const record = store.get(backupList.value);
+      if (!record) throw new Error('Select an available backup to delete.');
+      if (!confirmDelete(record)) return;
+      if (!store.delete(record.key)) throw new Error('The selected backup is no longer available.');
+      refreshBackups();
+      restorePlan = null;
+      restorePreview.hidden = true;
+      status.textContent = `Backup “${record.name || record.createdAt}” deleted.`;
+      notifyTribalWarsUI(document, 'success', status.textContent);
+    } catch (error) {
+      status.textContent = error.message;
+      notifyTribalWarsUI(document, 'error', error.message);
+    }
+  });
   backup.addEventListener('click', () => {
     try {
       verifyPage();
-      const key = getStore().save(villages);
+      const name = backupName.value.trim();
+      const key = getStore().save(villages, name);
       refreshBackups(key);
+      backupName.value = '';
       restorePlan = null;
       restorePreview.hidden = true;
-      status.textContent = 'Names saved locally.';
+      status.textContent = name ? `Backup “${name}” saved locally.` : 'Names saved locally.';
       notifyTribalWarsUI(document, 'success', status.textContent);
     } catch (error) {
       status.textContent = error.message;
@@ -158,6 +183,8 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
     previewRestore.disabled = true;
     restoreButton.disabled = true;
     backupList.disabled = true;
+    deleteBackup.disabled = true;
+    backupName.disabled = true;
     close.disabled = true;
     for (const control of form.elements) control.disabled = true;
     let attempted = false;
@@ -217,10 +244,12 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
       close.disabled = false;
       if (!attempted) {
         backup.disabled = false;
+        backupName.disabled = false;
         apply.disabled = false;
         previewRestore.disabled = false;
         restoreButton.disabled = false;
         backupList.disabled = !backupList.value;
+        deleteBackup.disabled = !backupList.value;
         for (const control of form.elements) control.disabled = false;
       }
     }
@@ -233,6 +262,8 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
     previewRestore.disabled = true;
     restoreButton.disabled = true;
     backupList.disabled = true;
+    deleteBackup.disabled = true;
+    backupName.disabled = true;
     close.disabled = true;
     for (const control of form.elements) control.disabled = true;
     let attempted = false;
@@ -293,10 +324,12 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
       close.disabled = false;
       if (!attempted) {
         backup.disabled = false;
+        backupName.disabled = false;
         apply.disabled = applyWasDisabled;
         previewRestore.disabled = false;
         restoreButton.disabled = false;
         backupList.disabled = !backupList.value;
+        deleteBackup.disabled = !backupList.value;
         for (const control of form.elements) control.disabled = false;
       }
     }

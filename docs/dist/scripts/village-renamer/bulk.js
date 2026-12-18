@@ -316,12 +316,16 @@
   var prefix = "village-renamer:backup:v1:";
   function createBackupStore(storage, world, { createId = () => globalThis.crypto.randomUUID(), now = () => (/* @__PURE__ */ new Date()).toISOString() } = {}) {
     return {
-      save(villages) {
+      save(villages, name = "") {
         if (!Array.isArray(villages) || villages.length === 0) throw new Error("There are no villages to back up.");
+        if (typeof name !== "string") throw new Error("Backup name must be text.");
         try {
           const key = prefix + createId();
           if (storage.getItem(key) !== null) throw new Error("Backup ID already exists.");
-          const content = JSON.stringify({ version: 1, world, createdAt: now(), villages });
+          const normalizedName = name.trim().slice(0, 60);
+          const record = { version: 1, world, createdAt: now(), villages };
+          if (normalizedName) record.name = normalizedName;
+          const content = JSON.stringify(record);
           storage.setItem(key, content);
           if (storage.getItem(key) !== content) throw new Error("Backup verification failed.");
           return key;
@@ -334,7 +338,7 @@
         const content = storage.getItem(key);
         if (content === null) return null;
         const record = JSON.parse(content);
-        if (record?.version !== 1 || record.world !== world || !Array.isArray(record.villages)) return null;
+        if (record?.version !== 1 || record.world !== world || !Array.isArray(record.villages) || record.name !== void 0 && typeof record.name !== "string") return null;
         return { key, ...record };
       },
       list() {
@@ -344,7 +348,7 @@
           if (!key?.startsWith(prefix)) continue;
           try {
             const record = JSON.parse(storage.getItem(key));
-            if (record?.version === 1 && record.world === world && typeof record.createdAt === "string" && Array.isArray(record.villages)) {
+            if (record?.version === 1 && record.world === world && typeof record.createdAt === "string" && Array.isArray(record.villages) && (record.name === void 0 || typeof record.name === "string")) {
               backups.push({ key, ...record });
             }
           } catch {
@@ -352,6 +356,20 @@
           }
         }
         return backups.sort((first, second) => second.createdAt.localeCompare(first.createdAt));
+      },
+      delete(key) {
+        try {
+          if (!this.get(key)) return false;
+        } catch {
+          return false;
+        }
+        try {
+          storage.removeItem(key);
+          if (storage.getItem(key) !== null) throw new Error("Backup deletion could not be verified.");
+          return true;
+        } catch {
+          throw new Error("Could not delete the backup from local storage.");
+        }
       }
     };
   }
@@ -378,7 +396,7 @@
   }
 
   // src/scripts/village-renamer/bulk-ui.mjs
-  function mountBulk(document2, panel, { confirm, getToken, send, getStorage = () => document2.defaultView.localStorage, wait = () => new Promise((resolve) => setTimeout(resolve, 1e3)) }) {
+  function mountBulk(document2, panel, { confirm, confirmDelete = (record) => document2.defaultView.confirm(`Delete backup \u201C${record.name || record.createdAt}\u201D?`), getToken, send, getStorage = () => document2.defaultView.localStorage, wait = () => new Promise((resolve) => setTimeout(resolve, 1e3)) }) {
     const villages = extractVillages(document2);
     const pageUrl = document2.location.href;
     const form = panel.querySelector("form");
@@ -387,12 +405,14 @@
     section.innerHTML = `
     <h3>Rename current page</h3>
     <p>Review the preview before confirming. Saving names locally is optional. Other pages are not included.</p>
+    <label>Backup name (optional) <input type="text" data-backup-name maxlength="60" autocomplete="off"></label>
     <button type="button" class="btn" data-backup>Save names locally</button>
     <button type="button" class="btn" data-apply>Rename villages</button>
     <button type="button" class="btn" data-stop disabled>Stop after current request</button>
     <p data-result role="status" aria-live="polite"></p>
     <ul data-results></ul>
     <label>Saved backups <select data-backup-list></select></label>
+    <button type="button" class="btn" data-delete-backup disabled>Delete selected backup</button>
     <button type="button" class="btn" data-preview-restore>Preview restore</button>
     <div data-restore-preview hidden>
       <h4>Restore preview</h4>
@@ -404,11 +424,13 @@
     panel.querySelector("h2 + p").textContent = "Current page only. Names change after confirmation.";
     panel.append(section);
     const backup = section.querySelector("[data-backup]");
+    const backupName = section.querySelector("[data-backup-name]");
     const apply = section.querySelector("[data-apply]");
     const stop = section.querySelector("[data-stop]");
     const status = section.querySelector("[data-result]");
     const list = section.querySelector("[data-results]");
     const backupList = section.querySelector("[data-backup-list]");
+    const deleteBackup = section.querySelector("[data-delete-backup]");
     const previewRestore = section.querySelector("[data-preview-restore]");
     const restorePreview = section.querySelector("[data-restore-preview]");
     const restoreButton = section.querySelector("[data-restore]");
@@ -426,10 +448,11 @@
         backupList.append(option);
       }
       backupList.disabled = backups.length === 0;
+      deleteBackup.disabled = backups.length === 0;
       for (const record of backups) {
         const option = document2.createElement("option");
         option.value = record.key;
-        option.textContent = record.createdAt;
+        option.textContent = record.name ? `${record.name} \u2014 ${record.createdAt}` : record.createdAt;
         backupList.append(option);
       }
       if (backups.length) backupList.value = backups.some((record) => record.key === selectedKey) ? selectedKey : backups[0].key;
@@ -438,6 +461,7 @@
       refreshBackups();
     } catch {
       backupList.disabled = true;
+      deleteBackup.disabled = true;
       status.textContent = "Local storage is unavailable.";
     }
     function verifyPage() {
@@ -474,14 +498,33 @@
       restorePlan = null;
       restorePreview.hidden = true;
     });
+    deleteBackup.addEventListener("click", () => {
+      try {
+        const store = getStore();
+        const record = store.get(backupList.value);
+        if (!record) throw new Error("Select an available backup to delete.");
+        if (!confirmDelete(record)) return;
+        if (!store.delete(record.key)) throw new Error("The selected backup is no longer available.");
+        refreshBackups();
+        restorePlan = null;
+        restorePreview.hidden = true;
+        status.textContent = `Backup \u201C${record.name || record.createdAt}\u201D deleted.`;
+        notifyTribalWarsUI(document2, "success", status.textContent);
+      } catch (error) {
+        status.textContent = error.message;
+        notifyTribalWarsUI(document2, "error", error.message);
+      }
+    });
     backup.addEventListener("click", () => {
       try {
         verifyPage();
-        const key = getStore().save(villages);
+        const name = backupName.value.trim();
+        const key = getStore().save(villages, name);
         refreshBackups(key);
+        backupName.value = "";
         restorePlan = null;
         restorePreview.hidden = true;
-        status.textContent = "Names saved locally.";
+        status.textContent = name ? `Backup \u201C${name}\u201D saved locally.` : "Names saved locally.";
         notifyTribalWarsUI(document2, "success", status.textContent);
       } catch (error) {
         status.textContent = error.message;
@@ -526,6 +569,8 @@
       previewRestore.disabled = true;
       restoreButton.disabled = true;
       backupList.disabled = true;
+      deleteBackup.disabled = true;
+      backupName.disabled = true;
       close.disabled = true;
       for (const control of form.elements) control.disabled = true;
       let attempted = false;
@@ -588,10 +633,12 @@
         close.disabled = false;
         if (!attempted) {
           backup.disabled = false;
+          backupName.disabled = false;
           apply.disabled = false;
           previewRestore.disabled = false;
           restoreButton.disabled = false;
           backupList.disabled = !backupList.value;
+          deleteBackup.disabled = !backupList.value;
           for (const control of form.elements) control.disabled = false;
         }
       }
@@ -604,6 +651,8 @@
       previewRestore.disabled = true;
       restoreButton.disabled = true;
       backupList.disabled = true;
+      deleteBackup.disabled = true;
+      backupName.disabled = true;
       close.disabled = true;
       for (const control of form.elements) control.disabled = true;
       let attempted = false;
@@ -667,10 +716,12 @@
         close.disabled = false;
         if (!attempted) {
           backup.disabled = false;
+          backupName.disabled = false;
           apply.disabled = applyWasDisabled;
           previewRestore.disabled = false;
           restoreButton.disabled = false;
           backupList.disabled = !backupList.value;
+          deleteBackup.disabled = !backupList.value;
           for (const control of form.elements) control.disabled = false;
         }
       }

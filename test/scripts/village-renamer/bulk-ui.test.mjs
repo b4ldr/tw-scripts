@@ -128,6 +128,30 @@ test('preserves multiple backups and shows them after reopening', () => {
   assert.equal(reopened.querySelector('[data-backup-content], [data-export]'), null);
 });
 
+test('saves a named backup and deletes it only after confirmation', () => {
+  const { window, section } = setup();
+  const name = section.querySelector('[data-backup-name]');
+  const remove = section.querySelector('[data-delete-backup]');
+  name.value = ' Before war ';
+  section.querySelector('[data-backup]').click();
+  assert.equal(name.value, '');
+  assert.match(section.querySelector('[data-backup-list] option').textContent, /^Before war — /);
+  assert.equal(remove.disabled, false);
+
+  let prompt;
+  window.confirm = (message) => { prompt = message; return false; };
+  remove.click();
+  assert.match(prompt, /Before war/);
+  assert.equal(window.localStorage.length, 1);
+
+  window.confirm = () => true;
+  remove.click();
+  assert.equal(window.localStorage.length, 0);
+  assert.equal(section.querySelector('[data-backup-list] option').textContent, 'No saved backups');
+  assert.equal(remove.disabled, true);
+  assert.match(section.querySelector('[data-result]').textContent, /Before war.*deleted/);
+});
+
 test('renaming does not require available local storage', async () => {
   const failedStorage = { length: 0, getItem: () => null, setItem: () => { throw new Error('Storage full'); } };
   const failed = setup({ getStorage: () => failedStorage });
