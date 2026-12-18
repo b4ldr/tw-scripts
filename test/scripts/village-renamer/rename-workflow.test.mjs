@@ -74,3 +74,28 @@ test('stops between requests and leaves unattempted villages pending', async () 
   assert.equal(calls, 1);
   assert.deepEqual(result.results.map((entry) => entry.status), ['renamed', 'pending']);
 });
+
+test('force includes villages whose proposed names already match', async () => {
+  const renamed = [];
+  const result = await applyRenames({
+    proposals,
+    force: true,
+    confirm: (changes) => { assert.equal(changes.length, 3); return true; },
+    rename: async (village) => { renamed.push(village.id); },
+  });
+  assert.equal(result.status, 'completed');
+  assert.deepEqual(renamed, ['2', '1', '3']);
+});
+
+test('never renames unassigned villages, even when force is enabled', async () => {
+  const renamed = [];
+  const result = await applyRenames({
+    proposals: [...proposals, { id: '4', name: 'Waiting', proposedName: 'Waiting', unassigned: true }],
+    force: true,
+    confirm: (changes) => { assert.equal(changes.length, 3); return true; },
+    rename: async (village) => { renamed.push(village.id); },
+  });
+  assert.equal(result.status, 'completed');
+  assert.deepEqual(renamed, ['2', '1', '3']);
+  await assert.rejects(applyRenames({ proposals: [{ id: '4', name: 'Waiting', proposedName: 'Changed', unassigned: true }], confirm: () => true, rename: () => {} }), /invalid or duplicate/);
+});

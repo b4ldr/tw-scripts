@@ -76,8 +76,8 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
     if (JSON.stringify(extractVillages(document)) !== JSON.stringify(villages)) throw new Error('The village list changed. Reload before continuing.');
   }
 
-  function validateLengths(proposals) {
-    for (const village of proposals.filter((entry) => entry.name !== entry.proposedName)) {
+  function validateLengths(proposals, force = false) {
+    for (const village of proposals.filter((entry) => !entry.unassigned && (force || entry.name !== entry.proposedName))) {
       const element = document.querySelector(`.quickedit-vn[data-id="${village.id}"]`);
       const limit = Number(element?.getAttribute('data-length'));
       if (!Number.isSafeInteger(limit) || limit < 1) throw new Error(`Name length limit is unavailable for village ${village.id}.`);
@@ -92,13 +92,14 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
       name: form.elements.name.value,
       names: form.elements.names.value.split(/\r?\n/),
       numbered: form.elements.numbered.checked,
+      force: form.elements.force.checked,
     });
-    validateLengths(proposals);
+    validateLengths(proposals, form.elements.force.checked);
     return proposals;
   }
 
-  function verify(expected) {
-    if (JSON.stringify(snapshot()) !== JSON.stringify(expected)) throw new Error('The preview changed. Review it before continuing.');
+  function verify(expected, force) {
+    if (form.elements.force.checked !== force || JSON.stringify(snapshot()) !== JSON.stringify(expected)) throw new Error('The preview changed. Review it before continuing.');
   }
 
   form.addEventListener('input', () => {
@@ -159,23 +160,27 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
     stopping = false;
     list.replaceChildren();
     try {
+      const force = form.elements.force.checked;
       const expected = snapshot();
-      verify(expected);
-      const totalChanges = expected.filter((village) => village.name !== village.proposedName).length;
+      verify(expected, force);
+      const totalChanges = expected.filter((village) => !village.unassigned && (force || village.name !== village.proposedName)).length;
+      const waiting = expected.filter((village) => village.unassigned).length;
+      const waitingMessage = `${waiting} ${waiting === 1 ? 'village is' : 'villages are'} waiting for a name.`;
       let completed = 0;
       const result = await applyRenames({
         proposals: expected,
+        force,
         confirm: (changes) => {
-          const accepted = confirm(changes);
+          const accepted = confirm(changes, { action: 'rename', force });
           if (accepted) {
-            verify(expected);
+            verify(expected, force);
             stop.disabled = false;
           }
           return accepted;
         },
         shouldStop: () => stopping,
         rename: async (village) => {
-          verify(expected);
+          verify(expected, force);
           status.textContent = `Renaming ${village.name} [${village.id}]...`;
           await renameVillage({
             id: village.id,
@@ -188,8 +193,8 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
         },
       });
       if (result.status === 'cancelled') status.textContent = 'Cancelled. No request was sent.';
-      if (result.status === 'unchanged') status.textContent = 'No names need changing.';
-      if (result.status === 'completed') status.textContent = 'All requests confirmed. Reload and verify the villages.';
+      if (result.status === 'unchanged') status.textContent = waiting ? `No available names. ${waitingMessage}` : 'No names need changing.';
+      if (result.status === 'completed') status.textContent = `All requests confirmed. Reload and verify the villages.${waiting ? ` ${waitingMessage}` : ''}`;
       if (result.status === 'interrupted') status.textContent = 'Stopped on an unconfirmed result. Verify it before retrying; pending villages were not attempted.';
       if (result.status === 'stopped') status.textContent = 'Stopped. Pending villages were not attempted; reload and verify.';
       for (const village of result.results) {

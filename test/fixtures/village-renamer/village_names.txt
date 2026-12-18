@@ -1,0 +1,396 @@
+0000 Jorvik	
+0001 BudjBim	
+0002 Winchester	
+0003 Ubud	
+0004 Uruk	
+0005 Tikal	
+0006 Surabaya	
+0007 Carthage	
+0008 Rome	
+0010 MachuPicchu	
+0011 Teotihuacan	
+0012 Angkor	
+0013 Tartarus	
+0014 Avignon	
+0015 Kakata	
+0016 Constantinople	
+0017 Samarkand	
+0018 Persepolis	
+0019 Sparta	
+0020 Thebes	
+0021 Athens	
+0022 Corinth	
+0023 Babylon	
+0024 Petra	
+0025 Carcassonne	
+0026 Atlantis	
+0027 Troy	
+0028 Alexandria	
+0029 Syracuse	
+0030 Delphi	
+0031 El Dorado	
+0032 Derinkuyu	
+0033 Mohenjo Daro	
+0034 Santiago de Compostela	
+0035 Lhasa	
+0036 Hattusa	
+0037 Agra	
+0038 Varanasi	
+0039 Knossos	
+0040 Tenochtitlan	
+0041 Lalibela	
+0042 Amritsar	
+0043 Kolkata	
+0044 Mumbai	
+0045 Delhi	
+0046 Moradabad	
+0047 Ciudad Perdida	
+0048 Himeji	
+0049 Giza	
+0050 Angkor Wat	
+0051 Great Zimbabwe	
+0052 Pompeii	
+0053 Valhalla	
+0054 Timbuktu	
+0055 Skara Brae	
+0056 Borobudur	
+0057 Asgard	
+0058 Midgard	
+0059 Vanaheimr	
+0060 Jötunheimr	
+0061 Alfheim	
+0062 Nioavellir	
+0063 Olympus	
+0064 Adelaide	
+0065 Niflheim	
+0066 Helheim	
+0067 Muspelheim	
+0068 Mapungubwe	
+0069 Fensalir	
+0070 Folkvangr	
+0071 Glitnir	
+0072 Uroarbrunnr	
+0073 Cahokia	
+0074 Kyoto	
+0075 Ys	
+0076 Mictlan	
+0077 Meroe	
+0078 Bagan	
+0079 Aksum	
+0080 Merv	
+0081 Uroarbrunnr	
+0082 Kaliningrad	
+0083 Warsaw	
+0084 Gaugamela	
+0085 Sogdian Rock	
+0086 Acrocorinth	
+0087 Persian Gate	
+0088 Tyre	
+0089 San Andreas	
+0090 Vice City	
+0091 Thebes	
+0092 Mohenjo-daro	
+0093 Thonis-Heracleion	
+0094 Ginnungagap	
+0095 Utgard	
+0096 Gladsheim	
+0097 Bilskirnir	
+0098 Breidablik	
+0099 Himinbjörg	
+0100 Sessrumnir	
+0101 Mimisbrunnr	
+0102 Hvergelmir	
+0103 Gjöll	
+0104 Hlidskjalf	
+0105 Naströnd	
+0106 Helgafjell	
+0107 Gimle	
+0108 Vigriorr	
+0109 Heliopolis	
+0110 Olympia	
+0111 Actium	
+0112 Akroinon	
+0113 Alexandria Asiana	
+0114 Alexandria Babylonia	
+0115 Alexandria Bucephalous	
+0116 Alexandria Eschate	
+0117 Alexandria Troas	
+0118 Alexandria on the Oxus	
+0119 Alexandria on the Indus	
+0120 Alexandria in the Caucasus	
+0121 Antioch on the Orontes	
+0122 Antiochia ad Taurum	
+0123 Antioch Mygdonia	
+0124 Antioch on the Maeander	
+0125 Apamea Myrlea	
+0126 Apamea Ragiana	
+0127 Apollonia Pontica	
+0128 Apollonia ad Rhyndacum	
+0129 Charax Spasinu	
+0130 Corcyra Melaena	
+0131 Heraclea Cybistra	
+0132 Heraclea Lyncestis	
+0133 Heraclea Minoa	
+0134 Heraclea Pontica	
+0135 Heraclea Sintica	
+0136 Heraclea Trachis	
+0137 Hellespontos	
+0138 Korinthos	
+0139 Laodicea on the Lycus	
+0140 Laodicea in Media	
+0141 Laodicea in Syria	
+0142 Laodicea Combusta	
+0143 Laodicea ad Libanum	
+0144 Laodicea Pontica	
+0145 Sklavokampos	
+0146 Zakynthos	
+0147 Nineveh	
+0148 Rapture	
+0149 Gondor	
+0150 Machu Picchu	
+0151 Ascalon	
+0152 Roanoke	
+0153 Midian	
+0154 Hyrule	
+0155 Zanzibar	
+0156 Erebor	
+0157 Jericho	
+0158 Gallifrey	
+0159 Samhain	
+0160 Delphi	
+0161 Shambhala	
+0162 Valyria	
+0163 Petra	
+0164 Dunwall	
+0165 Knossos	
+0166 Avalon	
+0167 Caral	
+0168 R'lyeh	
+0169 Isengard	
+0170 Gondolin	
+0171 Lindisfarne	
+0172 Avaris	
+0173 Susa	
+0174 Ugarit	
+0175 Tartessos	
+0176 Volubilis	
+0177 Baalbek	
+0178 Palmyra	
+0179 Ctesiphon	
+0180 Nimrud	
+0181 Mycenae	
+0182 Ephesus	
+0183 Miletus	
+0184 Pergamon	
+0185 Byblos	
+0186 Dura Europos	
+0187 Ani	
+0188 Karakorum	
+0189 Taxila	
+0190 Pataliputra	
+0191 Sanchi	
+0192 Ellora	
+0193 Hampi	
+0194 Sigiriya	
+0195 Timgad	
+0196 Ghadames	
+0197 Derbent	
+0198 Sarmizegetusa	
+0199 Vindolanda	
+0200 Hawaiki	
+0201 Blackmoor	
+0202 Trantor	
+0203 Opar	
+0204 Ankh-Morpork	
+0205 Lilliput	
+0206 Brobdingnag	
+0207 Narnia	
+0208 Oz	
+0209 D'ni	
+0210 Delos	
+0211 Paititi	
+0212 Zerzura	
+0213 Hy-Brasil	
+0214 Bimini	
+0215 Lyonesse	
+0216 Calydon	
+0217 Uku Pacha	
+0218 Colchis	
+0219 Zembla	
+0220 Carcosa	
+0221 Innsmouth	
+0222 Midwich	
+0223 Arkham	
+0224 Blackreach	
+0225 Event Horizon	
+0226 The Overlook	
+0227 Manderley	
+0228 Twin Peaks	
+0229 Erebus	
+0230 Necropolis	
+0231 Agartha	
+0232 Lothal	
+0233 Z'ha'dum	
+0234 Alesia	
+0235 Nan Madol	
+0236 Gonur	
+0237 Hattin	
+0238 Mogadishu	
+0239 Hlioskjalf	
+0240 Kesh	
+0241 Zalem	
+0242 Sukhothai	
+0243 Bastion	
+0244 Birka	
+0245 Sakaar	
+0246 Irkalla	
+0247 Naraka	
+0248 Diyu	
+0249 Tuonela	
+0250 Duzakh	
+296 Noble	
+Barbargy village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Barbarian village	
+Bonus village	
+Bonus village	
+Bonus village	
+Bonus village	
+Bonus village	
+Bonus village	
+Bonus village	
+Bonus village	
+Bonus village	
+Bonus village	
+Bonus village	
+Bonus village	
+Bonus village	
+Bonus village	
+Bonus village	
+Confusing vilage njae	
+FORTRESS	
+FORTRESS	
+FORTRESS	
+FORTRESS	
+liptos01.1	
+liptos01.11	
+liptos01.12	
+liptos01.13	
+liptos01.14	
+liptos01.15	
+New village	
+Not nee village	
+Queen Luisa 017	
+Stuartb722's village	
+Tomaz cukova vas	
+ttt1	
+ttt2	
+ttt3	
+ttt4	
+ttt5	
+ttt6	

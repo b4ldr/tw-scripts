@@ -7,7 +7,7 @@ try {
     throw new Error('Open the village overview before starting bulk renaming.');
   }
   mountBulk(document, mountGamePreview(document), {
-    confirm: (changes, { action = 'rename' } = {}) => window.confirm(`${action === 'restore' ? 'Restore' : 'Rename'} ${changes.length} villages on ${location.host}?\n\nOnly villages on this page are included. Check the preview before confirming. Names are not backed up automatically.\n\nThis changes the game.`),
+    confirm: (changes, { action = 'rename', force = false } = {}) => window.confirm(`${action === 'restore' ? 'Restore' : 'Rename'} ${changes.length} villages on ${location.host}?\n\nOnly villages on this page are included. Check the preview before confirming.${force ? ' Matching names will also be reapplied.' : ''} Names are not backed up automatically.\n\nThis changes the game.`),
     getToken: () => window.csrf_token,
     send: (...args) => window.fetch(...args),
   });

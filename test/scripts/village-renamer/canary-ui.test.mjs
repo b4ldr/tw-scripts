@@ -74,3 +74,28 @@ test('rejects a page URL change during confirmation', async () => {
   assert.match(state.section.querySelector('[data-result]').textContent, /page changed/i);
   assert.equal(calls, 0);
 });
+
+test('force reapplies an unchanged name for the selected village', async () => {
+  let calls = 0;
+  let forced = false;
+  const { panel, section } = setup({ confirm: (_village, options) => { forced = options.force; return true; }, send: async (_url, options) => { calls += 1; return { ok: true, json: async () => ({ response: { raw: options.body.get('text') } }) }; } });
+  panel.querySelector('[name=name]').value = 'First';
+  panel.querySelector('[name=force]').checked = true;
+  section.querySelector('[data-village]').value = '1';
+  section.querySelector('[data-rename]').click();
+  await new Promise(setImmediate);
+  assert.equal(forced, true);
+  assert.equal(calls, 1);
+});
+
+test('does not rename a selected village waiting for another name', async () => {
+  let calls = 0;
+  const { panel, section } = setup({ send: () => { calls += 1; } });
+  panel.querySelector('[name=mode]').value = 'unique';
+  panel.querySelector('[name=names]').value = 'Oak';
+  section.querySelector('[data-village]').value = '2';
+  section.querySelector('[data-rename]').click();
+  await new Promise(setImmediate);
+  assert.match(section.querySelector('[data-result]').textContent, /waiting for a name/);
+  assert.equal(calls, 0);
+});

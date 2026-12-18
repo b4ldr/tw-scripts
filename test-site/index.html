@@ -15,7 +15,7 @@
   <main>
     <div class="page-heading">
       <div><p class="eyebrow">VILLAGE MANAGEMENT <span>/</span> NAMING</p><h1>Rename villages</h1></div>
-      <div class="sample-label">SAMPLE DATA <strong>5 villages</strong></div>
+      <div class="sample-label">SAMPLE DATA <strong id="sample-count">Loading...</strong></div>
     </div>
     <div class="workspace">
       <section class="settings" aria-labelledby="settings-heading">
@@ -29,19 +29,17 @@
           </fieldset>
           <div id="single-settings" class="field"><label for="village-name">Village name</label><input id="village-name" type="text" value="Foobar" autocomplete="off"></div>
           <div id="unique-settings" hidden>
-            <div class="field"><label for="name-list">Names <span>One per line</span></label><textarea id="name-list" rows="7" spellcheck="false">Oak
-Ash
-Elm
-Birch
-Willow</textarea></div>
-            <label class="check"><input type="checkbox" id="prefix-numbers"> <span>Add number prefix</span></label>
+            <div class="field"><label for="name-list">Names <span>One per line</span></label><textarea id="name-list" rows="7" spellcheck="false"></textarea></div>
+            <label class="check"><input type="checkbox" id="prefix-numbers" checked> <span>Add number prefix</span></label>
           </div>
+          <label class="check"><input type="checkbox" id="force-rename"> <span>Force rename everything</span></label>
+          <label class="check"><input type="checkbox" id="show-skipped"> <span>Show skipped</span></label>
         </form>
       </section>
       <section class="results" aria-labelledby="preview-heading">
-        <div class="results-header"><div class="section-heading"><span class="step">02</span><div><h2 id="preview-heading">Name preview</h2><p>Review the proposed names in village order.</p></div></div><span class="count" id="count">5 VILLAGES</span></div>
+        <div class="results-header"><div class="section-heading"><span class="step">02</span><div><h2 id="preview-heading">Name preview</h2><p>Review the proposed names in village order.</p></div></div><span class="count" id="count"></span></div>
         <div id="error" class="error" role="alert" hidden></div>
-        <div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Current village</th><th scope="col">Proposed name</th></tr></thead><tbody id="village-rows"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Current village</th><th scope="col">Proposed name</th><th scope="col">Action</th></tr></thead><tbody id="village-rows"></tbody></table></div>
         <div class="preview-footer"><span class="lock" aria-hidden="true">&#9670;</span><span><strong>Preview only</strong> <span class="footer-detail">&middot; No changes will be sent to the game</span></span></div>
       </section>
     </div>

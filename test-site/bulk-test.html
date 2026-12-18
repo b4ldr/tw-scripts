@@ -13,14 +13,21 @@
   <h2>Simulated server names</h2>
   <table><thead><tr><th>Village ID</th><th>Name</th></tr></thead><tbody id="mock-state"></tbody></table>
   <h2>Sample village overview</h2>
-  <table>
-    <tr><td><span class="quickedit-vn" data-id="12121" data-length="32"><span class="quickedit-label" data-text="Old Village Name">Old Village Name (430|414) K44</span></span></td></tr>
-    <tr><td><span class="quickedit-vn" data-id="7193" data-length="32"><span class="quickedit-label" data-text="Orbit City">Orbit City (406|505) K54</span></span></td></tr>
-    <tr><td><span class="quickedit-vn" data-id="7194" data-length="32"><span class="quickedit-label" data-text="Northgate">Northgate (407|505) K54</span></span></td></tr>
-  </table>
+  <p id="sample-error" role="alert" hidden></p>
+  <table><tbody id="sample-villages"></tbody></table>
   <script type="module">
     import { mountMockBulk } from './mock-bulk.mjs';
-    mountMockBulk(document);
+    import { createSampleSuggestions, loadSampleVillages, renderSampleOverview } from './sample-villages.mjs';
+    try {
+      const villages = await loadSampleVillages();
+      renderSampleOverview(document, document.querySelector('#sample-villages'), villages);
+      const { panel } = mountMockBulk(document);
+      panel.querySelector('[name=names]').value = createSampleSuggestions(villages).join('\n');
+    } catch (error) {
+      const message = document.querySelector('#sample-error');
+      message.textContent = error.message;
+      message.hidden = false;
+    }
   </script>
 </body>
 </html>

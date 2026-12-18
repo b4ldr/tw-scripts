@@ -55,3 +55,23 @@ test('reloads simulated names and restores the original names from local storage
   assert.deepEqual([...window.document.querySelectorAll('#mock-state tr td:nth-child(2)')].map((cell) => cell.textContent), ['Old 1', 'Old 2', 'Old 3']);
   assert.match(reopened.section.querySelector('[data-result]').textContent, /Restore requests confirmed/);
 });
+
+test('skips matching simulated villages unless force is selected', async () => {
+  const window = setup();
+  const first = mountMockBulk(window.document, { confirm: () => true, wait: async () => {} });
+  first.section.querySelector('[data-apply]').click();
+  await new Promise(setImmediate);
+  first.panel.remove();
+
+  let confirmed = 0;
+  const reopened = mountMockBulk(window.document, { confirm: (changes) => { confirmed = changes.length; return true; }, wait: async () => {} });
+  reopened.section.querySelector('[data-apply]').click();
+  await new Promise(setImmediate);
+  assert.match(reopened.section.querySelector('[data-result]').textContent, /No names need changing/);
+  assert.equal(confirmed, 0);
+  reopened.panel.querySelector('[name=force]').checked = true;
+  reopened.section.querySelector('[data-apply]').click();
+  await new Promise(setImmediate);
+  assert.equal(confirmed, 3);
+  assert.match(reopened.section.querySelector('[data-result]').textContent, /All requests confirmed/);
+});

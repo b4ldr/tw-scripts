@@ -9,7 +9,7 @@ try {
   mountCanary(document, mountGamePreview(document), {
     getToken: () => window.csrf_token,
     send: (...args) => window.fetch(...args),
-    confirm: (village) => window.confirm(`Rename ONE village on ${location.host}?\n\nVillage: ${village.name} (${village.coordinates}) [${village.id}]\nNew name: ${village.proposedName}\n\nThis changes the game.`),
+    confirm: (village, { force = false } = {}) => window.confirm(`Rename ONE village on ${location.host}?\n\nVillage: ${village.name} (${village.coordinates}) [${village.id}]\nNew name: ${village.proposedName}${force ? '\nForce rename is enabled.' : ''}\n\nThis changes the game.`),
   });
 } catch (error) {
   alert(`Village Renamer: ${error.message}`);

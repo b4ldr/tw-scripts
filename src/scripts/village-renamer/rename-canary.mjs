@@ -1,6 +1,6 @@
 import { renameVillage } from './rename.mjs';
 
-export async function renameCanary({ village, confirm, validate, getToken, send }) {
+export async function renameCanary({ village, confirm, validate, getToken, send, force = false }) {
   if (!village || !/^\d+$/.test(String(village.id)) || typeof village.name !== 'string' ||
       typeof village.proposedName !== 'string' || !village.proposedName.trim() ||
       typeof confirm !== 'function' || typeof validate !== 'function' ||
@@ -13,8 +13,9 @@ export async function renameCanary({ village, confirm, validate, getToken, send 
     proposedName: village.proposedName,
     coordinates: village.coordinates || '',
   });
-  if (selection.name === selection.proposedName) return { status: 'unchanged', village: selection };
-  if (!await confirm(selection)) return { status: 'cancelled', village: selection };
+  if (village.unassigned) return { status: 'unassigned', village: selection };
+  if (!force && selection.name === selection.proposedName) return { status: 'unchanged', village: selection };
+  if (!await confirm(selection, { force })) return { status: 'cancelled', village: selection };
   await validate(selection);
   const token = getToken();
   await renameVillage({ id: selection.id, name: selection.proposedName, token, send });

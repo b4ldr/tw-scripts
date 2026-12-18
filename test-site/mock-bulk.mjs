@@ -51,7 +51,7 @@ export function mountMockBulk(document, options = {}) {
   const banner = document.querySelector('#mock-banner');
   if (banner) document.body.prepend(banner);
   const section = mountBulk(document, panel, {
-    confirm: options.confirm || ((changes, { action = 'rename' } = {}) => window.confirm(`Simulate ${action === 'restore' ? 'restoring' : 'renaming'} ${changes.length} villages?\n\nNo game villages will be changed.`)),
+    confirm: options.confirm || ((changes, { action = 'rename', force = false } = {}) => window.confirm(`Simulate ${action === 'restore' ? 'restoring' : 'renaming'} ${changes.length} villages?${force ? '\nMatching names will also be reapplied.' : ''}\n\nNo game villages will be changed.`)),
     getToken: () => 'local-mock-token',
     send: async (url, request) => {
       requests += 1;

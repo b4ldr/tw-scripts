@@ -29,11 +29,13 @@ export function mountGamePreview(document) {
       <label data-single>Village name <input type="text" name="name" value="Foobar" autocomplete="off"></label>
       <div data-unique hidden>
         <label>Names, one per line <textarea name="names" rows="5"></textarea></label>
-        <label><input type="checkbox" name="numbered"> Add number prefix</label>
+        <label><input type="checkbox" name="numbered" checked> Add number prefix</label>
       </div>
+      <label><input type="checkbox" name="force"> Force rename everything</label>
+      <label><input type="checkbox" name="showSkipped"> Show skipped</label>
     </form>
     <p class="renamer-error" role="alert" hidden></p>
-    <table><thead><tr><th>Current village</th><th>Proposed name</th></tr></thead><tbody></tbody></table>
+    <table><thead><tr><th>Current village</th><th>Proposed name</th><th>Action</th></tr></thead><tbody></tbody></table>
     <button type="button" data-close>Close preview</button>
   `;
 
@@ -52,14 +54,18 @@ export function mountGamePreview(document) {
         name: form.elements.name.value,
         names: form.elements.names.value.split(/\r?\n/),
         numbered: form.elements.numbered.checked,
+        force: form.elements.force.checked,
       });
       for (const village of proposals) {
         const row = document.createElement('tr');
         const current = document.createElement('td');
         const proposed = document.createElement('td');
+        const action = document.createElement('td');
         current.textContent = village.coordinates ? `${village.name} (${village.coordinates})` : village.name;
-        proposed.textContent = village.proposedName;
-        row.append(current, proposed);
+        proposed.textContent = village.unassigned ? '-' : village.proposedName;
+        action.textContent = village.unassigned ? 'Waiting for name' : village.name === village.proposedName ? (form.elements.force.checked ? 'Reapply' : 'Skip') : 'Rename';
+        row.hidden = action.textContent === 'Skip' && !form.elements.showSkipped.checked;
+        row.append(current, proposed, action);
         rows.append(row);
       }
     } catch (problem) {

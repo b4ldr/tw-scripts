@@ -1,4 +1,4 @@
-export async function applyRenames({ proposals, confirm, rename, shouldStop = () => false }) {
+export async function applyRenames({ proposals, confirm, rename, shouldStop = () => false, force = false }) {
   if (!Array.isArray(proposals) || typeof confirm !== 'function' || typeof rename !== 'function' || typeof shouldStop !== 'function') {
     throw new Error('A preview, confirmation, and rename function are required.');
   }
@@ -7,12 +7,14 @@ export async function applyRenames({ proposals, confirm, rename, shouldStop = ()
   const changes = proposals.map((village) => {
     const id = String(village.id);
     if (!/^\d+$/.test(id) || ids.has(id) || typeof village.name !== 'string' ||
-        typeof village.proposedName !== 'string' || !village.proposedName.trim()) {
+      typeof village.proposedName !== 'string' || !village.proposedName.trim() ||
+      (village.unassigned !== undefined && typeof village.unassigned !== 'boolean') ||
+      (village.unassigned && village.name !== village.proposedName)) {
       throw new Error('The preview contains an invalid or duplicate village.');
     }
     ids.add(id);
-    return Object.freeze({ id, name: village.name, proposedName: village.proposedName });
-  }).filter((village) => village.name !== village.proposedName);
+    return Object.freeze({ id, name: village.name, proposedName: village.proposedName, ...(village.unassigned ? { unassigned: true } : {}) });
+  }).filter((village) => !village.unassigned && (force || village.name !== village.proposedName));
 
   Object.freeze(changes);
   if (changes.length === 0) return { status: 'unchanged', results: [] };

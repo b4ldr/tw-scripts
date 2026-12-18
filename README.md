@@ -7,6 +7,7 @@ The local preview uses sample data and does not connect to Tribal Wars. Separate
 - `src/shared/`: reusable Tribal Wars utilities.
 - `src/scripts/village-renamer/`: village-renaming modules and entry points.
 - `test/shared/` and `test/scripts/village-renamer/`: automated tests for each area.
+- `test/fixtures/village-renamer/`: real-world village-name test data.
 - `test-site/`: local preview pages and simulated game data.
 - `scripts/`: build tooling.
 - `docs/js/shared/`: generated shared utilities.
@@ -24,6 +25,8 @@ python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Open http://127.0.0.1:8000/test-site/ in a browser. The preview updates as settings change; unique names are assigned one per line in the order shown. Numbering starts at `0001` and follows that same order.
+
+The local sample pages read the names from `test/fixtures/village-renamer/village_names.txt`. Village IDs and coordinates are synthetic. Unique-name suggestions are derived from the list, with sample placeholders added for duplicates. Backups made using the earlier hard-coded sample IDs may not match the new fixture; they are not deleted.
 
 Install the development dependencies and run the tests with Node.js 20 or newer:
 
@@ -63,6 +66,12 @@ The canary has been tested locally with a mocked transport and reported working 
 ## Bulk rename
 
 The build creates `docs/js/scripts/village-renamer/bulk.js`, which **can rename multiple real villages**. It only includes villages on the current overview page, in the order shown. Review the preview and explicitly confirm the changes. Saving current names locally is optional and happens only when requested. A backup contains village data but no security token.
+
+By default, matching names are skipped. Numbered names with at least four digits and the selected name are retained; new villages receive unused numbers in page order. For unique names, number prefixes are enabled by default. Any village with a four-or-more-digit prefix is treated as already named, even when its name is not in the supplied list. Names already in use on the current page are removed from the available list using case-insensitive comparison.
+
+You can supply just one or a few unique names: they are assigned to the first unnumbered villages in page order, using the lowest unused numbers. Remaining villages show **Waiting for name** and are not changed. Skipped villages are hidden by default; select **Show skipped** to display them. The script treats every unnumbered village as eligible, so check the preview carefully. If number prefixes are turned off, supply enough names for all villages that need names; the script cannot otherwise distinguish previously named villages from new ones.
+
+Select **Force rename everything** to assign names afresh in page order and send requests even for names that already match. In unique mode, force requires one distinct name per village. This override does not apply to backup restoration. Names and numbers on other pages are not checked.
 
 Backups are stored in the browser's localStorage for the current world origin, and the **Saved backups** dropdown lists their timestamps. Multiple snapshots are retained, but their contents are not displayed in the interface. They are not separated by player account and do not follow you to another browser or device. Clearing site data, private browsing, or storage restrictions can remove them. If storage is unavailable, renaming is still possible but backups cannot be saved or restored.
 

@@ -1,27 +1,71 @@
 (() => {
   // src/scripts/village-renamer/naming.mjs
-  function proposeNames(villages, { mode, name = "", names = [], numbered = false }) {
+  function proposeNames(villages, { mode, name = "", names = [], numbered = false, force = false }) {
     if (!Array.isArray(villages)) throw new Error("Villages must be a list.");
-    let selectedNames;
+    const preserved = /* @__PURE__ */ new Map();
+    const usedNumbers = /* @__PURE__ */ new Set();
+    let availableNames;
     if (mode === "same" || mode === "numbered") {
       const trimmedName = name.trim();
       if (!trimmedName) throw new Error("Enter a village name.");
-      selectedNames = villages.map(() => trimmedName);
+      availableNames = villages.map(() => trimmedName);
+      if (mode === "numbered" && !force) {
+        villages.forEach((village, index) => {
+          const match = village.name?.match(/^(\d{4,}) (.+)$/);
+          if (match && match[2] === trimmedName) {
+            preserved.set(index, village.name);
+            usedNumbers.add(match[1].replace(/^0+/, "") || "0");
+          }
+        });
+      }
     } else if (mode === "unique") {
-      selectedNames = names.map((entry) => entry.trim()).filter(Boolean);
-      if (new Set(selectedNames.map((entry) => entry.toLocaleLowerCase())).size !== selectedNames.length) {
+      availableNames = names.map((entry) => entry.trim()).filter(Boolean);
+      if (!availableNames.length) throw new Error("Enter at least one unique name.");
+      const candidates = new Set(availableNames.map((entry) => entry.toLocaleLowerCase()));
+      if (candidates.size !== availableNames.length) {
         throw new Error("Unique names must not contain duplicates.");
       }
-      if (selectedNames.length < villages.length) {
-        throw new Error("Enter at least one distinct name per village.");
+      if (!force) {
+        const claimed = /* @__PURE__ */ new Set();
+        villages.forEach((village, index) => {
+          const match = numbered ? village.name?.match(/^(\d{4,}) (.+)$/) : null;
+          const currentName = numbered ? match?.[2] : village.name;
+          const key = currentName?.toLocaleLowerCase();
+          if (numbered && match) {
+            preserved.set(index, village.name);
+            claimed.add(key);
+            claimed.add(village.name.toLocaleLowerCase());
+            usedNumbers.add(match[1].replace(/^0+/, "") || "0");
+          } else if (!numbered && key && candidates.has(key) && !claimed.has(key)) {
+            preserved.set(index, village.name);
+            claimed.add(key);
+          }
+          if (numbered && !match && village.name) claimed.add(village.name.toLocaleLowerCase());
+        });
+        availableNames = availableNames.filter((entry) => !claimed.has(entry.toLocaleLowerCase()));
+      }
+      if (force && availableNames.length < villages.length) {
+        throw new Error("Force requires one distinct name per village.");
+      }
+      if (!numbered && !force && availableNames.length < villages.length - preserved.size) {
+        throw new Error("Enable number prefixes to use fewer names than villages.");
       }
     } else {
       throw new Error("Select a naming mode.");
     }
-    return villages.map((village, index) => ({
-      ...village,
-      proposedName: `${mode === "numbered" || mode === "unique" && numbered ? `${String(index + 1).padStart(4, "0")} ` : ""}${selectedNames[index]}`
-    }));
+    let nextNumber = 1;
+    let nextName = 0;
+    return villages.map((village, index) => {
+      if (preserved.has(index)) return { ...village, proposedName: preserved.get(index) };
+      if (mode === "unique" && nextName >= availableNames.length) return { ...village, proposedName: village.name, unassigned: true };
+      let prefix = "";
+      if (mode === "numbered" || mode === "unique" && numbered) {
+        while (usedNumbers.has(String(nextNumber))) nextNumber += 1;
+        prefix = `${String(nextNumber).padStart(4, "0")} `;
+        nextNumber += 1;
+      }
+      return { ...village, proposedName: `${prefix}${availableNames[nextName++]}` };
+    });
   }
 
   // src/scripts/village-renamer/villages.mjs
@@ -72,11 +116,13 @@
       <label data-single>Village name <input type="text" name="name" value="Foobar" autocomplete="off"></label>
       <div data-unique hidden>
         <label>Names, one per line <textarea name="names" rows="5"></textarea></label>
-        <label><input type="checkbox" name="numbered"> Add number prefix</label>
+        <label><input type="checkbox" name="numbered" checked> Add number prefix</label>
       </div>
+      <label><input type="checkbox" name="force"> Force rename everything</label>
+      <label><input type="checkbox" name="showSkipped"> Show skipped</label>
     </form>
     <p class="renamer-error" role="alert" hidden></p>
-    <table><thead><tr><th>Current village</th><th>Proposed name</th></tr></thead><tbody></tbody></table>
+    <table><thead><tr><th>Current village</th><th>Proposed name</th><th>Action</th></tr></thead><tbody></tbody></table>
     <button type="button" data-close>Close preview</button>
   `;
     const form = panel.querySelector("form");
@@ -93,15 +139,19 @@
           mode,
           name: form.elements.name.value,
           names: form.elements.names.value.split(/\r?\n/),
-          numbered: form.elements.numbered.checked
+          numbered: form.elements.numbered.checked,
+          force: form.elements.force.checked
         });
         for (const village of proposals) {
           const row = document2.createElement("tr");
           const current = document2.createElement("td");
           const proposed = document2.createElement("td");
+          const action = document2.createElement("td");
           current.textContent = village.coordinates ? `${village.name} (${village.coordinates})` : village.name;
-          proposed.textContent = village.proposedName;
-          row.append(current, proposed);
+          proposed.textContent = village.unassigned ? "-" : village.proposedName;
+          action.textContent = village.unassigned ? "Waiting for name" : village.name === village.proposedName ? form.elements.force.checked ? "Reapply" : "Skip" : "Rename";
+          row.hidden = action.textContent === "Skip" && !form.elements.showSkipped.checked;
+          row.append(current, proposed, action);
           rows.append(row);
         }
       } catch (problem) {

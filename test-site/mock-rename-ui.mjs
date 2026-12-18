@@ -37,6 +37,7 @@ export function mountMockRename(document, panel) {
         name: form.elements.name.value,
         names: form.elements.names.value.split(/\r?\n/),
         numbered: form.elements.numbered.checked,
+        force: form.elements.force.checked,
       });
       let requests = 0;
       const send = async (url, options) => {
@@ -53,12 +54,15 @@ export function mountMockRename(document, panel) {
       };
       const result = await applyRenames({
         proposals,
+        force: form.elements.force.checked,
         confirm: (changes) => document.defaultView.confirm(`Simulate ${changes.length} renames?\n\n${changes.map((village) => `${village.name} -> ${village.proposedName}`).join('\n')}`),
         rename: (village) => renameVillage({ id: village.id, name: village.proposedName, token: 'mock-token', send }),
       });
       if (result.status === 'cancelled') message.textContent = 'Simulation cancelled. No villages changed.';
-      if (result.status === 'unchanged') message.textContent = 'No names need changing.';
-      if (result.status === 'completed') message.textContent = 'Simulation complete. These changes exist only on this mock page.';
+      const waiting = proposals.filter((village) => village.unassigned).length;
+      const waitingMessage = `${waiting} ${waiting === 1 ? 'village is' : 'villages are'} waiting for a name.`;
+      if (result.status === 'unchanged') message.textContent = waiting ? `No available names. ${waitingMessage}` : 'No names need changing.';
+      if (result.status === 'completed') message.textContent = `Simulation complete. These changes exist only on this mock page.${waiting ? ` ${waitingMessage}` : ''}`;
       if (result.status === 'interrupted') message.textContent = 'Simulation stopped. Verify the unconfirmed village before retrying; later villages were not attempted.';
       for (const entry of result.results) {
         const item = document.createElement('li');

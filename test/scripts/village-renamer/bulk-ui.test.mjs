@@ -5,9 +5,9 @@ import { mountGamePreview } from '../../../src/scripts/village-renamer/game-prev
 import { mountBulk } from '../../../src/scripts/village-renamer/bulk-ui.mjs';
 import { createBackupStore } from '../../../src/scripts/village-renamer/backup-store.mjs';
 
-function setup(overrides = {}, savedVillages = null) {
+function setup(overrides = {}, savedVillages = null, villageNames = ['Old 1', 'Old 2', 'Old 3']) {
   const window = new Window({ url: 'https://example.test/game.php?screen=overview_villages' });
-  window.document.body.innerHTML = ['1', '2', '3'].map((id) => `<span class="quickedit-vn" data-id="${id}" data-length="32"><span class="quickedit-label" data-text="Old ${id}">Old ${id} (430|414) K44</span></span>`).join('');
+  window.document.body.innerHTML = villageNames.map((name, index) => `<span class="quickedit-vn" data-id="${index + 1}" data-length="32"><span class="quickedit-label" data-text="${name}">${name} (430|414) K44</span></span>`).join('');
   if (savedVillages) createBackupStore(window.localStorage, window.location.origin).save(savedVillages);
   const panel = mountGamePreview(window.document);
   const calls = [];
@@ -137,6 +137,125 @@ test('renames without creating a backup', async () => {
   assert.equal(window.localStorage.length, 0);
 });
 
+test('skips villages that already have the requested same name', async () => {
+  let count;
+  const { window, panel, section, calls } = setup({ confirm: (changes) => { count = changes.length; return true; } }, null, ['Foobar', 'Old 2', 'Foobar']);
+  const form = panel.querySelector('form');
+  assert.deepEqual([...panel.querySelectorAll(':scope > table tbody tr')].map((row) => row.hidden), [true, false, true]);
+  form.elements.showSkipped.checked = true;
+  form.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.deepEqual([...panel.querySelectorAll(':scope > table tbody tr')].map((row) => row.hidden), [false, false, false]);
+  section.querySelector('[data-apply]').click();
+  await new Promise(setImmediate);
+  assert.equal(count, 1);
+  assert.deepEqual(calls.map((url) => new URL(url, 'https://example.test').searchParams.get('village')), ['2']);
+});
+
+test('preserves numbered matches and uses an available number for other villages', async () => {
+  const requests = [];
+  const { panel, section } = setup({ send: async (url, options) => {
+    requests.push({ id: new URL(url, 'https://example.test').searchParams.get('village'), name: options.body.get('text') });
+    return { ok: true, json: async () => ({ response: { raw: options.body.get('text') } }) };
+  } }, null, ['0005 Foobar', 'Old 2', '0001 Foobar']);
+  panel.querySelector('[name=mode]').value = 'numbered';
+  section.querySelector('[data-apply]').click();
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, [{ id: '2', name: '0002 Foobar' }]);
+});
+
+test('does not reuse unique names already held by other villages', async () => {
+  const requests = [];
+  const { panel, section } = setup({ send: async (url, options) => {
+    requests.push({ id: new URL(url, 'https://example.test').searchParams.get('village'), name: options.body.get('text') });
+    return { ok: true, json: async () => ({ response: { raw: options.body.get('text') } }) };
+  } }, null, ['Ash', 'Old 2', 'Elm']);
+  panel.querySelector('[name=mode]').value = 'unique';
+  panel.querySelector('[name=names]').value = 'Oak\nAsh\nElm';
+  panel.querySelector('[name=numbered]').checked = false;
+  section.querySelector('[data-apply]').click();
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, [{ id: '2', name: 'Oak' }]);
+});
+
+test('unique names use number prefixes by default in bulk requests', async () => {
+  const requests = [];
+  const { panel, section } = setup({ send: async (_url, options) => {
+    requests.push(options.body.get('text'));
+    return { ok: true, json: async () => ({ response: { raw: options.body.get('text') } }) };
+  } });
+  panel.querySelector('[name=mode]').value = 'unique';
+  panel.querySelector('[name=names]').value = 'Oak\nAsh\nElm';
+  section.querySelector('[data-apply]').click();
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, ['0001 Oak', '0002 Ash', '0003 Elm']);
+});
+
+test('applies one new name while preserving numbered villages and leaving the rest waiting', async () => {
+  const requests = [];
+  let confirmed = 0;
+  const { window, panel, section } = setup({
+    confirm: (changes) => { confirmed = changes.length; return true; },
+    send: async (url, options) => {
+      requests.push({ id: new URL(url, 'https://example.test').searchParams.get('village'), name: options.body.get('text') });
+      return { ok: true, json: async () => ({ response: { raw: options.body.get('text') } }) };
+    },
+  }, null, ['0000 Jorvik', 'New village', '0002 Rome', 'Another new village']);
+  const form = panel.querySelector('form');
+  form.elements.mode.value = 'unique';
+  form.elements.names.value = 'Athens';
+  form.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.deepEqual([...panel.querySelectorAll(':scope > table tbody tr td:nth-child(3)')].map((cell) => cell.textContent), ['Skip', 'Rename', 'Skip', 'Waiting for name']);
+  section.querySelector('[data-apply]').click();
+  await new Promise(setImmediate);
+  assert.equal(confirmed, 1);
+  assert.deepEqual(requests, [{ id: '2', name: '0001 Athens' }]);
+  assert.match(section.querySelector('[data-result]').textContent, /1 village is waiting for a name/);
+});
+
+test('does not send requests when all supplied names are already used', async () => {
+  let confirmations = 0;
+  const { panel, section, calls } = setup({ confirm: () => { confirmations += 1; return true; } }, null, ['0001 Rome', 'New village']);
+  panel.querySelector('[name=mode]').value = 'unique';
+  panel.querySelector('[name=names]').value = 'Rome';
+  section.querySelector('[data-apply]').click();
+  await new Promise(setImmediate);
+  assert.equal(confirmations, 0);
+  assert.equal(calls.length, 0);
+  assert.match(section.querySelector('[data-result]').textContent, /No available names/);
+});
+
+test('force requires enough names to rename every village', async () => {
+  let confirmations = 0;
+  const { panel, section, calls } = setup({ confirm: () => { confirmations += 1; return true; } });
+  panel.querySelector('[name=mode]').value = 'unique';
+  panel.querySelector('[name=names]').value = 'Athens';
+  panel.querySelector('[name=force]').checked = true;
+  section.querySelector('[data-apply]').click();
+  await new Promise(setImmediate);
+  assert.equal(confirmations, 0);
+  assert.equal(calls.length, 0);
+  assert.match(section.querySelector('[data-result]').textContent, /Force requires/);
+});
+
+test('force confirms and sends every village, even when names already match', async () => {
+  let confirmation;
+  const { panel, section, calls } = setup({ confirm: (changes, context) => { confirmation = { count: changes.length, force: context.force }; return true; } }, null, ['Foobar', 'Foobar', 'Foobar']);
+  panel.querySelector('[name=force]').checked = true;
+  section.querySelector('[data-apply]').click();
+  await new Promise(setImmediate);
+  assert.deepEqual(confirmation, { count: 3, force: true });
+  assert.deepEqual(calls.map((url) => new URL(url, 'https://example.test').searchParams.get('village')), ['1', '2', '3']);
+});
+
+test('rejects a force setting changed during confirmation', async () => {
+  let state;
+  state = setup({ confirm: () => { state.panel.querySelector('[name=force]').checked = true; return true; } });
+  state.section.querySelector('[data-apply]').click();
+  await new Promise(setImmediate);
+  assert.match(state.section.querySelector('[data-result]').textContent, /preview changed/i);
+  assert.equal(state.calls.length, 0);
+});
+
 test('can save current names even when naming settings are incomplete', () => {
   const { window, panel, section } = setup();
   panel.querySelector('[name=name]').value = '';
@@ -227,4 +346,13 @@ test('changing the selected backup invalidates the restore preview', () => {
   assert.equal(section.querySelector('[data-restore-preview]').hidden, false);
   section.querySelector('[data-backup-list]').dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(section.querySelector('[data-restore-preview]').hidden, true);
+});
+
+test('force rename does not force unchanged backup restores', async () => {
+  const { panel, section, calls } = setup({}, [{ id: '1', name: 'Old 1' }, { id: '2', name: 'Original 2' }]);
+  panel.querySelector('[name=force]').checked = true;
+  section.querySelector('[data-preview-restore]').click();
+  section.querySelector('[data-restore]').click();
+  await new Promise(setImmediate);
+  assert.deepEqual(calls.map((url) => new URL(url, 'https://example.test').searchParams.get('village')), ['2']);
 });

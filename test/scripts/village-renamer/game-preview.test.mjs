@@ -29,13 +29,18 @@ test('previews all naming modes in page order without sending requests', () => {
   assert.deepEqual(names(panel), ['0001 Foobar', '0002 Foobar']);
   form.elements.mode.value = 'unique';
   form.elements.names.value = 'Oak\nElm';
-  form.elements.numbered.checked = true;
+  assert.equal(form.elements.numbered.checked, true);
   update();
   assert.deepEqual(names(panel), ['0001 Oak', '0002 Elm']);
+  form.elements.numbered.checked = false;
+  update();
+  assert.deepEqual(names(panel), ['Oak', 'Elm']);
+  form.elements.numbered.checked = true;
   form.elements.names.value = 'Oak';
   update();
-  assert.deepEqual(names(panel), []);
-  assert.match(panel.querySelector('[role=alert]').textContent, /one distinct name per village/);
+  assert.deepEqual(names(panel), ['0001 Oak', '-']);
+  assert.deepEqual([...panel.querySelectorAll('tbody tr td:nth-child(3)')].map((cell) => cell.textContent), ['Rename', 'Waiting for name']);
+  assert.equal(panel.querySelector('[role=alert]').hidden, true);
   assert.equal(requests, 0);
   assert.equal(window.document.querySelectorAll('.quickedit-vn').length, 2);
 });
@@ -53,4 +58,33 @@ test('does not open a preview when villages cannot be extracted', () => {
   const window = new Window();
   assert.throws(() => mountGamePreview(window.document), /No villages found/);
   assert.equal(window.document.getElementById('village-renamer-preview'), null);
+});
+
+test('shows skipped matches and forced reapplications in the preview', () => {
+  const window = createPage();
+  const panel = mountGamePreview(window.document);
+  const form = panel.querySelector('form');
+  form.elements.name.value = 'Old Village';
+  form.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.deepEqual([...panel.querySelectorAll('tbody tr td:nth-child(3)')].map((cell) => cell.textContent), ['Skip', 'Rename']);
+  assert.deepEqual([...panel.querySelectorAll('tbody tr')].map((row) => row.hidden), [true, false]);
+  form.elements.showSkipped.checked = true;
+  form.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.deepEqual([...panel.querySelectorAll('tbody tr')].map((row) => row.hidden), [false, false]);
+  form.elements.showSkipped.checked = false;
+  form.elements.force.checked = true;
+  form.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.deepEqual([...panel.querySelectorAll('tbody tr td:nth-child(3)')].map((cell) => cell.textContent), ['Reapply', 'Rename']);
+  assert.deepEqual([...panel.querySelectorAll('tbody tr')].map((row) => row.hidden), [false, false]);
+});
+
+test('keeps villages waiting for names visible', () => {
+  const window = createPage();
+  const panel = mountGamePreview(window.document);
+  const form = panel.querySelector('form');
+  form.elements.mode.value = 'unique';
+  form.elements.names.value = 'Oak';
+  form.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.deepEqual([...panel.querySelectorAll('tbody tr')].map((row) => row.hidden), [false, false]);
+  assert.equal(panel.querySelectorAll('tbody tr')[1].cells[2].textContent, 'Waiting for name');
 });

@@ -41,3 +41,31 @@ test('does not retry after an uncertain network failure', async () => {
   await assert.rejects(renameCanary({ village, confirm: () => true, validate: () => {}, getToken: () => 'mock-token', send: async () => { calls += 1; throw new Error('Offline'); } }), /verify the village before retrying/);
   assert.equal(calls, 1);
 });
+
+test('force reapplies an unchanged name after confirmation', async () => {
+  let requests = 0;
+  const result = await renameCanary({
+    village: { ...village, proposedName: village.name },
+    force: true,
+    confirm: () => true,
+    validate: () => {},
+    getToken: () => 'mock-token',
+    send: async () => { requests += 1; return { ok: true, json: async () => ({ response: { raw: village.name } }) }; },
+  });
+  assert.equal(result.status, 'renamed');
+  assert.equal(requests, 1);
+});
+
+test('does not send an unassigned village, even when forced', async () => {
+  let calls = 0;
+  const result = await renameCanary({
+    village: { ...village, proposedName: village.name, unassigned: true },
+    force: true,
+    confirm: () => { calls += 1; },
+    validate: () => { calls += 1; },
+    getToken: () => { calls += 1; },
+    send: () => { calls += 1; },
+  });
+  assert.equal(result.status, 'unassigned');
+  assert.equal(calls, 0);
+});
