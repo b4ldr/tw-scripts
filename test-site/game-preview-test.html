@@ -8,12 +8,11 @@
   <script type="module">
     import { mountGamePreview } from '../src/scripts/village-renamer/game-preview.mjs';
     import { mountMockRename } from './mock-rename-ui.mjs';
-    import { createSampleSuggestions, loadSampleVillages, renderSampleOverview } from './sample-villages.mjs';
+    import { loadSampleVillages, renderSampleOverview } from './sample-villages.mjs';
     try {
       const villages = await loadSampleVillages();
       renderSampleOverview(document, document.querySelector('#sample-villages'), villages);
       const panel = mountGamePreview(document);
-      panel.querySelector('[name=names]').value = createSampleSuggestions(villages).join('\n');
       mountMockRename(document, panel);
     } catch (error) {
       const message = document.querySelector('#sample-error');

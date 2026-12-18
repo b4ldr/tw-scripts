@@ -62,5 +62,5 @@ test('runs the bulk simulator against the full fixture without a network request
   assert.match(results[0], /: renamed$/);
   assert.match(results[1], /: unconfirmed/);
   assert.match(results[2], /: pending$/);
-  assert.equal(panel.querySelectorAll(':scope > table tbody tr').length, villages.length);
+  assert.equal(panel.querySelectorAll('.renamer-table tbody tr').length, villages.length);
 });

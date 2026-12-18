@@ -22,6 +22,9 @@ test('previews all naming modes in page order without sending requests', () => {
   window.fetch = () => { requests += 1; throw new Error('Unexpected request'); };
   const panel = mountGamePreview(window.document);
   const form = panel.querySelector('form');
+  assert.equal(panel.tagName, 'DIALOG');
+  assert.equal(panel.open, true);
+  assert.equal(form.elements.names.value, '');
   const update = () => form.dispatchEvent(new window.Event('input', { bubbles: true }));
   assert.deepEqual(names(panel), ['Foobar', 'Foobar']);
   form.elements.mode.value = 'numbered';
@@ -43,6 +46,27 @@ test('previews all naming modes in page order without sending requests', () => {
   assert.equal(panel.querySelector('[role=alert]').hidden, true);
   assert.equal(requests, 0);
   assert.equal(window.document.querySelectorAll('.quickedit-vn').length, 2);
+});
+
+test('uses the Tribal Wars Dialog API when it is available', () => {
+  const window = createPage();
+  const calls = [];
+  window.Dialog = {
+    show(title, html) {
+      calls.push(['show', title]);
+      window.document.body.insertAdjacentHTML('afterbegin', html);
+    },
+    close() {
+      calls.push(['close']);
+    },
+  };
+  const panel = mountGamePreview(window.document);
+  assert.equal(panel.tagName, 'DIV');
+  assert.equal(panel.classList.contains('renamer-game-dialog'), true);
+  assert.deepEqual(calls, [['show', 'VillageRenamer']]);
+  panel.querySelector('[data-close]').click();
+  assert.deepEqual(calls, [['show', 'VillageRenamer'], ['close']]);
+  assert.equal(window.document.getElementById('village-renamer-preview'), null);
 });
 
 test('prevents duplicate panels and allows reopening after closing', () => {
@@ -87,4 +111,20 @@ test('keeps villages waiting for names visible', () => {
   form.dispatchEvent(new window.Event('input', { bubbles: true }));
   assert.deepEqual([...panel.querySelectorAll('tbody tr')].map((row) => row.hidden), [false, false]);
   assert.equal(panel.querySelectorAll('tbody tr')[1].cells[2].textContent, 'Waiting for name');
+});
+
+test('prevents dismissing the dialog while its close control is disabled', () => {
+  const window = createPage();
+  const panel = mountGamePreview(window.document);
+  panel.querySelector('[data-close]').disabled = true;
+  const event = new window.Event('cancel', { cancelable: true });
+  assert.equal(panel.dispatchEvent(event), false);
+  assert.equal(panel.open, true);
+});
+
+test('removes the panel if the browser cannot open the dialog', () => {
+  const window = createPage();
+  window.HTMLDialogElement.prototype.showModal = () => { throw new Error('Cannot open'); };
+  assert.throws(() => mountGamePreview(window.document), /Cannot open/);
+  assert.equal(window.document.getElementById('village-renamer-preview'), null);
 });

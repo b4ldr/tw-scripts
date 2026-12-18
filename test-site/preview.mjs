@@ -1,5 +1,5 @@
 import { proposeNames } from '../src/scripts/village-renamer/naming.mjs';
-import { createSampleSuggestions, loadSampleVillages } from './sample-villages.mjs';
+import { loadSampleVillages } from './sample-villages.mjs';
 
 const form = document.querySelector('#settings-form');
 const rows = document.querySelector('#village-rows');
@@ -47,7 +47,6 @@ function render() {
 
 try {
   villages = await loadSampleVillages();
-  document.querySelector('#name-list').value = createSampleSuggestions(villages).join('\n');
   document.querySelector('#sample-count').textContent = `${villages.length} villages`;
   document.querySelector('#count').textContent = `${villages.length} VILLAGES`;
   form.addEventListener('input', render);

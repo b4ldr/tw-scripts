@@ -37,6 +37,23 @@ test('optionally saves names before confirmed sequential requests', async () => 
   assert.equal(section.querySelector('[data-apply]').disabled, true);
 });
 
+test('reports backup success and bulk validation errors through Tribal Wars UI messages', async () => {
+  const { window, section } = setup();
+  const messages = [];
+  window.UI = {
+    SuccessMessage(message) { messages.push(['success', message]); },
+    ErrorMessage(message) { messages.push(['error', message]); },
+  };
+  section.querySelector('[data-backup]').click();
+  window.document.querySelector('.quickedit-label').setAttribute('data-text', 'Changed');
+  section.querySelector('[data-apply]').click();
+  await new Promise(setImmediate);
+  assert.equal(messages[0][0], 'success');
+  assert.match(messages[0][1], /saved locally/i);
+  assert.equal(messages[1][0], 'error');
+  assert.match(messages[1][1], /village list changed/i);
+});
+
 test('cancellation and changing the preview never send a request', async () => {
   const { window, panel, section, calls } = setup({ confirm: () => false });
   section.querySelector('[data-backup]').click();
@@ -77,7 +94,7 @@ test('stops after an uncertain request and shows remaining villages as pending',
 test('stop waits for the current request and sends no further requests', async () => {
   let calls = 0;
   let finishRequest;
-  const { section } = setup({ send: async (_url, options) => {
+  const { window, panel, section } = setup({ send: async (_url, options) => {
     calls += 1;
     await new Promise((resolve) => { finishRequest = resolve; });
     return { ok: true, json: async () => ({ response: { raw: options.body.get('text') } }) };
@@ -86,6 +103,9 @@ test('stop waits for the current request and sends no further requests', async (
   section.querySelector('[data-apply]').click();
   await new Promise(setImmediate);
   assert.equal(section.querySelector('[data-stop]').disabled, false);
+  assert.equal(panel.querySelector('[data-close]').disabled, true);
+  assert.equal(panel.dispatchEvent(new window.Event('cancel', { cancelable: true })), false);
+  assert.equal(panel.open, true);
   section.querySelector('[data-stop]').click();
   finishRequest();
   await new Promise(setImmediate);
@@ -141,10 +161,10 @@ test('skips villages that already have the requested same name', async () => {
   let count;
   const { window, panel, section, calls } = setup({ confirm: (changes) => { count = changes.length; return true; } }, null, ['Foobar', 'Old 2', 'Foobar']);
   const form = panel.querySelector('form');
-  assert.deepEqual([...panel.querySelectorAll(':scope > table tbody tr')].map((row) => row.hidden), [true, false, true]);
+  assert.deepEqual([...panel.querySelectorAll('.renamer-table tbody tr')].map((row) => row.hidden), [true, false, true]);
   form.elements.showSkipped.checked = true;
   form.dispatchEvent(new window.Event('input', { bubbles: true }));
-  assert.deepEqual([...panel.querySelectorAll(':scope > table tbody tr')].map((row) => row.hidden), [false, false, false]);
+  assert.deepEqual([...panel.querySelectorAll('.renamer-table tbody tr')].map((row) => row.hidden), [false, false, false]);
   section.querySelector('[data-apply]').click();
   await new Promise(setImmediate);
   assert.equal(count, 1);
@@ -204,7 +224,7 @@ test('applies one new name while preserving numbered villages and leaving the re
   form.elements.mode.value = 'unique';
   form.elements.names.value = 'Athens';
   form.dispatchEvent(new window.Event('input', { bubbles: true }));
-  assert.deepEqual([...panel.querySelectorAll(':scope > table tbody tr td:nth-child(3)')].map((cell) => cell.textContent), ['Skip', 'Rename', 'Skip', 'Waiting for name']);
+  assert.deepEqual([...panel.querySelectorAll('.renamer-table tbody tr td:nth-child(3)')].map((cell) => cell.textContent), ['Skip', 'Rename', 'Skip', 'Waiting for name']);
   section.querySelector('[data-apply]').click();
   await new Promise(setImmediate);
   assert.equal(confirmed, 1);

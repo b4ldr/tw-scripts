@@ -28,6 +28,17 @@ test('requires a selection and confirmation before sending one request', async (
   assert.equal(section.querySelector('[data-rename]').disabled, true);
 });
 
+test('reports successful canary renames through Tribal Wars UI messages', async () => {
+  const { window, section } = setup();
+  const messages = [];
+  window.UI = { SuccessMessage(message) { messages.push(message); } };
+  section.querySelector('[data-village]').value = '2';
+  section.querySelector('[data-rename]').click();
+  await new Promise(setImmediate);
+  assert.equal(messages.length, 1);
+  assert.match(messages[0], /Confirmed: Second -> Foobar/);
+});
+
 test('cancellation sends nothing and permits another selection', async () => {
   let calls = 0;
   const { section } = setup({ confirm: () => false, send: () => { calls += 1; } });

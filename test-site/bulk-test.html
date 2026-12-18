@@ -17,12 +17,11 @@
   <table><tbody id="sample-villages"></tbody></table>
   <script type="module">
     import { mountMockBulk } from './mock-bulk.mjs';
-    import { createSampleSuggestions, loadSampleVillages, renderSampleOverview } from './sample-villages.mjs';
+    import { loadSampleVillages, renderSampleOverview } from './sample-villages.mjs';
     try {
       const villages = await loadSampleVillages();
       renderSampleOverview(document, document.querySelector('#sample-villages'), villages);
-      const { panel } = mountMockBulk(document);
-      panel.querySelector('[name=names]').value = createSampleSuggestions(villages).join('\n');
+      mountMockBulk(document);
     } catch (error) {
       const message = document.querySelector('#sample-error');
       message.textContent = error.message;

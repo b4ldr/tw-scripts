@@ -1,4 +1,4 @@
-// Version: 0.1.0
+// Version: 0.1.1
 (() => {
   // src/scripts/village-renamer/naming.mjs
   function proposeNames(villages, { mode, name = "", names = [], numbered = false, force = false }) {
@@ -88,27 +88,77 @@
     });
   }
 
+  // src/scripts/village-renamer/tribal-wars-ui.mjs
+  var DIALOG_ID = "village-renamer-preview";
+  function mountTribalWarsDialog(document2, { title, content }) {
+    const gameDialog = document2.defaultView?.Dialog;
+    if (typeof gameDialog?.show === "function" && typeof gameDialog?.close === "function") {
+      gameDialog.show(title, `<div id="${DIALOG_ID}" class="renamer-game-dialog" aria-labelledby="village-renamer-title">${content}</div>`);
+      const element2 = document2.getElementById(DIALOG_ID);
+      if (!element2) {
+        gameDialog.close();
+        throw new Error("The Tribal Wars dialog did not open.");
+      }
+      return {
+        element: element2,
+        gameManaged: true,
+        close() {
+          gameDialog.close();
+          element2.remove();
+        }
+      };
+    }
+    const element = document2.createElement("dialog");
+    element.id = DIALOG_ID;
+    element.className = "renamer-native-dialog";
+    element.setAttribute("aria-labelledby", "village-renamer-title");
+    element.innerHTML = content;
+    document2.body.prepend(element);
+    try {
+      element.showModal();
+    } catch (error) {
+      element.remove();
+      throw error;
+    }
+    return {
+      element,
+      gameManaged: false,
+      close() {
+        element.close();
+        element.remove();
+      }
+    };
+  }
+
   // src/scripts/village-renamer/game-preview.mjs
   function mountGamePreview(document2) {
     if (document2.getElementById("village-renamer-preview")) {
       throw new Error("Village Renamer is already open.");
     }
     const villages = extractVillages(document2);
-    const panel = document2.createElement("section");
-    panel.id = "village-renamer-preview";
-    panel.innerHTML = `
+    const dialog = mountTribalWarsDialog(document2, {
+      title: "VillageRenamer",
+      content: `
     <style>
-      #village-renamer-preview { margin: 12px 0; padding: 14px; border: 1px solid #9d8b69; background: #f4e4bc; color: #281e14; font: 14px/1.4 sans-serif; }
+      #popup_box_VillageRenamer { box-sizing: border-box; width: min(920px, calc(100vw - 24px)); max-width: calc(100vw - 24px); }
+      #village-renamer-preview { box-sizing: border-box; width: min(920px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); padding: 16px; overflow: auto; border: 1px solid #9d8b69; border-radius: 4px; background: #f4e4bc; color: #281e14; font: 14px/1.4 sans-serif; }
+      #village-renamer-preview.renamer-native-dialog { position: fixed; inset: 0; margin: auto; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); }
+      #village-renamer-preview.renamer-game-dialog { max-height: min(80vh, 720px); }
+      #village-renamer-preview::backdrop { background: rgba(0, 0, 0, 0.5); }
       #village-renamer-preview h2 { margin: 0 0 8px; font-size: 18px; }
       #village-renamer-preview p { margin: 8px 0; }
       #village-renamer-preview label { display: block; margin: 8px 0; }
       #village-renamer-preview input[type=text], #village-renamer-preview textarea { display: block; box-sizing: border-box; max-width: 100%; width: 300px; margin-top: 4px; }
       #village-renamer-preview table { width: 100%; border-collapse: collapse; margin-top: 12px; text-align: left; }
       #village-renamer-preview th, #village-renamer-preview td { padding: 6px; border: 1px solid #c5b18a; overflow-wrap: anywhere; }
+      #village-renamer-preview .renamer-table { max-height: min(35vh, 360px); overflow: auto; }
+      #village-renamer-preview .renamer-table th { position: sticky; top: 0; background: #e6d3aa; }
+      #village-renamer-preview [data-close] { position: sticky; top: 0; z-index: 1; float: right; width: 32px; height: 32px; padding: 0; border: 1px solid #9d8b69; border-radius: 2px; background: #f4e4bc; color: #281e14; font-size: 22px; line-height: 1; cursor: pointer; }
       #village-renamer-preview [hidden] { display: none; }
       #village-renamer-preview .renamer-error { color: #8d2418; font-weight: bold; }
     </style>
-    <h2>Village Renamer: preview</h2>
+    <button type="button" class="btn" data-close aria-label="Close" title="Close">&times;</button>
+    <h2 id="village-renamer-title">Village Renamer: preview</h2>
     <p>Current page only. No villages will be renamed.</p>
     <form>
       <label>Naming mode
@@ -123,12 +173,14 @@
       <label><input type="checkbox" name="showSkipped"> Show skipped</label>
     </form>
     <p class="renamer-error" role="alert" hidden></p>
-    <table><thead><tr><th>Current village</th><th>Proposed name</th><th>Action</th></tr></thead><tbody></tbody></table>
-    <button type="button" data-close>Close preview</button>
-  `;
+    <div class="renamer-table"><table><thead><tr><th>Current village</th><th>Proposed name</th><th>Action</th></tr></thead><tbody></tbody></table></div>
+  `
+    });
+    const panel = dialog.element;
     const form = panel.querySelector("form");
     const rows = panel.querySelector("tbody");
     const error = panel.querySelector("[role=alert]");
+    const close = panel.querySelector("[data-close]");
     function render() {
       const mode = form.elements.mode.value;
       panel.querySelector("[data-single]").hidden = mode === "unique";
@@ -162,8 +214,13 @@
     }
     form.addEventListener("input", render);
     form.addEventListener("submit", (event) => event.preventDefault());
-    panel.querySelector("[data-close]").addEventListener("click", () => panel.remove());
-    document2.body.prepend(panel);
+    close.addEventListener("click", () => dialog.close());
+    if (!dialog.gameManaged) {
+      panel.addEventListener("cancel", (event) => {
+        if (close.disabled) event.preventDefault();
+      });
+      panel.addEventListener("close", () => panel.remove());
+    }
     render();
     return panel;
   }

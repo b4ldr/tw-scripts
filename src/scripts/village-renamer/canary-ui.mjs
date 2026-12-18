@@ -1,6 +1,7 @@
 import { extractVillages } from './villages.mjs';
 import { proposeNames } from './naming.mjs';
 import { renameCanary } from './rename-canary.mjs';
+import { notifyTribalWarsUI } from './tribal-wars-ui.mjs';
 
 export function mountCanary(document, panel, { getToken, send, confirm }) {
   const villages = extractVillages(document);
@@ -11,7 +12,7 @@ export function mountCanary(document, panel, { getToken, send, confirm }) {
   section.innerHTML = `
     <h3>Single-village test</h3>
     <label>Village to rename <select data-village><option value="">Select a village</option></select></label>
-    <button type="button" data-rename>Rename selected village</button>
+    <button type="button" class="btn" data-rename>Rename selected village</button>
     <p data-result role="status" aria-live="polite"></p>
   `;
   panel.querySelector('h2').textContent = 'Village Renamer: single-village test';
@@ -67,9 +68,13 @@ export function mountCanary(document, panel, { getToken, send, confirm }) {
       if (result.status === 'cancelled') status.textContent = 'Cancelled. No request was sent.';
       if (result.status === 'unchanged') status.textContent = 'The selected village already has this name.';
       if (result.status === 'unassigned') status.textContent = 'The selected village is waiting for a name.';
-      if (result.status === 'renamed') status.textContent = `Confirmed: ${selected.name} -> ${selected.proposedName} [${selected.id}]. Reload to verify.`;
+      if (result.status === 'renamed') {
+        status.textContent = `Confirmed: ${selected.name} -> ${selected.proposedName} [${selected.id}]. Reload to verify.`;
+        notifyTribalWarsUI(document, 'success', status.textContent);
+      }
     } catch (error) {
       status.textContent = error.message;
+      notifyTribalWarsUI(document, 'error', error.message);
     } finally {
       close.disabled = false;
       if (!attempted) {

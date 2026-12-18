@@ -4,6 +4,7 @@ import { renameVillage } from './rename.mjs';
 import { applyRenames } from './rename-workflow.mjs';
 import { createBackupStore } from './backup-store.mjs';
 import { prepareRestore } from './restore-preview.mjs';
+import { notifyTribalWarsUI } from './tribal-wars-ui.mjs';
 
 export function mountBulk(document, panel, { confirm, getToken, send, getStorage = () => document.defaultView.localStorage, wait = () => new Promise((resolve) => setTimeout(resolve, 1000)) }) {
   const villages = extractVillages(document);
@@ -14,17 +15,17 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
   section.innerHTML = `
     <h3>Rename current page</h3>
     <p>Review the preview before confirming. Saving names locally is optional. Other pages are not included.</p>
-    <button type="button" data-backup>Save names locally</button>
-    <button type="button" data-apply>Rename villages</button>
-    <button type="button" data-stop disabled>Stop after current request</button>
+    <button type="button" class="btn" data-backup>Save names locally</button>
+    <button type="button" class="btn" data-apply>Rename villages</button>
+    <button type="button" class="btn" data-stop disabled>Stop after current request</button>
     <p data-result role="status" aria-live="polite"></p>
     <ul data-results></ul>
     <label>Saved backups <select data-backup-list></select></label>
-    <button type="button" data-preview-restore>Preview restore</button>
+    <button type="button" class="btn" data-preview-restore>Preview restore</button>
     <div data-restore-preview hidden>
       <h4>Restore preview</h4>
       <table><thead><tr><th>Current village</th><th>Restore name</th></tr></thead><tbody></tbody></table>
-      <button type="button" data-restore>Restore names</button>
+      <button type="button" class="btn" data-restore>Restore names</button>
     </div>
   `;
   panel.querySelector('h2').textContent = 'Village Renamer: bulk rename';
@@ -117,8 +118,10 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
       restorePlan = null;
       restorePreview.hidden = true;
       status.textContent = 'Names saved locally.';
+      notifyTribalWarsUI(document, 'success', status.textContent);
     } catch (error) {
       status.textContent = error.message;
+      notifyTribalWarsUI(document, 'error', error.message);
     }
   });
   stop.addEventListener('click', () => { stopping = true; stop.disabled = true; status.textContent = 'Stopping after the current request.'; });
@@ -146,6 +149,7 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
       status.textContent = 'Review the restore preview before confirming.';
     } catch (error) {
       status.textContent = error.message;
+      notifyTribalWarsUI(document, 'error', error.message);
     }
   });
   apply.addEventListener('click', async () => {
@@ -194,7 +198,10 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
       });
       if (result.status === 'cancelled') status.textContent = 'Cancelled. No request was sent.';
       if (result.status === 'unchanged') status.textContent = waiting ? `No available names. ${waitingMessage}` : 'No names need changing.';
-      if (result.status === 'completed') status.textContent = `All requests confirmed. Reload and verify the villages.${waiting ? ` ${waitingMessage}` : ''}`;
+      if (result.status === 'completed') {
+        status.textContent = `All requests confirmed. Reload and verify the villages.${waiting ? ` ${waitingMessage}` : ''}`;
+        notifyTribalWarsUI(document, 'success', status.textContent);
+      }
       if (result.status === 'interrupted') status.textContent = 'Stopped on an unconfirmed result. Verify it before retrying; pending villages were not attempted.';
       if (result.status === 'stopped') status.textContent = 'Stopped. Pending villages were not attempted; reload and verify.';
       for (const village of result.results) {
@@ -204,6 +211,7 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
       }
     } catch (error) {
       status.textContent = error.message;
+      notifyTribalWarsUI(document, 'error', error.message);
     } finally {
       stop.disabled = true;
       close.disabled = false;
@@ -266,7 +274,10 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
       });
       if (result.status === 'cancelled') status.textContent = 'Restore cancelled. No request was sent.';
       if (result.status === 'unchanged') status.textContent = 'The selected villages already have their saved names.';
-      if (result.status === 'completed') status.textContent = 'Restore requests confirmed. Reload and verify the villages.';
+      if (result.status === 'completed') {
+        status.textContent = 'Restore requests confirmed. Reload and verify the villages.';
+        notifyTribalWarsUI(document, 'success', status.textContent);
+      }
       if (result.status === 'interrupted') status.textContent = 'Restore stopped on an unconfirmed result. Verify it before retrying; pending villages were not attempted.';
       if (result.status === 'stopped') status.textContent = 'Restore stopped. Pending villages were not attempted; reload and verify.';
       for (const village of result.results) {
@@ -276,6 +287,7 @@ export function mountBulk(document, panel, { confirm, getToken, send, getStorage
       }
     } catch (error) {
       status.textContent = error.message;
+      notifyTribalWarsUI(document, 'error', error.message);
     } finally {
       stop.disabled = true;
       close.disabled = false;
