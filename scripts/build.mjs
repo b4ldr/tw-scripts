@@ -9,6 +9,9 @@ const scripts = {
   bulk: 'src/scripts/village-renamer/bulk-entry.mjs',
 };
 
+const version = '0.1.0';
+const banner = { js: `// Version: ${version}` };
+
 export const defaultOutputDirectory = join('docs', 'js');
 
 export async function buildProject({ outputDirectory = defaultOutputDirectory, compatibilityDirectory = join(dirname(outputDirectory), 'dist'), logLevel = 'info' } = {}) {
@@ -18,6 +21,7 @@ export async function buildProject({ outputDirectory = defaultOutputDirectory, c
     outdir: renamerDirectory,
     bundle: true,
     format: 'iife',
+    banner,
     logLevel,
   });
 
@@ -27,6 +31,7 @@ export async function buildProject({ outputDirectory = defaultOutputDirectory, c
     bundle: true,
     format: 'iife',
     globalName: 'TwScriptsCore',
+    banner,
     logLevel,
   });
 

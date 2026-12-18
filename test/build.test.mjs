@@ -15,13 +15,13 @@ test('builds standalone scripts and preserves existing public paths', async (con
   context.after(() => rm(projectDirectory, { recursive: true, force: true }));
   assert.equal(defaultOutputDirectory, join('docs', 'js'));
   await buildProject({ outputDirectory, logLevel: 'silent' });
-
   for (const name of ['preview', 'canary', 'bulk']) {
     const grouped = await readFile(join(outputDirectory, 'scripts', 'village-renamer', `${name}.js`), 'utf8');
     const legacy = await readFile(join(compatibilityDirectory, `village-renamer-${name}.js`), 'utf8');
     const legacyGrouped = await readFile(join(compatibilityDirectory, 'scripts', 'village-renamer', `${name}.js`), 'utf8');
     assert.equal(legacy, grouped);
     assert.equal(legacyGrouped, grouped);
+    assert.match(grouped, /^\/\/ Version: \d+\.\d+\.\d+\n/);
     assert.doesNotThrow(() => new Script(legacy));
   }
 

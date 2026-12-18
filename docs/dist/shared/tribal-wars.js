@@ -1,3 +1,4 @@
+// Version: 0.1.0
 var TwScriptsCore = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
