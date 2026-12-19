@@ -33,7 +33,12 @@ function openTab(url, name, opener) {
     tab.page = open(pageUrl, previous, { name, session });
   };
   tab.follow = () => tab.load(tab.page.navigation.url, tab.page.window);
-  tab.enter = () => tab.page.window.document.getElementById('command-data-form').dispatchEvent(new tab.page.window.Event('submit', { cancelable: true }));
+  // Enter submits the confirmation if one is showing, otherwise the rally point form.
+  tab.enter = () => {
+    const document = tab.page.window.document;
+    const form = document.querySelector('select[name="building"]')?.form ?? document.getElementById('command-data-form');
+    form.dispatchEvent(new tab.page.window.Event('submit', { cancelable: true }));
+  };
   Object.defineProperty(tab, 'document', { get: () => tab.page.window.document });
   tab.load(url, opener);
   return tab;
@@ -53,7 +58,7 @@ test('walks through report, rally point tabs and confirmation without contacting
   const rally = open(report.navigation.url, report.window);
   assert.equal(rally.window.document.querySelector('.target-input-field').value, '503|504');
   const tabs = [];
-  rally.window.open = (url, name) => { const tab = openTab(url, name, rally.window); tabs.push(tab); return tab; };
+  rally.window.open = (url, name) => { const tab = openTab(url, name, rally.window); tabs[Number(name.split('_')[2])] = tab; return tab; };
   const dialog = rally.page.run();
   try {
     dialog.querySelector('[data-batch="0"]').click();
@@ -105,7 +110,7 @@ test('shows script errors as game messages and refuses a different target villag
   place.window.document.getElementById('unit_input_catapult').value = '2';
   place.window.document.getElementById('command-data-form').dispatchEvent(new place.window.Event('submit', { cancelable: true }));
   const confirm = open(place.navigation.url, place.window, { name: 'farmshaper_2002_0', session: { ...place.window.sessionStorage } });
-  const wrong = confirm.window.document.getElementById('mock-wrong-target');
+  const wrong = confirm.window.document.querySelector('.mock-wrong-target');
   wrong.checked = true;
   wrong.dispatchEvent(new confirm.window.Event('change'));
   confirm.page.run();
@@ -115,6 +120,57 @@ test('shows script errors as game messages and refuses a different target villag
   wrong.dispatchEvent(new confirm.window.Event('change'));
   confirm.page.run();
   assert.equal(confirm.window.document.querySelector('select[name="building"]').value, 'barracks');
+});
+
+test('handles a confirmation shown as a popup on the rally point, and labels each tab', () => {
+  const report = open(base);
+  report.page.run().querySelector('[data-open]').click();
+  const rally = open(report.navigation.url, report.window);
+  const popupSetting = rally.window.document.getElementById('mock-confirm-popup');
+  popupSetting.checked = true;
+  popupSetting.dispatchEvent(new rally.window.Event('change'));
+  const tabs = [];
+  rally.window.open = (url, name) => { const tab = openTab(url, name, rally.window); tabs[Number(name.split('_')[2])] = tab; return tab; };
+  const dialog = rally.page.run();
+  try {
+    dialog.querySelector('[data-batch="0"]').click();
+    dialog.attackTabs.tick();
+    const tab = tabs[0];
+    assert.equal(tab.document.title, '1/13 Barracks');
+    const page = tab.document;
+    tab.enter();
+    assert.equal(tab.page.navigation.url, null, 'no new page: the confirmation is a popup');
+    dialog.attackTabs.tick();
+    assert.equal(tab.document, page);
+    assert.equal(page.querySelector('#mock-confirm-popup-box select[name="building"]').value, 'barracks');
+    assert.equal(dialog.querySelector('tr[data-wave="0"] [data-state]').textContent, 'Target set: press Enter to send');
+
+    // Closing the popup without sending: nothing is refilled, and a new popup gets its target again.
+    page.querySelector('#mock-confirm-popup-box .mock-back').click();
+    dialog.attackTabs.tick();
+    assert.match(dialog.querySelector('tr[data-wave="0"] [data-state]').textContent, /Confirmation closed/);
+    tab.enter();
+    dialog.attackTabs.tick();
+    assert.equal(page.querySelector('#mock-confirm-popup-box select[name="building"]').value, 'barracks');
+
+    tab.enter();
+    tab.follow();
+    dialog.attackTabs.tick();
+    assert.equal(dialog.querySelector('tr[data-wave="0"] [data-state]').textContent, 'Sent');
+    assert.match(tab.document.body.textContent, /7 Ram, 2 Cat → Barracks/);
+  } finally {
+    dialog.attackTabs.stop();
+  }
+});
+
+test('running the script by hand in an attack tab fills that tab\'s own attack', () => {
+  const report = open(base);
+  report.page.run().querySelector('[data-open]').click();
+  const tab = openTab(`${base}?page=place&target=2002`, 'farmshaper_2002_6', report.window);
+  assert.equal(tab.page.page.run().message, 'Attack 7 (Headquarters) filled.');
+  assert.equal(tab.document.getElementById('unit_input_catapult').value, '3');
+  assert.equal(tab.document.title, '7/13 Headquarters');
+  assert.equal(tab.document.getElementById('farm-shaper'), null, 'no dialog in an attack tab');
 });
 
 test('uses a pasted report, rejects attacks without troops and resets everything', () => {

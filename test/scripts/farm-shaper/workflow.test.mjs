@@ -74,12 +74,14 @@ test('plans from a scout report, opens attacks in tabs and fills them', async ()
   // Rally point: the batch button opens one tab per attack; this tab fills each as it loads.
   const rally = gameWindow('https://en1.example/game.php?village=1001&target=2002&screen=place', rallyHtml, report.snapshot());
   const tabs = [];
-  rally.window.open = (url, name) => { const tab = fakeTab(url, name, rallyHtml); tabs.push(tab); return tab; };
+  const openedOrder = [];
+  rally.window.open = (url, name) => { const tab = fakeTab(url, name, rallyHtml); openedOrder.push([url, name]); tabs[Number(name.split('_')[2])] = tab; return tab; };
   const rallyPanel = await runFarmShaper(rally.window);
   try {
     assert.deepEqual([...rallyPanel.querySelectorAll('[data-batch]')].map((button) => button.textContent), ['Open attacks 1–4']);
     rallyPanel.querySelector('[data-batch="0"]').click();
-    assert.deepEqual(tabs.map((tab) => [tab.url, tab.name]), [0, 1, 2, 3].map((index) => ['https://en1.example/game.php?village=1001&target=2002&screen=place', `farmshaper_2002_${index}`]));
+    // Opened last attack first, so the last tab holds attack 1.
+    assert.deepEqual(openedOrder, [3, 2, 1, 0].map((index) => ['https://en1.example/game.php?village=1001&target=2002&screen=place', `farmshaper_2002_${index}`]));
     rallyPanel.attackTabs.tick();
     const first = tabs[0].document;
     assert.equal(first.getElementById('unit_input_catapult').value, '10');
@@ -129,14 +131,16 @@ test('reports blocked pop-ups and splits large plans into batches of 20', async 
   const store = [['farm-shaper:v1:en1:plan:2002', JSON.stringify({ target: { id: '2002', name: 'Barb', coord: '503|504' }, waves, next: 22 })]];
   const rally = gameWindow('https://en1.example/game.php?village=1001&target=2002&screen=place', rallyHtml, store);
   let allowed = 3;
-  rally.window.open = (url, name) => (allowed-- > 0 ? fakeTab(url, name, rallyHtml) : null);
+  const opened = [];
+  rally.window.open = (url, name) => { opened.push(name); return allowed-- > 0 ? fakeTab(url, name, rallyHtml) : null; };
   const panel = await runFarmShaper(rally.window);
   try {
     assert.deepEqual([...panel.querySelectorAll('[data-batch]')].map((button) => button.textContent), ['Open attacks 1–20', 'Open attacks 21–40', 'Open attacks 41–45']);
     assert.equal(rally.window.document.activeElement, panel.querySelector('[data-batch="1"]'));
     panel.querySelector('[data-batch="1"]').click();
-    assert.match(panel.querySelector('[data-status]').textContent, /Opened 3 of 20 tabs: the browser blocked the rest/);
-    assert.equal(panel.querySelector('tr[data-wave="23"] [data-state]').textContent, 'Pop-up blocked');
+    assert.match(panel.querySelector('[data-status]').textContent, /Opened 3 of 20 tabs: the browser blocked the rest\. Don't send these yet/);
+    assert.deepEqual(opened, ['farmshaper_2002_39', 'farmshaper_2002_38', 'farmshaper_2002_37', 'farmshaper_2002_36']);
+    assert.equal(panel.querySelector('tr[data-wave="36"] [data-state]').textContent, 'Pop-up blocked');
     assert.equal(rally.messages.length, 1);
   } finally {
     panel.attackTabs.stop();

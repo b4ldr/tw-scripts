@@ -6,7 +6,7 @@ import { escapeHtml } from '../src/shared/tribal-wars-ui.mjs';
 import { buildingName } from '../src/shared/buildings.mjs';
 import { createPlanStore } from '../src/scripts/farm-shaper/plan-store.mjs';
 import { mountReportUI } from '../src/scripts/farm-shaper/report-ui.mjs';
-import { applyTabTarget, mountRallyUI } from '../src/scripts/farm-shaper/rally-ui.mjs';
+import { applyAttackTab, applyTabTarget, mountRallyUI } from '../src/scripts/farm-shaper/rally-ui.mjs';
 import { formatUnits } from '../src/scripts/farm-shaper/styles.mjs';
 import { isTestHost } from './test-host.mjs';
 
@@ -29,11 +29,11 @@ const DEFAULT_TROOPS = { spear: 100, sword: 0, axe: 500, archer: 0, spy: 20, lig
 function loadState(window) {
   try {
     const state = JSON.parse(window.localStorage.getItem(STATE_KEY) ?? 'null');
-    if (state && typeof state === 'object') return { troops: { ...DEFAULT_TROOPS, ...state.troops }, reportHtml: state.reportHtml ?? null, sent: Array.isArray(state.sent) ? state.sent : [] };
+    if (state && typeof state === 'object') return { troops: { ...DEFAULT_TROOPS, ...state.troops }, reportHtml: state.reportHtml ?? null, sent: Array.isArray(state.sent) ? state.sent : [], confirmPopup: state.confirmPopup === true };
   } catch {
     // start fresh
   }
-  return { troops: { ...DEFAULT_TROOPS }, reportHtml: null, sent: [] };
+  return { troops: { ...DEFAULT_TROOPS }, reportHtml: null, sent: [], confirmPopup: false };
 }
 
 function saveState(window, state) {
@@ -132,6 +132,7 @@ function renderPlacePage(window, root, state, { store }) {
     <section class="mock-tools">
       <h2>Rally point</h2>
       <p>${window.name ? `This tab holds one attack (<code>${escapeHtml(window.name)}</code>). Press <strong>Enter</strong> to confirm, then <strong>Enter</strong> again to send.` : '<strong>Run Farm Shaper</strong> stands in for your quickbar link. Its buttons open each attack in its own tab, so allow pop-ups for this site. Troops at home can be edited to test shortages.'}</p>
+      <p><label><input type="checkbox" id="mock-confirm-popup"${state.confirmPopup ? ' checked' : ''}> Show the confirmation as a popup on this page, instead of a separate page</label></p>
       <p><button type="button" class="mock-run" id="mock-run">Run Farm Shaper</button></p>
     </section>
     <section class="mock-game">
@@ -153,48 +154,54 @@ function renderPlacePage(window, root, state, { store }) {
       saveState(window, state);
     });
   }
+  window.document.getElementById('mock-confirm-popup').addEventListener('change', (event) => {
+    saveState(window, { ...loadState(window), confirmPopup: event.target.checked });
+  });
   window.document.getElementById('command-data-form').addEventListener('submit', (event) => {
     event.preventDefault();
     const units = Object.fromEntries(UNITS.map((unit) => [unit, Number(window.document.getElementById(`unit_input_${unit}`).value) || 0]).filter(([, count]) => count > 0));
     if (Object.keys(units).length === 0) return window.UI.ErrorMessage('No units entered.');
     const short = Object.entries(units).filter(([unit, count]) => count > (state.troops[unit] ?? 0));
     if (short.length) return window.UI.ErrorMessage(`Not enough units: ${short.map(([unit]) => unit).join(', ')}.`);
-    saveDraft(window, { targetId, coord: window.document.querySelector('.target-input-field').value, units });
-    window.location.assign(pageUrl(window, 'confirm'));
+    const draft = { targetId, coord: window.document.querySelector('.target-input-field').value, units };
+    saveDraft(window, draft);
+    if (!loadState(window).confirmPopup) return window.location.assign(pageUrl(window, 'confirm'));
+    // Popup confirmation: shown on this page, so the page (document) stays the same.
+    window.document.getElementById('mock-confirm-popup-box')?.remove();
+    const popup = window.document.createElement('section');
+    popup.id = 'mock-confirm-popup-box';
+    popup.className = 'mock-game mock-popup';
+    popup.innerHTML = `<h3>Confirm attack</h3>${confirmationForm(draft, store)}`;
+    root.prepend(popup);
+    wireConfirmation(window, popup, draft, { onBack: () => popup.remove() });
   });
-  const run = () => runScript(window, () => mountRallyUI(window.document, { store, getRallyPointUrl: (id) => pageUrl(window, 'place', { target: id }) }));
+  // In a tab opened by the dialog, the script fills that tab's attack; elsewhere it opens the dialog.
+  const run = () => runScript(window, () => applyAttackTab(window.document, { store }) ?? mountRallyUI(window.document, { store, getRallyPointUrl: (id) => pageUrl(window, 'place', { target: id }) }));
   window.document.getElementById('mock-run').addEventListener('click', run);
   return { run };
 }
 
-function renderConfirmPage(window, root, state, { store }) {
-  const draft = loadDraft(window);
-  if (!draft) {
-    root.innerHTML = '<section class="mock-tools"><h2>Confirm attack</h2><p>No attack is being prepared. Go back to the rally point.</p></section>';
-    return { run: () => null };
-  }
+function confirmationForm(draft, store) {
   const plan = draft.targetId ? store.getPlan(draft.targetId) : store.findPlanByCoordinates(draft.coord);
-  root.innerHTML = `
-    <section class="mock-tools">
-      <h2>Confirm attack</h2>
-      <p>In a tab opened by Farm Shaper the catapult target is selected for you; otherwise <strong>Run Farm Shaper</strong> in that tab. <label><input type="checkbox" id="mock-wrong-target"> Simulate a different target village</label></p>
-      <p><button type="button" class="mock-run" id="mock-run">Run Farm Shaper</button></p>
-    </section>
-    <section class="mock-game">
-      <form id="command-data-form">
-        <p>Target: <span class="village_anchor" data-id="${escapeHtml(draft.targetId || plan?.target?.id || '')}"><a>${escapeHtml(plan?.target?.name ?? 'Village')} (${escapeHtml(draft.coord)})</a></span></p>
-        <p>Units: ${escapeHtml(formatUnits(draft.units))}</p>
-        <label>Catapult target <select name="building">${CATAPULT_TARGETS.map((id) => `<option value="${id}">${escapeHtml(buildingName(id))}</option>`).join('')}</select></label>
-        <p><button type="submit" id="troop_confirm_submit">Send attack</button> <button type="button" id="mock-back">Back</button></p>
-      </form>
-    </section>
-  `;
-  const anchor = root.querySelector('.village_anchor');
-  window.document.getElementById('mock-wrong-target').addEventListener('change', (event) => anchor.setAttribute('data-id', event.target.checked ? '999999' : (draft.targetId || plan?.target?.id || '')));
-  window.document.getElementById('mock-back').addEventListener('click', () => window.location.assign(pageUrl(window, 'place', { target: draft.targetId })));
-  root.querySelector('#command-data-form').addEventListener('submit', (event) => {
+  return `
+    <form class="mock-confirm-form">
+      <p>Target: <span class="village_anchor" data-id="${escapeHtml(draft.targetId || plan?.target?.id || '')}"><a>${escapeHtml(plan?.target?.name ?? 'Village')} (${escapeHtml(draft.coord)})</a></span></p>
+      <p>Units: ${escapeHtml(formatUnits(draft.units))}</p>
+      <label>Catapult target <select name="building">${CATAPULT_TARGETS.map((id) => `<option value="${id}">${escapeHtml(buildingName(id))}</option>`).join('')}</select></label>
+      <p><label><input type="checkbox" class="mock-wrong-target"> Simulate a different target village</label></p>
+      <p><button type="submit" id="troop_confirm_submit">Send attack</button> <button type="button" class="mock-back">Back</button></p>
+    </form>`;
+}
+
+// Sending records the attack, takes the troops off what is at home and reloads the rally point.
+function wireConfirmation(window, container, draft, { onBack }) {
+  const anchor = container.querySelector('.village_anchor');
+  const targetId = anchor.getAttribute('data-id');
+  container.querySelector('.mock-wrong-target').addEventListener('change', (event) => anchor.setAttribute('data-id', event.target.checked ? '999999' : targetId));
+  container.querySelector('.mock-back').addEventListener('click', onBack);
+  container.querySelector('form').addEventListener('submit', (event) => {
     event.preventDefault();
-    const building = root.querySelector('select[name="building"]').value;
+    const building = container.querySelector('select[name="building"]').value;
     // Other attack tabs may have sent attacks since this page loaded: read the latest state first.
     const latest = loadState(window);
     for (const [unit, count] of Object.entries(draft.units)) latest.troops[unit] -= count;
@@ -203,6 +210,23 @@ function renderConfirmPage(window, root, state, { store }) {
     saveDraft(window, null);
     window.location.assign(pageUrl(window, 'place', { target: draft.targetId }));
   });
+}
+
+function renderConfirmPage(window, root, state, { store }) {
+  const draft = loadDraft(window);
+  if (!draft) {
+    root.innerHTML = '<section class="mock-tools"><h2>Confirm attack</h2><p>No attack is being prepared. Go back to the rally point.</p></section>';
+    return { run: () => null };
+  }
+  root.innerHTML = `
+    <section class="mock-tools">
+      <h2>Confirm attack</h2>
+      <p>In a tab opened by Farm Shaper the catapult target is selected for you; otherwise <strong>Run Farm Shaper</strong> in that tab.</p>
+      <p><button type="button" class="mock-run" id="mock-run">Run Farm Shaper</button></p>
+    </section>
+    <section class="mock-game" id="mock-confirm">${confirmationForm(draft, store)}</section>
+  `;
+  wireConfirmation(window, root.querySelector('#mock-confirm'), draft, { onBack: () => window.location.assign(pageUrl(window, 'place', { target: draft.targetId })) });
   const run = () => runScript(window, () => applyTabTarget(window.document, { store }));
   window.document.getElementById('mock-run').addEventListener('click', run);
   return { run };

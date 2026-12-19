@@ -1,8 +1,8 @@
 import { mountTribalWarsDialog, notifyTribalWarsUI, escapeHtml } from '../../shared/tribal-wars-ui.mjs';
 import { buildingName } from '../../shared/buildings.mjs';
 import { parseLastCoordinates } from '../../shared/coordinates.mjs';
-import { selectCatapultTarget } from './rally-point.mjs';
-import { TABS_PER_BATCH, batchRanges, createAttackTabs, parseAttackTabName } from './attack-tabs.mjs';
+import { catapultTargetSelect } from './rally-point.mjs';
+import { TABS_PER_BATCH, batchRanges, createAttackTabs, fillAttack, parseAttackTabName, prepareConfirmation } from './attack-tabs.mjs';
 import { DIALOG_ID, STYLES, formatUnits } from './styles.mjs';
 
 const PHASE_LABELS = {
@@ -46,7 +46,7 @@ export function mountRallyUI(document, { store, getRallyPointUrl, open = (url, n
     content: `${STYLES}
       <button type="button" class="btn" data-close aria-label="Close" title="Close">&times;</button>
       <h2 id="farm-shaper-title">Farm Shaper: ${escapeHtml(plan.target.name)} (${escapeHtml(plan.target.coord)})</h2>
-      <p>${plan.waves.length} attack${plan.waves.length === 1 ? '' : 's'}${next > 0 ? `, ${next} prepared earlier` : ''}. Each button opens up to ${batchSize} tabs with the troops filled in. In each tab press <strong>Enter</strong> to confirm and <strong>Enter</strong> again to send; the catapult target is selected for you. Send them in order. <strong>Keep this tab open</strong> while you work through the tabs.</p>
+      <p>${plan.waves.length} attack${plan.waves.length === 1 ? '' : 's'}${next > 0 ? `, ${next} prepared earlier` : ''}. Each button opens up to ${batchSize} tabs with the troops filled in, in reverse: the <strong>last tab holds the first attack</strong>. Start at the last tab, press <strong>Enter</strong> to confirm and <strong>Enter</strong> again to send (the catapult target is selected for you), then close it and carry on with the tab before it. <strong>Keep this tab open</strong> while you work through the tabs.</p>
       <p>Your browser will block all but the first tab unless you allow pop-ups for this site.</p>
       <div class="farm-shaper-actions">${buttons}</div>
       <p data-status role="status" aria-live="polite"></p>
@@ -79,7 +79,7 @@ export function mountRallyUI(document, { store, getRallyPointUrl, open = (url, n
         status.textContent = `Opened attacks ${start + 1}–${end}.`;
         button.textContent = `Reopen attacks ${start + 1}–${end}`;
       } else {
-        status.textContent = `Opened ${opened} of ${end - start} tabs: the browser blocked the rest. Allow pop-ups for this site, then click the button again.`;
+        status.textContent = `Opened ${opened} of ${end - start} tabs: the browser blocked the rest. Don't send these yet, as the first attacks of the batch are missing. Allow pop-ups for this site, then click the button again.`;
         notifyTribalWarsUI(document, 'error', status.textContent);
       }
     });
@@ -94,20 +94,37 @@ export function mountRallyUI(document, { store, getRallyPointUrl, open = (url, n
   return Object.assign(panel, { attackTabs: tabs });
 }
 
-// Confirmation page, run by hand in an attack tab: select the catapult target for that tab's attack.
-export function applyTabTarget(document, { store }) {
+function attackForTab(document, store) {
   const attack = parseAttackTabName(document.defaultView?.name);
-  if (!attack) throw new Error('This tab was not opened by Farm Shaper. Open the attacks from the rally point dialog.');
+  if (!attack) return null;
   const plan = store.getPlan(attack.targetId);
-  const wave = plan?.waves?.[attack.index];
-  if (!wave) throw new Error('The saved plan for this attack no longer exists.');
-  const anchors = [...document.querySelectorAll('.village_anchor[data-id]')];
-  if (anchors.length > 0 && !anchors.some((anchor) => anchor.getAttribute('data-id') === String(attack.targetId))) {
-    throw new Error(`This attack is not going to ${plan.target.name} (${plan.target.coord}). Nothing was changed.`);
+  if (!plan?.waves?.[attack.index]) throw new Error('The saved plan for this attack no longer exists.');
+  return { plan, index: attack.index, wave: plan.waves[attack.index] };
+}
+
+// Run by hand in an attack tab (for example if the dialog's tab was closed): fills that tab's attack
+// on the rally point, or selects its catapult target on the confirmation. Returns null in other tabs.
+export function applyAttackTab(document, { store }) {
+  const attack = attackForTab(document, store);
+  if (!attack) return null;
+  const { plan, index, wave } = attack;
+  const what = wave.target ? buildingName(wave.target) : 'rams only';
+  if (catapultTargetSelect(document)) {
+    prepareConfirmation(document, plan, index, store);
+    const message = wave.target ? `Attack ${index + 1}: catapult target set to ${what}.` : `Attack ${index + 1}: rams only, no catapult target needed.`;
+    notifyTribalWarsUI(document, 'success', message);
+    return { wave, message };
   }
-  if (wave.target) selectCatapultTarget(document, wave.target);
-  store.markPrepared(attack.targetId, attack.index);
-  const message = wave.target ? `Attack ${attack.index + 1}: catapult target set to ${buildingName(wave.target)}.` : `Attack ${attack.index + 1}: rams only, no catapult target needed.`;
-  notifyTribalWarsUI(document, 'success', message);
+  const { missing, shortages } = fillAttack(document, plan, index);
+  if (missing.length) throw new Error(`The rally point has no input for: ${missing.join(', ')}.`);
+  const message = `Attack ${index + 1} (${what}) filled.${shortages.length ? ` Not enough troops: ${shortages.map((item) => `${item.unit} ${item.available}/${item.needed}`).join(', ')}.` : ''}`;
+  notifyTribalWarsUI(document, shortages.length ? 'error' : 'success', message);
   return { wave, message };
+}
+
+// Confirmation page run by hand outside an attack tab: there is no way to know which attack it is.
+export function applyTabTarget(document, { store }) {
+  const result = applyAttackTab(document, { store });
+  if (!result) throw new Error('This tab was not opened by Farm Shaper. Open the attacks from the rally point dialog.');
+  return result;
 }

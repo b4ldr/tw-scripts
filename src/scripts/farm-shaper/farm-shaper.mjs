@@ -5,7 +5,7 @@ import { parseReport } from '../../shared/report.mjs';
 import { notifyTribalWarsUI } from '../../shared/tribal-wars-ui.mjs';
 import { createPlanStore } from './plan-store.mjs';
 import { mountReportUI } from './report-ui.mjs';
-import { applyTabTarget, mountRallyUI } from './rally-ui.mjs';
+import { applyAttackTab, applyTabTarget, mountRallyUI } from './rally-ui.mjs';
 
 export async function runFarmShaper(window) {
   const { document, location } = window;
@@ -15,6 +15,9 @@ export async function runFarmShaper(window) {
 
   if (isGameScreen(location, 'place')) {
     if (parameters.get('try') === 'confirm' || document.querySelector('select[name="building"]')) return applyTabTarget(document, { store });
+    // In a tab opened by the dialog, fill that tab's own attack instead of opening the dialog again.
+    const attack = applyAttackTab(document, { store });
+    if (attack) return attack;
     return mountRallyUI(document, { store, getRallyPointUrl: (targetId) => getGameScreenUrl(location, 'place', { target: targetId }) });
   }
 

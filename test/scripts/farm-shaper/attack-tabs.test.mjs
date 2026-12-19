@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Window } from 'happy-dom';
-import { attackTabName, batchRanges, createAttackTabs, parseAttackTabName } from '../../../src/scripts/farm-shaper/attack-tabs.mjs';
+import { attackTabName, batchRanges, createAttackTabs, labelAttackTab, parseAttackTabName } from '../../../src/scripts/farm-shaper/attack-tabs.mjs';
 
 test('splits attacks into batches of 20 by default', () => {
   assert.deepEqual(batchRanges(45), [{ start: 0, end: 20 }, { start: 20, end: 40 }, { start: 40, end: 45 }]);
@@ -47,4 +47,14 @@ test('polls only while tabs need watching and ignores pages that are still loadi
   tabs.tick();
   assert.equal(tabs.state(0), 'closed');
   assert.deepEqual(cleared, [1]);
+});
+
+test('labels a tab with its attack and keeps the page title without stacking labels', () => {
+  const page = new Window();
+  page.document.title = 'Rally point - Tribal Wars';
+  const plan = { waves: [{ target: null, units: {} }, { target: 'barracks', units: {} }] };
+  labelAttackTab(page.document, plan, 1);
+  assert.equal(page.document.title, '2/2 Barracks · Rally point - Tribal Wars');
+  labelAttackTab(page.document, plan, 0);
+  assert.equal(page.document.title, '1/2 Rams · Rally point - Tribal Wars');
 });
