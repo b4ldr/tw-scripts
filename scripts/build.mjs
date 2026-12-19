@@ -1,50 +1,44 @@
-import { copyFile, mkdir } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { cp, rm, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 
-const scripts = {
-  preview: 'src/scripts/village-renamer/game-entry.mjs',
-  canary: 'src/scripts/village-renamer/canary-entry.mjs',
-  bulk: 'src/scripts/village-renamer/bulk-entry.mjs',
+const root = fileURLToPath(new URL('..', import.meta.url));
+
+// One standalone in-game script per entry: built to js/scripts/<name>/<name>.js.
+export const SCRIPT_ENTRIES = {
+  'farm-shaper': 'src/scripts/farm-shaper/entry.mjs',
+  'village-renamer': 'src/scripts/village-renamer/entry.mjs',
 };
 
-const version = '0.1.6';
+const version = '0.2.0';
 const banner = { js: `// Version: ${version}` };
 
-export const defaultOutputDirectory = join('docs', 'js');
+// Everything GitHub Pages serves is assembled here; it is build output and is not committed.
+export const defaultSiteDirectory = '_site';
+export const defaultOutputDirectory = join(defaultSiteDirectory, 'js');
 
-export async function buildProject({ outputDirectory = defaultOutputDirectory, compatibilityDirectory = join(dirname(outputDirectory), 'dist'), logLevel = 'info' } = {}) {
-  const renamerDirectory = join(outputDirectory, 'scripts', 'village-renamer');
-  await build({
-    entryPoints: scripts,
-    outdir: renamerDirectory,
-    bundle: true,
-    format: 'iife',
-    banner,
-    logLevel,
-  });
-
-  await build({
-    entryPoints: ['src/shared/index.mjs'],
-    outfile: join(outputDirectory, 'shared', 'tribal-wars.js'),
-    bundle: true,
-    format: 'iife',
-    globalName: 'TwScriptsCore',
-    banner,
-    logLevel,
-  });
-
-  const compatibilityScripts = join(compatibilityDirectory, 'scripts', 'village-renamer');
-  const compatibilityShared = join(compatibilityDirectory, 'shared');
-  await mkdir(compatibilityScripts, { recursive: true });
-  await mkdir(compatibilityShared, { recursive: true });
-  for (const name of Object.keys(scripts)) {
-    const source = join(renamerDirectory, `${name}.js`);
-    await copyFile(source, join(compatibilityDirectory, `village-renamer-${name}.js`));
-    await copyFile(source, join(compatibilityScripts, `${name}.js`));
+// Builds the standalone in-game scripts and the optional shared bundle into `outputDirectory` (served as /js/).
+export async function buildProject({ outputDirectory = defaultOutputDirectory, logLevel = 'info' } = {}) {
+  const common = { bundle: true, format: 'iife', banner, logLevel, absWorkingDir: root };
+  for (const [name, entry] of Object.entries(SCRIPT_ENTRIES)) {
+    await build({ ...common, entryPoints: [entry], outfile: resolve(root, outputDirectory, 'scripts', name, `${name}.js`) });
   }
-  await copyFile(join(outputDirectory, 'shared', 'tribal-wars.js'), join(compatibilityShared, 'tribal-wars.js'));
+  await build({ ...common, entryPoints: ['src/shared/index.mjs'], outfile: resolve(root, outputDirectory, 'shared', 'tribal-wars.js'), globalName: 'TwScriptsCore' });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await buildProject();
+// Builds the whole published site: landing page, built scripts, and the mock test pages with the
+// source modules and fixtures they import (kept at the same relative paths as in the repository).
+export async function buildSite({ siteDirectory = defaultSiteDirectory, logLevel = 'info' } = {}) {
+  const site = resolve(root, siteDirectory);
+  await rm(site, { recursive: true, force: true });
+  await buildProject({ outputDirectory: join(site, 'js'), logLevel });
+  await cp(resolve(root, 'site'), site, { recursive: true });
+  await cp(resolve(root, 'test-site'), join(site, 'test-site'), { recursive: true });
+  await cp(resolve(root, 'src'), join(site, 'src'), { recursive: true });
+  await cp(resolve(root, 'test', 'fixtures'), join(site, 'test', 'fixtures'), { recursive: true });
+  await writeFile(join(site, '.nojekyll'), '');
+  return site;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await buildSite();

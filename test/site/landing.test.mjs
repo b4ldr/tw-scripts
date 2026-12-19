@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Window } from 'happy-dom';
+import { SCRIPTS, quickbarCode, readVersion, renderLanding } from '../../site/landing.mjs';
+
+function page(url = 'https://b4ldr.github.io/tw-scripts/') {
+  const window = new Window({ url });
+  window.document.body.innerHTML = '<div id="scripts"></div>';
+  return window;
+}
+
+const versionFetcher = async (url) => ({ ok: true, text: async () => (String(url).includes('farm-shaper') ? '// Version: 1.2.3\n(() => {})();' : 'no banner') });
+
+test('lists every script with a quickbar code pointing at this site', async () => {
+  const window = page();
+  await renderLanding(window, { fetcher: versionFetcher });
+  const cards = [...window.document.querySelectorAll('.script')];
+  assert.equal(cards.length, SCRIPTS.length);
+  const farm = window.document.getElementById('farm-shaper');
+  assert.equal(farm.querySelector('input').value, "javascript:$.getScript('https://b4ldr.github.io/tw-scripts/js/scripts/farm-shaper/farm-shaper.js');");
+  assert.equal(farm.querySelector('[data-version]').textContent, 'Version 1.2.3');
+  assert.equal(farm.querySelector('.links a').getAttribute('href'), 'https://b4ldr.github.io/tw-scripts/test-site/farm-shaper-test.html');
+  assert.equal(farm.querySelector('.badge-stage').textContent, 'Alpha');
+  assert.match(farm.querySelector('.badge-safe').textContent, /Does not change/);
+  const renamer = window.document.getElementById('village-renamer');
+  assert.equal(renamer.querySelector('h2').textContent, 'Village Renamer');
+  assert.match(renamer.querySelector('input').value, /js\/scripts\/village-renamer\/village-renamer\.js/);
+  assert.equal(renamer.querySelector('.badge-stage').textContent, 'Alpha');
+  assert.match(renamer.querySelector('.badge-changes').textContent, /Changes the game/);
+  assert.equal(renamer.querySelector('[data-version]').textContent, 'Version unavailable');
+  assert.deepEqual(SCRIPTS.map((script) => script.id), ['farm-shaper', 'village-renamer']);
+});
+
+test('builds codes relative to wherever the page is served from', async () => {
+  const window = page('http://127.0.0.1:8000/index.html');
+  await renderLanding(window, { fetcher: null });
+  assert.equal(window.document.querySelector('#village-renamer input').value, quickbarCode('http://127.0.0.1:8000/js/scripts/village-renamer/village-renamer.js'));
+});
+
+test('copies the code with the clipboard API and reports the result', async () => {
+  const window = page();
+  const copied = [];
+  Object.defineProperty(window.navigator, 'clipboard', { value: { writeText: async (text) => { copied.push(text); } }, configurable: true });
+  await renderLanding(window, { fetcher: null });
+  const card = window.document.getElementById('farm-shaper');
+  card.querySelector('[data-copy]').click();
+  await new Promise(setImmediate);
+  assert.deepEqual(copied, [card.querySelector('input').value]);
+  assert.match(card.querySelector('.copy-status').textContent, /Copied/);
+
+  Object.defineProperty(window.navigator, 'clipboard', { value: { writeText: async () => { throw new Error('denied'); } }, configurable: true });
+  window.document.execCommand = () => false;
+  card.querySelector('[data-copy]').click();
+  await new Promise(setImmediate);
+  assert.match(card.querySelector('.copy-status').textContent, /Copy failed/);
+});
+
+test('reads the version banner and tolerates failures', async () => {
+  assert.equal(await readVersion(versionFetcher, 'x/farm-shaper.js'), '1.2.3');
+  assert.equal(await readVersion(async () => ({ ok: false }), 'x'), null);
+  assert.equal(await readVersion(async () => { throw new Error('offline'); }, 'x'), null);
+});

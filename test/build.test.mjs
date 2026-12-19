@@ -1,39 +1,50 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { access, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { createContext, runInContext, Script } from 'node:vm';
 import { Window } from 'happy-dom';
-import { buildProject, defaultOutputDirectory } from '../scripts/build.mjs';
+import { SCRIPT_ENTRIES, buildProject, buildSite, defaultOutputDirectory } from '../scripts/build.mjs';
 
-test('builds standalone scripts and preserves existing public paths', async (context) => {
+test('builds one standalone, versioned script per entry plus the shared bundle', async (context) => {
   const projectDirectory = await mkdtemp(join(tmpdir(), 'tw-scripts-build-'));
-  const outputDirectory = join(projectDirectory, 'docs', 'js');
-  const compatibilityDirectory = join(projectDirectory, 'docs', 'dist');
+  const outputDirectory = join(projectDirectory, 'js');
   context.after(() => rm(projectDirectory, { recursive: true, force: true }));
-  assert.equal(defaultOutputDirectory, join('docs', 'js'));
+  assert.equal(defaultOutputDirectory, join('_site', 'js'));
   await buildProject({ outputDirectory, logLevel: 'silent' });
-  for (const name of ['preview', 'canary', 'bulk']) {
-    const grouped = await readFile(join(outputDirectory, 'scripts', 'village-renamer', `${name}.js`), 'utf8');
-    const legacy = await readFile(join(compatibilityDirectory, `village-renamer-${name}.js`), 'utf8');
-    const legacyGrouped = await readFile(join(compatibilityDirectory, 'scripts', 'village-renamer', `${name}.js`), 'utf8');
-    assert.equal(legacy, grouped);
-    assert.equal(legacyGrouped, grouped);
-    assert.match(grouped, /^\/\/ Version: \d+\.\d+\.\d+\n/);
-    assert.doesNotThrow(() => new Script(legacy));
+  assert.deepEqual((await readdir(join(outputDirectory, 'scripts'))).sort(), Object.keys(SCRIPT_ENTRIES).sort());
+  for (const name of Object.keys(SCRIPT_ENTRIES)) {
+    assert.deepEqual(await readdir(join(outputDirectory, 'scripts', name)), [`${name}.js`]);
+    const script = await readFile(join(outputDirectory, 'scripts', name, `${name}.js`), 'utf8');
+    assert.match(script, /^\/\/ Version: \d+\.\d+\.\d+\n/);
+    assert.doesNotThrow(() => new Script(script));
   }
 
+  const farmShaper = await readFile(join(outputDirectory, 'scripts', 'farm-shaper', 'farm-shaper.js'), 'utf8');
+  const farmWindow = new Window({ url: 'https://world.example/game.php?screen=overview' });
+  const alerts = [];
+  farmWindow.alert = (message) => alerts.push(message);
+  farmWindow.eval(farmShaper);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(alerts, ['Farm Shaper: Tribal Wars game data is unavailable. Run this script inside the game.']);
+
   const shared = await readFile(join(outputDirectory, 'shared', 'tribal-wars.js'), 'utf8');
-  assert.equal(await readFile(join(compatibilityDirectory, 'shared', 'tribal-wars.js'), 'utf8'), shared);
   const scope = createContext({ URLSearchParams });
   runInContext(shared, scope);
   assert.equal(scope.TwScriptsCore.isGameScreen({ pathname: '/game.php', search: '?screen=main' }, 'main'), true);
   assert.equal(typeof scope.TwScriptsCore.ensureGameScreen, 'function');
   assert.equal(typeof scope.TwScriptsCore.postGameAction, 'function');
+  assert.equal(typeof scope.TwScriptsCore.parseReport, 'function');
+  assert.equal(typeof scope.TwScriptsCore.createWorldDataLoader, 'function');
+});
 
-  const canary = await readFile(join(compatibilityDirectory, 'village-renamer-canary.js'), 'utf8');
+test('the village renamer loads through $.getScript like a quickbar link without sending requests', async (context) => {
+  const projectDirectory = await mkdtemp(join(tmpdir(), 'tw-scripts-build-'));
+  context.after(() => rm(projectDirectory, { recursive: true, force: true }));
+  await buildProject({ outputDirectory: projectDirectory, logLevel: 'silent' });
+  const renamer = await readFile(join(projectDirectory, 'scripts', 'village-renamer', 'village-renamer.js'), 'utf8');
   const jquery = await readFile(createRequire(import.meta.url).resolve('jquery'), 'utf8');
   const window = new Window({ url: 'https://world.example/game.php?screen=overview_villages', settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true } });
   window.document.body.innerHTML = '<span class="quickedit-vn" data-id="1" data-length="32"><span class="quickedit-label" data-text="Old">Old (430|414) K44</span></span>';
@@ -42,14 +53,35 @@ test('builds standalone scripts and preserves existing public paths', async (con
   window.eval(jquery);
   const requestedUrls = [];
   window.$.ajaxTransport('+script', (options) => ({
-    send: (_headers, complete) => { requestedUrls.push(options.url); complete(200, 'success', { text: canary }, 'Content-Type: text/javascript'); },
+    send: (_headers, complete) => { requestedUrls.push(options.url); complete(200, 'success', { text: renamer }, 'Content-Type: text/javascript'); },
     abort: () => {},
   }));
+  const url = 'https://b4ldr.github.io/tw-scripts/js/scripts/village-renamer/village-renamer.js';
   await new Promise((resolve, reject) => {
-    window.$.getScript('https://b4ldr.github.io/tw-scripts/dist/village-renamer-canary.js').done(resolve).fail((_request, status) => reject(new Error(status)));
+    window.$.getScript(url).done(resolve).fail((_request, status) => reject(new Error(status)));
   });
   assert.equal(requestedUrls.length, 1);
-  assert.match(requestedUrls[0], /^https:\/\/b4ldr\.github\.io\/tw-scripts\/dist\/village-renamer-canary\.js/);
-  assert.ok(window.document.querySelector('[data-rename]'));
+  assert.ok(requestedUrls[0].startsWith(url));
+  assert.ok(window.document.querySelector('[data-apply]'));
   assert.equal(renameRequests, 0);
+});
+
+test('assembles the published site with the landing page, scripts and mock pages', async (context) => {
+  const projectDirectory = await mkdtemp(join(tmpdir(), 'tw-scripts-site-'));
+  context.after(() => rm(projectDirectory, { recursive: true, force: true }));
+  const site = await buildSite({ siteDirectory: join(projectDirectory, '_site'), logLevel: 'silent' });
+  for (const path of [
+    'index.html', 'landing.mjs', 'site.css', '.nojekyll',
+    'js/scripts/farm-shaper/farm-shaper.js', 'js/scripts/village-renamer/village-renamer.js', 'js/shared/tribal-wars.js',
+    'test-site/farm-shaper-test.html', 'test-site/farm-shaper-mock.mjs', 'test-site/village-renamer-test.html',
+    'src/scripts/farm-shaper/report-ui.mjs', 'src/shared/report.mjs',
+    'test/fixtures/farm-shaper/scout-report.html', 'test/fixtures/village-renamer/village_names.txt',
+  ]) await access(join(site, path));
+  await assert.rejects(access(join(site, 'dist')), undefined, 'no legacy dist/ folder');
+  const landing = await readFile(join(site, 'landing.mjs'), 'utf8');
+  const { SCRIPTS } = await import(`data:text/javascript,${encodeURIComponent(landing)}`);
+  for (const script of SCRIPTS) {
+    await access(join(site, script.path));
+    for (const link of script.tests) await access(join(site, link.href));
+  }
 });

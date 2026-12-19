@@ -1,0 +1,32 @@
+:root { color-scheme: light; --ink: #281e14; --muted: #6b5a43; --paper: #f4e4bc; --card: #fbf2d9; --line: #c5b18a; --accent: #5c4024; --danger: #8d2418; --safe: #3f6b2f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #e3d5b3; color: var(--ink); font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+a { color: var(--accent); }
+.hero { padding: 40px max(20px, calc((100% - 960px) / 2)) 28px; background: var(--accent); color: var(--paper); }
+.hero h1 { margin: 0 0 8px; font-size: 32px; }
+.hero p { margin: 0; max-width: 680px; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 20px 40px; }
+.howto, .script { padding: 18px 20px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); }
+.howto h2 { margin: 0 0 8px; font-size: 18px; }
+.howto ol { margin: 0; padding-left: 22px; }
+.warning { color: var(--danger); font-weight: 600; }
+.scripts { display: grid; gap: 16px; margin-top: 20px; }
+.script header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.script h2 { margin: 0; font-size: 19px; }
+.badge { padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; }
+.badge-safe { background: var(--safe); }
+.badge-changes { background: var(--danger); }
+.badge-stage { background: #b07a12; }
+.hero .alpha-note { margin-top: 12px; padding: 8px 12px; border-left: 4px solid #e0a82e; background: rgba(0, 0, 0, 0.15); }
+.version { margin-left: auto; color: var(--muted); font-size: 13px; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 8px 0 12px; }
+dt { font-weight: 600; }
+dd { margin: 0; }
+.code-label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+.code { display: flex; gap: 8px; }
+.code input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px; background: #fff; font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); }
+.code button { padding: 8px 16px; border: 1px solid var(--accent); border-radius: 3px; background: var(--accent); color: var(--paper); font-weight: 600; cursor: pointer; }
+.code button:hover { filter: brightness(1.15); }
+.copy-status { min-height: 1.5em; margin: 4px 0 0; color: var(--safe); font-size: 13px; }
+.links { margin: 4px 0 0; }
+footer { padding: 20px; text-align: center; color: var(--muted); }

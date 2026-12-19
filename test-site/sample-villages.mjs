@@ -16,28 +16,6 @@ export async function loadSampleVillages(fetcher = fetch) {
   return villages;
 }
 
-export function createSampleSuggestions(villages) {
-  const suggestions = [];
-  const used = new Set();
-  for (const village of villages) {
-    const name = village.name.replace(/^\d{4,} /, '');
-    const key = name.toLocaleLowerCase();
-    if (name.length <= 27 && !used.has(key)) {
-      suggestions.push(name);
-      used.add(key);
-    }
-  }
-  let index = 1;
-  while (suggestions.length < villages.length) {
-    const name = `Sample ${String(index++).padStart(4, '0')}`;
-    if (!used.has(name.toLocaleLowerCase())) {
-      suggestions.push(name);
-      used.add(name.toLocaleLowerCase());
-    }
-  }
-  return suggestions;
-}
-
 export function renderSampleOverview(document, container, villages) {
   const rows = document.createDocumentFragment();
   for (const village of villages) {

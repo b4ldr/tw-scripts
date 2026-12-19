@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "build": "node scripts/build.mjs",
+    "serve": "python3 -m http.server 8000 --bind 127.0.0.1 --directory _site",
     "test": "node --test"
   },
   "devDependencies": {

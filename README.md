@@ -1,32 +1,49 @@
 # Tribal Wars Scripts
 
-The local preview uses sample data and does not connect to Tribal Wars. Separate in-game scripts are built for previewing and renaming villages.
+Quickbar scripts for Tribal Wars: Farm Shaper and Village Renamer. The published site at https://b4ldr.github.io/tw-scripts/ lists each script with a **Copy** button for its quickbar code and links to mock test pages that never contact the game.
 
 ## Project layout
 
 - `src/shared/`: reusable Tribal Wars utilities.
 - `src/scripts/village-renamer/`: village-renaming modules and entry points.
-- `test/shared/` and `test/scripts/village-renamer/`: automated tests for each area.
+- `src/scripts/farm-shaper/`: farm-shaping modules and entry point.
+- `test/shared/` and `test/scripts/<script-name>/`: automated tests for each area.
 - `test/fixtures/village-renamer/`: real-world village-name test data.
-- `test-site/`: local preview pages and simulated game data.
+- `test/fixtures/farm-shaper/`: simplified scout-report markup (not captured from a live world).
+- `test-site/`: mock test pages and simulated game data.
+- `site/`: the landing page.
 - `scripts/`: build tooling.
-- `docs/js/shared/`: generated shared utilities.
-- `docs/js/scripts/village-renamer/`: generated village-renaming scripts.
-- `docs/dist/`: compatibility copies for existing published links.
+- `.github/workflows/pages.yml`: tests, builds and publishes the site to GitHub Pages.
+- `_site/`: build output (not committed). `_site/js/scripts/<script-name>/<script-name>.js` holds each built script.
 
-Each village-renaming script is a self-contained classic JavaScript bundle. It includes the shared utilities it needs and does not require the shared bundle to be loaded first. The optional `docs/js/shared/tribal-wars.js` bundle exposes reusable utilities as `TwScriptsCore`.
+Each village-renaming script is a self-contained classic JavaScript bundle. It includes the shared utilities it needs and does not require the shared bundle to be loaded first. The optional `js/shared/tribal-wars.js` bundle exposes reusable utilities as `TwScriptsCore`.
 
 For a new script, add its modules and entry point under `src/scripts/<script-name>/`, its tests under `test/scripts/<script-name>/`, and its build entry in `scripts/build.mjs`. Import genuinely shared utilities from `src/shared/`; the build should keep each runnable script standalone.
 
-Start a local web server from this directory, for example:
+### Shared utilities
+
+`src/shared/` holds code any script can import:
+
+- `game-page.mjs`: detect the current game screen and build game URLs that keep the village and sitter context.
+- `game-request.mjs`: send game AJAX actions.
+- `game-data.mjs`: read `game_data` (world, current village).
+- `tribal-wars-ui.mjs`: open a dialog through the game's `Dialog` API (or a native dialog), show game success/error messages, escape HTML.
+- `json-store.mjs`: namespaced, versioned JSON in localStorage.
+- `world-config.mjs`: load and cache `interface.php` world settings, unit info and building info.
+- `report.mjs`: parse an opened report (villages, defending units, scouted buildings).
+- `buildings.mjs`: building names, minimum levels and catapult rules.
+- `coordinates.mjs`: parse coordinates, distances and travel times.
+
+To preview the whole published site locally, build it and serve `_site/`:
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1
+npm run build
+npm run serve
 ```
 
-Open http://127.0.0.1:8000/test-site/ in a browser. The preview updates as settings change; unique names are assigned one per line in the order shown. Numbering starts at `0001` and follows that same order.
+Then open http://127.0.0.1:8000/ for the landing page. While working on the mock pages you can instead serve the repository root (`python3 -m http.server 8000 --bind 127.0.0.1`), so source changes show up without a rebuild, and open http://127.0.0.1:8000/test-site/farm-shaper-test.html or http://127.0.0.1:8000/test-site/village-renamer-test.html.
 
-The local sample pages read the names from `test/fixtures/village-renamer/village_names.txt`. Village IDs and coordinates are synthetic. Unique-name suggestions are derived from the list, with sample placeholders added for duplicates. Backups made using the earlier hard-coded sample IDs may not match the new fixture; they are not deleted.
+The Village Renamer mock page reads its village names from `test/fixtures/village-renamer/village_names.txt`. Village IDs and coordinates are synthetic.
 
 Install the development dependencies and run the tests with Node.js 20 or newer:
 
@@ -35,39 +52,23 @@ npm install
 npm test
 ```
 
-## In-game preview
+## Publishing
 
-Build the standalone preview script:
+The **Test and publish site** workflow runs the tests and builds the site on every push and pull request. Pushes to `main` (and manual runs) then deploy `_site/` to GitHub Pages. Built files are no longer committed. In the repository's **Settings → Pages**, set **Source** to **GitHub Actions** once.
 
-```sh
-npm run build
-```
+The site root serves the landing page, `js/` the built scripts, and `test-site/` the mock pages, with the `src/` modules and `test/fixtures/` files they import.
 
-Set GitHub Pages to **Deploy from a branch**, select the publishing branch and the `/docs` folder, and save the setting. Commit and push the generated `docs/` files to that branch after building. GitHub Pages serves the contents of `docs/` at the site root, so existing quickbar links continue to work, including:
+All scripts are **alpha**: they have been tested on mock pages, not in a live world, and their behaviour, settings and published paths may change without notice. There is no backwards compatibility to preserve yet. The landing page shows an Alpha badge from each script's `stage` field.
 
-```js
-javascript:$.getScript('https://b4ldr.github.io/tw-scripts/dist/village-renamer-canary.js');
-```
+To add a script, add its entry point to `SCRIPT_ENTRIES` in `scripts/build.mjs` (it is built to `js/scripts/<name>/<name>.js`). To add it to the landing page, add an entry to `SCRIPTS` in `site/landing.mjs`; the build test checks that its script and test-page paths exist.
 
-The grouped equivalent is published at `js/scripts/village-renamer/canary.js`. The build also creates identical compatibility copies under `docs/dist/`, preserving the existing `dist/` URLs.
+## Versions
 
-Each generated script starts with a `// Version:` comment. Update the version in `scripts/build.mjs` before publishing a new version, then compare the first line of the loaded script with the published file to check for a cached copy.
+Each generated script starts with a `// Version:` comment, which the landing page also shows. Update the version in `scripts/build.mjs` before publishing a new version, then compare the first line of the loaded script with the published file to check for a cached copy.
 
-The generated `docs/js/scripts/village-renamer/preview.js` is intended for the Tribal Wars script interface. If run from another game screen, it navigates to the village overview first while preserving the current village and sitter context. It previews only villages present on that page, in displayed order, and cannot rename them. It has been tested on a local mock, not yet in the game. With the local server running, open http://127.0.0.1:8000/test-site/game-preview-test.html to try the mock overview.
+## Village Renamer
 
-The mock overview also offers a simulated rename test. Choose an outcome and confirm the proposed names to see successes, failures, or interruptions. The mock updates only its local page and makes no rename requests; reload it to reset the sample villages. These controls are not included in the in-game preview bundle.
-
-For the actual bulk interface with a simulated local transport, open http://127.0.0.1:8000/test-site/bulk-test.html. Choose a simulated response, optionally save a backup locally, and confirm the simulation. Reload to show simulated changes in the overview, then test restoring a backup if you saved one. **Reset sample villages** resets the simulated server without deleting saved backups. This page runs only on localhost and does not send rename requests to the game.
-
-## Single-village canary
-
-The build also creates `docs/js/scripts/village-renamer/canary.js`. Unlike the preview, this script **can change a real village name**. It requires an explicit village selection and confirmation, checks the current page and displayed name-length limit, sends at most one request, and locks after a request. Its confirmation displays the original name for reference. Reload and verify the actual village after any attempted request, especially an uncertain result; do not retry blindly.
-
-The canary has been tested locally with a mocked transport and reported working by the user. Verify that the applicable script rules permit it, that the selected village ID is the request target, and that the game's `csrf_token` and name limits behave as expected. Keep a record of the original name and test just one village. The preview-only script remains available separately.
-
-## Bulk rename
-
-The build creates `docs/js/scripts/village-renamer/bulk.js`, which **can rename multiple real villages**. It only includes villages on the current overview page, in the order shown. Review the preview and explicitly confirm the changes. Saving current names locally is optional and happens only when requested. A backup contains village data but no security token.
+The build creates `js/scripts/village-renamer/village-renamer.js`. It **can rename multiple real villages**. If run from another game screen, it opens the village overview first, keeping the current village and sitter context. It only includes villages on the current overview page, in the order shown. Review the preview and explicitly confirm the changes. Saving current names locally is optional and happens only when requested. A backup contains village data but no security token.
 
 By default, matching names are skipped. Numbered names with at least four digits and the selected name are retained; new villages receive unused numbers in page order. For unique names, number prefixes are enabled by default. Any village with a four-or-more-digit prefix is treated as already named, even when its name is not in the supplied list. Names already in use on the current page are removed from the available list using case-insensitive comparison.
 
@@ -82,3 +83,23 @@ Requests are sequential, with a minimum 200 ms between request starts. If a resp
 To restore, select a backup under **Saved backups**, choose **Preview restore**, and review the current and saved names before confirming **Restore names**. Villages are matched by ID. Every village in the backup must be present on the current page; otherwise no restore is attempted. Current names are not automatically backed up before restoring; use **Save names locally** first if you want to keep them. Restores use the same sequential, stop-on-error behavior and should also be verified after reloading.
 
 Bulk renaming and restoration have only been tested with a mock transport, and the pause does not establish compliance with game rules. Verify the rules and start with a small group. Pagination, full game error responses, and bulk behavior in a live world remain unverified.
+
+## Farm shaper
+
+The build creates `js/scripts/farm-shaper/farm-shaper.js`. Quickbar link:
+
+```js
+javascript:$.getScript('https://b4ldr.github.io/tw-scripts/js/scripts/farm-shaper/farm-shaper.js');
+```
+
+The same script does a different job on each page, and every step needs your click:
+
+1. **Scout report** (`screen=report&view=…`): reads the scouted building levels and plans the attacks in priority order, with the rams for the wall in the first attack. The default strategy, **fewest catapults**, knocks down one level per attack, because the first level of any attack costs about half as much as each further level. **Fewest attacks** takes each building to its target in one attack instead. By default it targets everything except the timber camp, clay pit, iron mine and warehouse. The headquarters and farm go to level 1, their minimum. The hiding place and first church cannot be targeted. You can change the strategy and each building's target level and order, and add an escort, a damage multiplier or a catapults-per-attack limit. **Save settings as default** stores these per world. **Save plan and open rally point** stores the plan and opens the rally point for the target.
+2. **Rally point**: shows the saved attacks and highlights the next one. **Fill** enters its units and warns if you don't have enough troops. You click **Attack** yourself.
+3. **Confirmation page**: run the script again. It checks that the attack is going to the planned village, selects the catapult target building and marks the attack as prepared. You click **Send** yourself.
+
+World settings (units, building minimum levels, ram travel speed) come from `interface.php` and are cached for a week. If they can't be loaded, the script uses the standard rules. If defending troops appear in the report, the script shows a warning.
+
+**Testing without the game.** Open the [mock game](https://b4ldr.github.io/tw-scripts/test-site/farm-shaper-test.html), or http://127.0.0.1:8000/test-site/farm-shaper-test.html locally. It mocks the three pages: scout report, rally point and confirmation. Use **Run Farm Shaper** where you would click the quickbar link, then click through: **Save plan and open rally point**, **Fill**, **Attack**, **Run Farm Shaper** again, **Send attack**. Sent attacks are listed and taken off the troops at home, which you can edit to test shortages. On the confirmation page you can simulate a different target village. To try a real report, run `copy(document.querySelector('#content_value').outerHTML)` in the browser console on a report in the game and paste the result into the report page. **What the parser read** shows whether the buildings were found. The mock uses fixed world settings, saves to this browser's local storage under `mock-world`, and never contacts the game; **Reset mock** clears it. It runs only on localhost or the published GitHub Pages site.
+
+**Siege numbers.** `src/scripts/farm-shaper/siege-tables.mjs` uses ceil((levels − 0.5) × factor × 1.09^level), for an empty village with no tech and 100% morale. With factor 3 for catapults, it reproduces the [catapult table](https://www.attackplanner.co.uk/cats.png) cell for cell. Factor 2 for rams reproduces the usual "rams to destroy a wall" numbers, but partial wall reductions have not been checked. The in-game simulator is the authoritative source; use the multipliers if your world differs. With fewest catapults, all attacks are planned from the one scout report, so send them in order from the same village to make them land in order. The script has been tested against simplified page markup only, not in a live world: check the report, rally point and confirmation selectors in game before relying on it. Make sure your world's script rules allow it.

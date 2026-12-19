@@ -2,10 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Window } from 'happy-dom';
-import { createSampleSuggestions, loadSampleVillages, parseSampleVillages, renderSampleOverview } from '../test-site/sample-villages.mjs';
+import { loadSampleVillages, parseSampleVillages, renderSampleOverview } from '../test-site/sample-villages.mjs';
 import { extractVillages } from '../src/scripts/village-renamer/villages.mjs';
 import { mountMockBulk } from '../test-site/mock-bulk.mjs';
-import { proposeNames } from '../src/scripts/village-renamer/naming.mjs';
 
 test('parses the complete real-name fixture with stable synthetic IDs', () => {
   const text = readFileSync(new URL('./fixtures/village-renamer/village_names.txt', import.meta.url), 'utf8');
@@ -31,23 +30,10 @@ test('reports an unavailable or empty fixture', async () => {
   await assert.rejects(loadSampleVillages(async () => ({ ok: true, text: async () => ' \n' })), /empty/);
 });
 
-test('provides distinct sample suggestions and valid previews for both unique modes', () => {
-  const text = readFileSync(new URL('./fixtures/village-renamer/village_names.txt', import.meta.url), 'utf8');
-  const villages = parseSampleVillages(text);
-  const names = createSampleSuggestions(villages);
-  assert.equal(names.length, villages.length);
-  assert.equal(new Set(names.map((name) => name.toLocaleLowerCase())).size, villages.length);
-  for (const numbered of [false, true]) {
-    const proposals = proposeNames(villages, { mode: 'unique', names, numbered });
-    assert.equal(proposals.length, villages.length);
-    assert.ok(proposals.every((village) => village.proposedName.length <= 32));
-  }
-});
-
 test('runs the bulk simulator against the full fixture without a network request', async () => {
   const text = readFileSync(new URL('./fixtures/village-renamer/village_names.txt', import.meta.url), 'utf8');
   const villages = parseSampleVillages(text);
-  const window = new Window({ url: 'http://localhost:8765/test-site/bulk-test.html' });
+  const window = new Window({ url: 'http://localhost:8765/test-site/village-renamer-test.html' });
   window.document.body.innerHTML = '<select id="mock-outcome"><option value="server">Server failure</option></select><table><tbody id="mock-state"></tbody><tbody id="sample-villages"></tbody></table>';
   renderSampleOverview(window.document, window.document.querySelector('#sample-villages'), villages);
   window.fetch = () => { throw new Error('Unexpected network request'); };

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Village Renamer test</title></head>
+<body>
+  <div id="mock-banner">
+    <p><a href="../">All scripts</a></p>
+    <h1>Village Renamer test</h1>
+    <p>This page simulates renames in your browser. It cannot change villages in the game. Reload to see simulated changes.</p>
+    <button type="button" id="mock-reset">Reset sample villages</button>
+    <label>Simulated response
+      <select id="mock-outcome"><option value="success">Success</option><option value="server">Server failure on second request</option><option value="network">Network interruption on second request</option></select>
+    </label>
+  </div>
+  <h2>Simulated server names</h2>
+  <table><thead><tr><th>Village ID</th><th>Name</th></tr></thead><tbody id="mock-state"></tbody></table>
+  <h2>Sample village overview</h2>
+  <p id="sample-error" role="alert" hidden></p>
+  <table><tbody id="sample-villages"></tbody></table>
+  <script type="module">
+    import { mountMockBulk } from './mock-bulk.mjs';
+    import { loadSampleVillages, renderSampleOverview } from './sample-villages.mjs';
+    try {
+      const villages = await loadSampleVillages();
+      renderSampleOverview(document, document.querySelector('#sample-villages'), villages);
+      mountMockBulk(document);
+    } catch (error) {
+      const message = document.querySelector('#sample-error');
+      message.textContent = error.message;
+      message.hidden = false;
+    }
+  </script>
+</body>
+</html>

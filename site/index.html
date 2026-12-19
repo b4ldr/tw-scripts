@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tribal Wars scripts</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <header class="hero">
+    <h1>Tribal Wars scripts</h1>
+    <p>Quickbar scripts for Tribal Wars. Copy a script's code into your quickbar to run it in the game, or try it first on its mock test page, which never contacts the game.</p>
+    <p class="alpha-note"><strong>Alpha:</strong> these scripts have been tested on mock pages, not yet in a live world. Expect bugs, and expect quickbar codes and behaviour to change without notice.</p>
+  </header>
+  <main>
+    <section class="howto" aria-labelledby="howto-heading">
+      <h2 id="howto-heading">Adding a script to your quickbar</h2>
+      <ol>
+        <li>Choose <strong>Copy</strong> next to the script you want.</li>
+        <li>In the game, open <strong>Settings → Quick bar</strong> and choose <strong>Add link</strong>.</li>
+        <li>Enter a name, paste the code as the <strong>target URL</strong> and save.</li>
+        <li>Open the page the script runs on and click its quickbar link.</li>
+      </ol>
+      <p class="warning">Check that your world's rules allow a script before you use it. Scripts that change the game ask you to confirm first; start with a small test.</p>
+    </section>
+    <div id="scripts" class="scripts"></div>
+    <noscript><p class="warning">This page needs JavaScript to show the quickbar codes.</p></noscript>
+  </main>
+  <footer><a href="https://github.com/b4ldr/tw-scripts">Source on GitHub</a></footer>
+  <script type="module">
+    import { renderLanding } from './landing.mjs';
+    renderLanding(window);
+  </script>
+</body>
+</html>

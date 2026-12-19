@@ -1,0 +1,107 @@
+// `stage` is shown as a badge (for example 'alpha': untested in a live world, may change without notice).
+// Landing page: lists each script with its quickbar code (built from this page's own URL, so forks
+// and local builds point at themselves), its published version, and a link to its mock test page.
+export const SCRIPTS = [
+  {
+    id: 'farm-shaper',
+    name: 'Farm Shaper',
+    path: 'js/scripts/farm-shaper/farm-shaper.js',
+    summary: 'Plans ram and catapult attacks from a scout report to shape barbarian farms: everything except the resource pits and warehouse comes down, wall first.',
+    where: 'Run it on a scout report, then on the rally point and again on the attack confirmation page.',
+    effect: 'Fills in forms only. You click Attack and Send yourself.',
+    risk: 'safe',
+    stage: 'alpha',
+    tests: [{ label: 'Try the mock game', href: 'test-site/farm-shaper-test.html' }],
+  },
+  {
+    id: 'village-renamer',
+    name: 'Village Renamer',
+    path: 'js/scripts/village-renamer/village-renamer.js',
+    summary: 'Renames the villages on your overview page to the same name, numbered names or a list of unique names. Preview first, then confirm; optional local backups let you restore the old names.',
+    where: 'Village overview.',
+    effect: 'Changes many village names in the game.',
+    risk: 'changes',
+    stage: 'alpha',
+    tests: [{ label: 'Try the mock overview', href: 'test-site/village-renamer-test.html' }],
+  },
+];
+
+export function quickbarCode(scriptUrl) {
+  return `javascript:$.getScript('${scriptUrl}');`;
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+}
+
+async function copyText(window, text, field) {
+  try {
+    await window.navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    field.focus();
+    field.select();
+    try {
+      return window.document.execCommand('copy');
+    } catch {
+      return false;
+    }
+  }
+}
+
+export async function readVersion(fetcher, url) {
+  try {
+    const response = await fetcher(url, { cache: 'no-cache' });
+    if (!response.ok) return null;
+    return (await response.text()).match(/^\/\/ Version: (\S+)/)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function renderLanding(window, { scripts = SCRIPTS, fetcher = window.fetch?.bind(window) } = {}) {
+  const document = window.document;
+  const list = document.getElementById('scripts');
+  const base = new URL('./', window.location.href);
+  list.innerHTML = scripts.map((script) => {
+    const url = new URL(script.path, base).href;
+    return `
+    <article class="script" id="${escapeHtml(script.id)}">
+      <header>
+        <h2>${escapeHtml(script.name)}</h2>
+        ${script.stage ? `<span class="badge badge-stage">${escapeHtml(script.stage[0].toUpperCase() + script.stage.slice(1))}</span>` : ''}
+        <span class="badge badge-${script.risk}">${script.risk === 'changes' ? 'Changes the game' : 'Does not change the game'}</span>
+        <span class="version" data-version>Version …</span>
+      </header>
+      <p>${escapeHtml(script.summary)}</p>
+      <dl>
+        <dt>Where</dt><dd>${escapeHtml(script.where)}</dd>
+        <dt>Effect</dt><dd>${escapeHtml(script.effect)}</dd>
+      </dl>
+      <label class="code-label" for="code-${escapeHtml(script.id)}">Quickbar code</label>
+      <div class="code">
+        <input id="code-${escapeHtml(script.id)}" readonly value="${escapeHtml(quickbarCode(url))}">
+        <button type="button" data-copy>Copy</button>
+      </div>
+      <p class="copy-status" role="status" aria-live="polite"></p>
+      <p class="links">${script.tests.map((link) => `<a href="${escapeHtml(new URL(link.href, base).href)}">${escapeHtml(link.label)}</a>`).join(' · ')} · <a href="${escapeHtml(url)}">Script source</a></p>
+    </article>`;
+  }).join('');
+
+  const pending = [];
+  for (const script of scripts) {
+    const card = document.getElementById(script.id);
+    const field = card.querySelector('input');
+    const status = card.querySelector('.copy-status');
+    card.querySelector('[data-copy]').addEventListener('click', async () => {
+      status.textContent = (await copyText(window, field.value, field)) ? 'Copied. Paste it as the target URL of a new quickbar link.' : 'Copy failed: select the code and copy it manually.';
+    });
+    field.addEventListener('focus', () => field.select());
+    if (fetcher) {
+      pending.push(readVersion(fetcher, new URL(script.path, base).href).then((version) => {
+        card.querySelector('[data-version]').textContent = version ? `Version ${version}` : 'Version unavailable';
+      }));
+    }
+  }
+  return Promise.all(pending);
+}

@@ -4,7 +4,7 @@ import { Window } from 'happy-dom';
 import { mountMockBulk } from '../../../test-site/mock-bulk.mjs';
 
 function setup(host = 'localhost') {
-  const window = new Window({ url: `http://${host}:8765/test-site/bulk-test.html` });
+  const window = new Window({ url: `http://${host}:8765/test-site/village-renamer-test.html` });
   window.document.body.innerHTML = `<select id="mock-outcome"><option value="success">Success</option><option value="server">Server</option><option value="network">Network</option></select><table><tbody id="mock-state"></tbody></table>${['1', '2', '3'].map((id) => `<span class="quickedit-vn" data-id="${id}" data-length="32"><span class="quickedit-label" data-text="Old ${id}">Old ${id} (430|414) K44</span></span>`).join('')}`;
   window.fetch = () => { throw new Error('Unexpected network request'); };
   return window;

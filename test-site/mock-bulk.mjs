@@ -1,13 +1,14 @@
 import { mountGamePreview } from '../src/scripts/village-renamer/game-preview.mjs';
 import { mountBulk } from '../src/scripts/village-renamer/bulk-ui.mjs';
 import { extractVillages } from '../src/scripts/village-renamer/villages.mjs';
+import { isTestHost } from './test-host.mjs';
 
 const mockStateKey = 'village-renamer:mock-server:v1';
 
 export function mountMockBulk(document, options = {}) {
   const window = document.defaultView;
-  if (!['localhost', '127.0.0.1', '[::1]'].includes(document.location.hostname)) {
-    throw new Error('The bulk test page is available only on localhost.');
+  if (!isTestHost(document.location)) {
+    throw new Error('The bulk test page is available only on localhost or the published test site.');
   }
   const state = new Map(extractVillages(document).map((village) => [village.id, village.name]));
   try {
