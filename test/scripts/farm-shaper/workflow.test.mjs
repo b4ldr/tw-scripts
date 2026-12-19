@@ -28,10 +28,23 @@ const rallyHtml = `
 const confirmHtml = `
   <form id="command-data-form">
     <span class="village_anchor" data-id="2002"><a>Barbarian village (503|504) K55</a></span>
-    <select name="building"><option value="main">Headquarters</option><option value="barracks">Barracks</option><option value="smith">Smithy</option></select>
+    <select name="building"><option value="main">Headquarters</option><option value="barracks">Barracks</option><option value="smith">Smithy</option><option value="place">Rally point</option></select>
+    <button type="submit" id="troop_confirm_submit">Send</button>
   </form>`;
 
-test('plans from a scout report, fills the rally point and sets the catapult target', async () => {
+// Stands in for a browser tab opened with window.open: navigate() loads a new page (a new document).
+function fakeTab(url, name, html) {
+  const tab = { url, name, closed: false, document: null };
+  tab.navigate = (pageHtml) => {
+    const page = new Window({ url });
+    page.document.body.innerHTML = pageHtml;
+    tab.document = page.document;
+  };
+  tab.navigate(html);
+  return tab;
+}
+
+test('plans from a scout report, opens attacks in tabs and fills them', async () => {
   const report = gameWindow('https://en1.example/game.php?village=1001&screen=report&mode=all&view=777', fixture);
   let destination;
   report.window.location.assign = (url) => { destination = url; };
@@ -58,38 +71,86 @@ test('plans from a scout report, fills the rally point and sets the catapult tar
   assert.equal(saved.waves.length, 4);
   assert.equal(saved.next, 0);
 
+  // Rally point: the batch button opens one tab per attack; this tab fills each as it loads.
   const rally = gameWindow('https://en1.example/game.php?village=1001&target=2002&screen=place', rallyHtml, report.snapshot());
-  rally.window.document.getElementById('unit_input_spear').value = '3';
+  const tabs = [];
+  rally.window.open = (url, name) => { const tab = fakeTab(url, name, rallyHtml); tabs.push(tab); return tab; };
   const rallyPanel = await runFarmShaper(rally.window);
-  assert.match(rallyPanel.querySelector('tr.farm-shaper-next').textContent, /Barracks/);
-  rallyPanel.querySelector('[data-fill="0"]').click();
-  assert.equal(rally.window.document.getElementById('unit_input_catapult').value, '10');
-  assert.equal(rally.window.document.getElementById('unit_input_ram').value, '7');
-  assert.equal(rally.window.document.getElementById('unit_input_spear').value, '');
-  assert.deepEqual(rally.messages, [['success', 'Attack 1 (Barracks) filled.']]);
-  assert.equal(rally.window.document.getElementById('farm-shaper'), null);
+  try {
+    assert.deepEqual([...rallyPanel.querySelectorAll('[data-batch]')].map((button) => button.textContent), ['Open attacks 1–4']);
+    rallyPanel.querySelector('[data-batch="0"]').click();
+    assert.deepEqual(tabs.map((tab) => [tab.url, tab.name]), [0, 1, 2, 3].map((index) => ['https://en1.example/game.php?village=1001&target=2002&screen=place', `farmshaper_2002_${index}`]));
+    rallyPanel.attackTabs.tick();
+    const first = tabs[0].document;
+    assert.equal(first.getElementById('unit_input_catapult').value, '10');
+    assert.equal(first.getElementById('unit_input_ram').value, '7');
+    assert.equal(first.activeElement, first.getElementById('unit_input_catapult'));
+    assert.equal(tabs[2].document.getElementById('unit_input_catapult').value, '17');
+    const states = () => [...rallyPanel.querySelectorAll('[data-state]')].map((cell) => cell.textContent);
+    assert.deepEqual(states(), ['Troops filled: press Enter', 'Troops filled: press Enter', 'Troops filled: press Enter: Not enough troops: catapult 15/17', 'Troops filled: press Enter']);
 
+    // Enter on the rally point: the tab shows the confirmation page and the catapult target is set.
+    tabs[0].navigate(confirmHtml);
+    rallyPanel.attackTabs.tick();
+    const select = tabs[0].document.querySelector('select[name="building"]');
+    assert.equal(select.value, 'barracks');
+    assert.equal(tabs[0].document.activeElement, tabs[0].document.getElementById('troop_confirm_submit'));
+    assert.equal(states()[0], 'Target set: press Enter to send');
+    assert.equal(createPlanStore(rally.window.localStorage, 'en1').getPlan('2002').next, 1);
+
+    // Enter again: the attack is sent and the tab is back on the rally point. Nothing is refilled.
+    tabs[0].navigate(rallyHtml);
+    rallyPanel.attackTabs.tick();
+    assert.equal(states()[0], 'Sent');
+    assert.equal(tabs[0].document.getElementById('unit_input_catapult').value, '');
+
+    // A refused attack comes back with the game's error; a closed tab is reported.
+    tabs[1].navigate(confirmHtml);
+    rallyPanel.attackTabs.tick();
+    tabs[1].navigate(`<div class="error_box">Not enough units</div>${rallyHtml}`);
+    tabs[3].closed = true;
+    rallyPanel.attackTabs.tick();
+    assert.deepEqual(states().slice(1), ['Not enough units', 'Troops filled: press Enter: Not enough troops: catapult 15/17', 'Tab closed']);
+  } finally {
+    rallyPanel.attackTabs.stop();
+  }
+
+  // Running the script by hand on a confirmation page in an attack tab also works.
   const confirm = gameWindow('https://en1.example/game.php?village=1001&screen=place&try=confirm', confirmHtml, rally.snapshot());
+  confirm.window.name = 'farmshaper_2002_2';
   const result = await runFarmShaper(confirm.window);
-  assert.equal(result.wave.target, 'barracks');
-  assert.equal(confirm.window.document.querySelector('select[name="building"]').value, 'barracks');
-  const store = createPlanStore(confirm.window.localStorage, 'en1');
-  assert.equal(store.getPlan('2002').next, 1);
-  assert.equal(store.getPending(), null);
-
-  // The next run at the rally point suggests attack 2 and reports troop shortages.
-  const again = gameWindow('https://en1.example/game.php?village=1001&target=2002&screen=place', rallyHtml, confirm.snapshot());
-  const againPanel = await runFarmShaper(again.window);
-  assert.match(againPanel.querySelector('tr.farm-shaper-next').textContent, /Rally point/);
-  againPanel.querySelector('[data-fill="2"]').click();
-  assert.deepEqual(again.messages, [['error', 'Attack 3 (Headquarters) filled. Not enough troops: catapult 15/17.']]);
+  assert.equal(result.wave.target, 'main');
+  assert.equal(confirm.window.document.querySelector('select[name="building"]').value, 'main');
+  assert.equal(createPlanStore(confirm.window.localStorage, 'en1').getPlan('2002').next, 3);
 });
 
-test('refuses to set a catapult target for a different village', async () => {
-  const store = [['farm-shaper:v1:en1:plan:2002', JSON.stringify({ target: { id: '2002', name: 'Barb', coord: '503|504' }, waves: [{ target: 'main', units: { catapult: 5 } }], next: 0 })], ['farm-shaper:v1:en1:pending', JSON.stringify({ targetId: '2002', index: 0 })]];
+test('reports blocked pop-ups and splits large plans into batches of 20', async () => {
+  const waves = Array.from({ length: 45 }, () => ({ target: 'main', units: { catapult: 2 } }));
+  const store = [['farm-shaper:v1:en1:plan:2002', JSON.stringify({ target: { id: '2002', name: 'Barb', coord: '503|504' }, waves, next: 22 })]];
+  const rally = gameWindow('https://en1.example/game.php?village=1001&target=2002&screen=place', rallyHtml, store);
+  let allowed = 3;
+  rally.window.open = (url, name) => (allowed-- > 0 ? fakeTab(url, name, rallyHtml) : null);
+  const panel = await runFarmShaper(rally.window);
+  try {
+    assert.deepEqual([...panel.querySelectorAll('[data-batch]')].map((button) => button.textContent), ['Open attacks 1–20', 'Open attacks 21–40', 'Open attacks 41–45']);
+    assert.equal(rally.window.document.activeElement, panel.querySelector('[data-batch="1"]'));
+    panel.querySelector('[data-batch="1"]').click();
+    assert.match(panel.querySelector('[data-status]').textContent, /Opened 3 of 20 tabs: the browser blocked the rest/);
+    assert.equal(panel.querySelector('tr[data-wave="23"] [data-state]').textContent, 'Pop-up blocked');
+    assert.equal(rally.messages.length, 1);
+  } finally {
+    panel.attackTabs.stop();
+  }
+});
+
+test('refuses to set a catapult target for a different village or a tab it did not open', async () => {
+  const store = [['farm-shaper:v1:en1:plan:2002', JSON.stringify({ target: { id: '2002', name: 'Barb', coord: '503|504' }, waves: [{ target: 'barracks', units: { catapult: 5 } }], next: 0 })]];
   const confirm = gameWindow('https://en1.example/game.php?screen=place&try=confirm', confirmHtml.replace('data-id="2002"', 'data-id="3003"'), store);
+  confirm.window.name = 'farmshaper_2002_0';
   await assert.rejects(runFarmShaper(confirm.window), /not going to Barb/);
   assert.equal(confirm.window.document.querySelector('select[name="building"]').value, 'main');
+  const unnamed = gameWindow('https://en1.example/game.php?screen=place&try=confirm', confirmHtml, store);
+  await assert.rejects(runFarmShaper(unnamed.window), /not opened by Farm Shaper/);
 });
 
 test('explains what to do on unsupported pages and reports without scouted buildings', async () => {

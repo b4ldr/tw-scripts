@@ -6,12 +6,14 @@ import { escapeHtml } from '../src/shared/tribal-wars-ui.mjs';
 import { buildingName } from '../src/shared/buildings.mjs';
 import { createPlanStore } from '../src/scripts/farm-shaper/plan-store.mjs';
 import { mountReportUI } from '../src/scripts/farm-shaper/report-ui.mjs';
-import { applyPendingTarget, mountRallyUI } from '../src/scripts/farm-shaper/rally-ui.mjs';
+import { applyTabTarget, mountRallyUI } from '../src/scripts/farm-shaper/rally-ui.mjs';
 import { formatUnits } from '../src/scripts/farm-shaper/styles.mjs';
 import { isTestHost } from './test-host.mjs';
 
 export const MOCK_WORLD = 'mock-world';
 const STATE_KEY = 'farm-shaper-mock:v1';
+// The attack being confirmed belongs to one tab, so it lives in sessionStorage (per tab).
+const DRAFT_KEY = 'farm-shaper-mock:draft';
 const UNITS = ['spear', 'sword', 'axe', 'archer', 'spy', 'light', 'marcher', 'heavy', 'ram', 'catapult', 'knight', 'snob'];
 const SPEEDS = { spear: 18, sword: 22, axe: 18, archer: 18, spy: 9, light: 10, marcher: 10, heavy: 11, ram: 30, catapult: 30, knight: 10, snob: 35 };
 const CATAPULT_TARGETS = ['main', 'barracks', 'stable', 'garage', 'watchtower', 'snob', 'smith', 'place', 'statue', 'market', 'wood', 'stone', 'iron', 'farm', 'storage', 'wall'];
@@ -27,21 +29,31 @@ const DEFAULT_TROOPS = { spear: 100, sword: 0, axe: 500, archer: 0, spy: 20, lig
 function loadState(window) {
   try {
     const state = JSON.parse(window.localStorage.getItem(STATE_KEY) ?? 'null');
-    if (state && typeof state === 'object') return { troops: { ...DEFAULT_TROOPS, ...state.troops }, reportHtml: state.reportHtml ?? null, draft: state.draft ?? null, sent: Array.isArray(state.sent) ? state.sent : [] };
+    if (state && typeof state === 'object') return { troops: { ...DEFAULT_TROOPS, ...state.troops }, reportHtml: state.reportHtml ?? null, sent: Array.isArray(state.sent) ? state.sent : [] };
   } catch {
     // start fresh
   }
-  return { troops: { ...DEFAULT_TROOPS }, reportHtml: null, draft: null, sent: [] };
+  return { troops: { ...DEFAULT_TROOPS }, reportHtml: null, sent: [] };
 }
 
 function saveState(window, state) {
   window.localStorage.setItem(STATE_KEY, JSON.stringify(state));
 }
 
+function loadDraft(window) {
+  try { return JSON.parse(window.sessionStorage.getItem(DRAFT_KEY) ?? 'null'); } catch { return null; }
+}
+
+function saveDraft(window, draft) {
+  if (draft) window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  else window.sessionStorage.removeItem(DRAFT_KEY);
+}
+
 export function resetMock(window) {
   const prefix = `farm-shaper:v1:${MOCK_WORLD}:`;
   for (const key of Object.keys(window.localStorage)) if (key.startsWith(prefix)) window.localStorage.removeItem(key);
   window.localStorage.removeItem(STATE_KEY);
+  window.sessionStorage.removeItem(DRAFT_KEY);
 }
 
 function pageUrl(window, page, parameters = {}) {
@@ -119,7 +131,7 @@ function renderPlacePage(window, root, state, { store }) {
   root.innerHTML = `
     <section class="mock-tools">
       <h2>Rally point</h2>
-      <p>Troops at home can be edited to test shortages. <strong>Run Farm Shaper</strong> stands in for your quickbar link; <strong>Attack</strong> opens the mock confirmation page.</p>
+      <p>${window.name ? `This tab holds one attack (<code>${escapeHtml(window.name)}</code>). Press <strong>Enter</strong> to confirm, then <strong>Enter</strong> again to send.` : '<strong>Run Farm Shaper</strong> stands in for your quickbar link. Its buttons open each attack in its own tab, so allow pop-ups for this site. Troops at home can be edited to test shortages.'}</p>
       <p><button type="button" class="mock-run" id="mock-run">Run Farm Shaper</button></p>
     </section>
     <section class="mock-game">
@@ -128,7 +140,7 @@ function renderPlacePage(window, root, state, { store }) {
         <table class="mock-units"><thead><tr><th>Unit</th><th>Send</th><th>At home</th></tr></thead><tbody>
           ${UNITS.map((unit) => `<tr><td>${unit}</td><td><input id="unit_input_${unit}" name="${unit}" size="5"></td><td><a id="units_entry_all_${unit}">(${state.troops[unit] ?? 0})</a> <input type="number" min="0" data-troops="${unit}" value="${state.troops[unit] ?? 0}" aria-label="${unit} at home"></td></tr>`).join('')}
         </tbody></table>
-        <button type="button" id="mock-attack">Attack</button>
+        <button type="submit" id="mock-attack">Attack</button>
       </form>
     </section>
     ${renderSent(state)}
@@ -141,21 +153,22 @@ function renderPlacePage(window, root, state, { store }) {
       saveState(window, state);
     });
   }
-  window.document.getElementById('mock-attack').addEventListener('click', () => {
+  window.document.getElementById('command-data-form').addEventListener('submit', (event) => {
+    event.preventDefault();
     const units = Object.fromEntries(UNITS.map((unit) => [unit, Number(window.document.getElementById(`unit_input_${unit}`).value) || 0]).filter(([, count]) => count > 0));
     if (Object.keys(units).length === 0) return window.UI.ErrorMessage('No units entered.');
     const short = Object.entries(units).filter(([unit, count]) => count > (state.troops[unit] ?? 0));
     if (short.length) return window.UI.ErrorMessage(`Not enough units: ${short.map(([unit]) => unit).join(', ')}.`);
-    saveState(window, { ...state, draft: { targetId, coord: window.document.querySelector('.target-input-field').value, units } });
+    saveDraft(window, { targetId, coord: window.document.querySelector('.target-input-field').value, units });
     window.location.assign(pageUrl(window, 'confirm'));
   });
-  const run = () => runScript(window, () => mountRallyUI(window.document, { store }));
+  const run = () => runScript(window, () => mountRallyUI(window.document, { store, getRallyPointUrl: (id) => pageUrl(window, 'place', { target: id }) }));
   window.document.getElementById('mock-run').addEventListener('click', run);
   return { run };
 }
 
 function renderConfirmPage(window, root, state, { store }) {
-  const draft = state.draft;
+  const draft = loadDraft(window);
   if (!draft) {
     root.innerHTML = '<section class="mock-tools"><h2>Confirm attack</h2><p>No attack is being prepared. Go back to the rally point.</p></section>';
     return { run: () => null };
@@ -164,7 +177,7 @@ function renderConfirmPage(window, root, state, { store }) {
   root.innerHTML = `
     <section class="mock-tools">
       <h2>Confirm attack</h2>
-      <p><strong>Run Farm Shaper</strong> should select the catapult target. <label><input type="checkbox" id="mock-wrong-target"> Simulate a different target village</label></p>
+      <p>In a tab opened by Farm Shaper the catapult target is selected for you; otherwise <strong>Run Farm Shaper</strong> in that tab. <label><input type="checkbox" id="mock-wrong-target"> Simulate a different target village</label></p>
       <p><button type="button" class="mock-run" id="mock-run">Run Farm Shaper</button></p>
     </section>
     <section class="mock-game">
@@ -172,21 +185,25 @@ function renderConfirmPage(window, root, state, { store }) {
         <p>Target: <span class="village_anchor" data-id="${escapeHtml(draft.targetId || plan?.target?.id || '')}"><a>${escapeHtml(plan?.target?.name ?? 'Village')} (${escapeHtml(draft.coord)})</a></span></p>
         <p>Units: ${escapeHtml(formatUnits(draft.units))}</p>
         <label>Catapult target <select name="building">${CATAPULT_TARGETS.map((id) => `<option value="${id}">${escapeHtml(buildingName(id))}</option>`).join('')}</select></label>
-        <p><button type="button" id="mock-send">Send attack</button> <button type="button" id="mock-back">Back</button></p>
+        <p><button type="submit" id="troop_confirm_submit">Send attack</button> <button type="button" id="mock-back">Back</button></p>
       </form>
     </section>
   `;
   const anchor = root.querySelector('.village_anchor');
   window.document.getElementById('mock-wrong-target').addEventListener('change', (event) => anchor.setAttribute('data-id', event.target.checked ? '999999' : (draft.targetId || plan?.target?.id || '')));
   window.document.getElementById('mock-back').addEventListener('click', () => window.location.assign(pageUrl(window, 'place', { target: draft.targetId })));
-  window.document.getElementById('mock-send').addEventListener('click', () => {
+  root.querySelector('#command-data-form').addEventListener('submit', (event) => {
+    event.preventDefault();
     const building = root.querySelector('select[name="building"]').value;
-    for (const [unit, count] of Object.entries(draft.units)) state.troops[unit] -= count;
-    state.sent.push({ coord: draft.coord, units: draft.units, building: draft.units.catapult ? building : null });
-    saveState(window, { ...state, draft: null });
+    // Other attack tabs may have sent attacks since this page loaded: read the latest state first.
+    const latest = loadState(window);
+    for (const [unit, count] of Object.entries(draft.units)) latest.troops[unit] -= count;
+    latest.sent.push({ coord: draft.coord, units: draft.units, building: draft.units.catapult ? building : null });
+    saveState(window, latest);
+    saveDraft(window, null);
     window.location.assign(pageUrl(window, 'place', { target: draft.targetId }));
   });
-  const run = () => runScript(window, () => applyPendingTarget(window.document, { store }));
+  const run = () => runScript(window, () => applyTabTarget(window.document, { store }));
   window.document.getElementById('mock-run').addEventListener('click', run);
   return { run };
 }
@@ -206,7 +223,7 @@ export function mountFarmShaperMock(window, { fixtureHtml }) {
   const store = createPlanStore(window.localStorage, MOCK_WORLD);
   const state = loadState(window);
   const page = new URLSearchParams(window.location.search).get('page') ?? 'report';
-  const lastTarget = state.draft?.targetId ?? store.getPending()?.targetId ?? parseReport(new window.DOMParser().parseFromString(state.reportHtml ?? fixtureHtml, 'text/html')).defender?.id ?? '';
+  const lastTarget = loadDraft(window)?.targetId ?? parseReport(new window.DOMParser().parseFromString(state.reportHtml ?? fixtureHtml, 'text/html')).defender?.id ?? '';
   nav.innerHTML = `
     <a href="${pageUrl(window, 'report')}"${page === 'report' ? ' aria-current="page"' : ''}>Scout report</a>
     <a href="${pageUrl(window, 'place', { target: lastTarget })}"${page === 'place' ? ' aria-current="page"' : ''}>Rally point</a>

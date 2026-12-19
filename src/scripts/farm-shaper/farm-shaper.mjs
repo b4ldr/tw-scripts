@@ -5,7 +5,7 @@ import { parseReport } from '../../shared/report.mjs';
 import { notifyTribalWarsUI } from '../../shared/tribal-wars-ui.mjs';
 import { createPlanStore } from './plan-store.mjs';
 import { mountReportUI } from './report-ui.mjs';
-import { applyPendingTarget, mountRallyUI } from './rally-ui.mjs';
+import { applyTabTarget, mountRallyUI } from './rally-ui.mjs';
 
 export async function runFarmShaper(window) {
   const { document, location } = window;
@@ -14,8 +14,8 @@ export async function runFarmShaper(window) {
   const parameters = new URLSearchParams(location.search);
 
   if (isGameScreen(location, 'place')) {
-    if (parameters.get('try') === 'confirm' || document.querySelector('select[name="building"]')) return applyPendingTarget(document, { store });
-    return mountRallyUI(document, { store });
+    if (parameters.get('try') === 'confirm' || document.querySelector('select[name="building"]')) return applyTabTarget(document, { store });
+    return mountRallyUI(document, { store, getRallyPointUrl: (targetId) => getGameScreenUrl(location, 'place', { target: targetId }) });
   }
 
   if (isGameScreen(location, 'report') && parameters.get('view')) {

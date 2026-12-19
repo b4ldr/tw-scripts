@@ -1,6 +1,6 @@
 import { createJsonStore } from '../../shared/json-store.mjs';
 
-// Saved shaping plans (one per target village) plus the wave waiting for its catapult target.
+// Saved shaping plans, one per target village, with how many of their attacks have been prepared.
 export function createPlanStore(storage, world, { now = () => new Date().toISOString() } = {}) {
   const store = createJsonStore(storage, 'farm-shaper');
   const planKey = (targetId) => `${world}:plan:${targetId}`;
@@ -23,9 +23,6 @@ export function createPlanStore(storage, world, { now = () => new Date().toISOSt
       return null;
     },
     deletePlan: (targetId) => store.remove(planKey(targetId)),
-    setPending: (targetId, index) => store.set(`${world}:pending`, { targetId, index }),
-    getPending: () => store.get(`${world}:pending`),
-    clearPending: () => store.remove(`${world}:pending`),
     markPrepared(targetId, index) {
       const plan = store.get(planKey(targetId));
       if (!plan) return null;
