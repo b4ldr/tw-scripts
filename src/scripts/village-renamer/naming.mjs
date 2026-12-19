@@ -4,11 +4,11 @@ export function proposeNames(villages, { mode, name = '', names = [], numbered =
   const preserved = new Map();
   const usedNumbers = new Set();
   let availableNames;
-  if (mode === 'same' || mode === 'numbered') {
+  if (mode === 'single') {
     const trimmedName = name.trim();
     if (!trimmedName) throw new Error('Enter a village name.');
     availableNames = villages.map(() => trimmedName);
-    if (mode === 'numbered' && !force) {
+    if (numbered && !force) {
       villages.forEach((village, index) => {
         const match = village.name?.match(/^(\d{4,}) (.+)$/);
         if (match && match[2] === trimmedName) {
@@ -59,7 +59,7 @@ export function proposeNames(villages, { mode, name = '', names = [], numbered =
     if (preserved.has(index)) return { ...village, proposedName: preserved.get(index) };
     if (mode === 'unique' && nextName >= availableNames.length) return { ...village, proposedName: village.name, unassigned: true };
     let prefix = '';
-    if (mode === 'numbered' || (mode === 'unique' && numbered)) {
+    if (numbered) {
       while (usedNumbers.has(String(nextNumber))) nextNumber += 1;
       prefix = `${String(nextNumber).padStart(4, '0')} `;
       nextNumber += 1;

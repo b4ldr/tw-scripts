@@ -31,7 +31,6 @@ export function mountBulk(document, panel, { confirm, confirmDelete = (record) =
       <button type="button" class="btn" data-restore>Restore names</button>
     </div>
   `;
-  panel.querySelector('h2').textContent = 'Village Renamer: bulk rename';
   panel.querySelector('h2 + p').textContent = 'Current page only. Names change after confirmation.';
   panel.append(section);
   const backup = section.querySelector('[data-backup]');

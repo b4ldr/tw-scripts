@@ -66,7 +66,6 @@ test('spaces request starts by 200 ms without adding delay after a slow response
       return { ok: true, json: async () => ({ response: { raw: options.body.get('text') } }) };
     },
   });
-  panel.querySelector('[name=mode]').value = 'numbered';
   panel.querySelector('form').dispatchEvent(new panel.ownerDocument.defaultView.Event('input', { bubbles: true }));
   section.querySelector('[data-apply]').click();
   await new Promise(setImmediate);
@@ -106,7 +105,7 @@ test('stops after an uncertain request and shows remaining villages as pending',
   await new Promise(setImmediate);
   assert.equal(calls, 2);
   assert.match(section.querySelector('[data-result]').textContent, /unconfirmed result/);
-  assert.match(section.querySelector('[data-results]').textContent, /Old 3 -> Foobar \[3\]: pending/);
+  assert.match(section.querySelector('[data-results]').textContent, /Old 3 -> 0003 Foobar \[3\]: pending/);
   assert.equal(section.querySelector('[data-apply]').disabled, true);
 });
 
@@ -130,7 +129,7 @@ test('stop waits for the current request and sends no further requests', async (
   await new Promise(setImmediate);
   assert.equal(calls, 1);
   assert.match(section.querySelector('[data-result]').textContent, /Stopped/);
-  assert.match(section.querySelector('[data-results]').textContent, /Old 2 -> Foobar \[2\]: pending/);
+  assert.match(section.querySelector('[data-results]').textContent, /Old 2 -> 0002 Foobar \[2\]: pending/);
 });
 
 test('preserves multiple backups and shows them after reopening', () => {
@@ -204,6 +203,8 @@ test('skips villages that already have the requested same name', async () => {
   let count;
   const { window, panel, section, calls } = setup({ confirm: (changes) => { count = changes.length; return true; } }, null, ['Foobar', 'Old 2', 'Foobar']);
   const form = panel.querySelector('form');
+  form.elements.numbered.checked = false;
+  form.dispatchEvent(new window.Event('input', { bubbles: true }));
   assert.deepEqual([...panel.querySelectorAll('.renamer-table tbody tr')].map((row) => row.hidden), [true, false, true]);
   form.elements.showSkipped.checked = true;
   form.dispatchEvent(new window.Event('input', { bubbles: true }));
@@ -214,13 +215,12 @@ test('skips villages that already have the requested same name', async () => {
   assert.deepEqual(calls.map((url) => new URL(url, 'https://example.test').searchParams.get('village')), ['2']);
 });
 
-test('preserves numbered matches and uses an available number for other villages', async () => {
+test('number prefixes are on by default and preserve matching numbered villages', async () => {
   const requests = [];
   const { panel, section } = setup({ send: async (url, options) => {
     requests.push({ id: new URL(url, 'https://example.test').searchParams.get('village'), name: options.body.get('text') });
     return { ok: true, json: async () => ({ response: { raw: options.body.get('text') } }) };
   } }, null, ['0005 Foobar', 'Old 2', '0001 Foobar']);
-  panel.querySelector('[name=mode]').value = 'numbered';
   section.querySelector('[data-apply]').click();
   await new Promise(setImmediate);
   assert.deepEqual(requests, [{ id: '2', name: '0002 Foobar' }]);

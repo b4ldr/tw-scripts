@@ -18,7 +18,7 @@ test('uses the bulk interface with a local-only simulated transport', async () =
   section.querySelector('[data-apply]').click();
   await new Promise(setImmediate);
   assert.deepEqual(backup.villages.map((village) => village.name), ['Old 1', 'Old 2', 'Old 3']);
-  assert.deepEqual([...window.document.querySelectorAll('#mock-state tr td:nth-child(2)')].map((cell) => cell.textContent), ['Foobar', 'Foobar', 'Foobar']);
+  assert.deepEqual([...window.document.querySelectorAll('#mock-state tr td:nth-child(2)')].map((cell) => cell.textContent), ['0001 Foobar', '0002 Foobar', '0003 Foobar']);
   assert.match(section.querySelector('[data-result]').textContent, /All requests confirmed/);
 });
 
@@ -29,8 +29,8 @@ test('simulates a failure on the second request and leaves later villages unchan
   section.querySelector('[data-backup]').click();
   section.querySelector('[data-apply]').click();
   await new Promise(setImmediate);
-  assert.deepEqual([...window.document.querySelectorAll('#mock-state tr td:nth-child(2)')].map((cell) => cell.textContent), ['Foobar', 'Old 2', 'Old 3']);
-  assert.match(section.querySelector('[data-results]').textContent, /Old 3 -> Foobar \[3\]: pending/);
+  assert.deepEqual([...window.document.querySelectorAll('#mock-state tr td:nth-child(2)')].map((cell) => cell.textContent), ['0001 Foobar', 'Old 2', 'Old 3']);
+  assert.match(section.querySelector('[data-results]').textContent, /Old 3 -> 0003 Foobar \[3\]: pending/);
 });
 
 test('refuses to mount on a non-local host', () => {
@@ -47,7 +47,7 @@ test('reloads simulated names and restores the original names from local storage
   first.panel.remove();
 
   const reopened = mountMockBulk(window.document, { confirm: () => true, wait: async () => {} });
-  assert.deepEqual([...window.document.querySelectorAll('.quickedit-label')].map((label) => label.getAttribute('data-text')), ['Foobar', 'Foobar', 'Foobar']);
+  assert.deepEqual([...window.document.querySelectorAll('.quickedit-label')].map((label) => label.getAttribute('data-text')), ['0001 Foobar', '0002 Foobar', '0003 Foobar']);
   reopened.section.querySelector('[data-preview-restore]').click();
   assert.equal(reopened.section.querySelector('[data-restore-preview]').hidden, false);
   reopened.section.querySelector('[data-restore]').click();

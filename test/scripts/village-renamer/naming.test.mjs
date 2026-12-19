@@ -11,13 +11,13 @@ const villages = [
 ];
 
 test('uses the same name for every village without reordering them', () => {
-  const result = proposeNames(villages, { mode: 'same', name: ' Foobar ' });
+  const result = proposeNames(villages, { mode: 'single', name: ' Foobar ' });
   assert.deepEqual(result.map((village) => village.id), [2, 1, 3]);
   assert.deepEqual(result.map((village) => village.proposedName), ['Foobar', 'Foobar', 'Foobar']);
 });
 
 test('numbers villages in their supplied order', () => {
-  const result = proposeNames(villages, { mode: 'numbered', name: 'Foobar' });
+  const result = proposeNames(villages, { mode: 'single', numbered: true, name: 'Foobar' });
   assert.deepEqual(result.map((village) => village.proposedName), ['0001 Foobar', '0002 Foobar', '0003 Foobar']);
 });
 
@@ -28,7 +28,7 @@ test('assigns unique names with optional numbering', () => {
 });
 
 test('rejects missing and duplicate names', () => {
-  assert.throws(() => proposeNames(villages, { mode: 'same', name: '  ' }), /Enter a village name/);
+  assert.throws(() => proposeNames(villages, { mode: 'single', name: '  ' }), /Enter a village name/);
   assert.throws(() => proposeNames(villages, { mode: 'unique', names: [] }), /at least one unique name/);
   assert.throws(() => proposeNames(villages, { mode: 'unique', names: ['Oak', 'oak', 'Elm'] }), /duplicates/);
   assert.throws(() => proposeNames(villages, { mode: 'unique', names: ['Oak', 'Ash'], force: true }), /Force requires/);
@@ -73,8 +73,8 @@ test('requires enough names in unnumbered unique mode when existing villages can
 
 test('preserves numbered villages and allocates unused numbers in page order', () => {
   const existing = [{ name: 'Old' }, { name: '0001 Foobar' }, { name: '0042 Foobar' }, { name: 'Other' }];
-  assert.deepEqual(proposeNames(existing, { mode: 'numbered', name: 'Foobar' }).map((village) => village.proposedName), ['0002 Foobar', '0001 Foobar', '0042 Foobar', '0003 Foobar']);
-  assert.deepEqual(proposeNames(existing, { mode: 'numbered', name: 'Foobar', force: true }).map((village) => village.proposedName), ['0001 Foobar', '0002 Foobar', '0003 Foobar', '0004 Foobar']);
+  assert.deepEqual(proposeNames(existing, { mode: 'single', numbered: true, name: 'Foobar' }).map((village) => village.proposedName), ['0002 Foobar', '0001 Foobar', '0042 Foobar', '0003 Foobar']);
+  assert.deepEqual(proposeNames(existing, { mode: 'single', numbered: true, name: 'Foobar', force: true }).map((village) => village.proposedName), ['0001 Foobar', '0002 Foobar', '0003 Foobar', '0004 Foobar']);
 });
 
 test('preserves unique names already in use before assigning unused names', () => {
@@ -100,7 +100,7 @@ test('skips matching real-world names and forces all villages when requested', a
   assert.ok(realNames.length > 250);
   const actualVillages = realNames.map((name, index) => ({ id: String(index + 1), name }));
   const target = realNames[0];
-  const proposals = proposeNames(actualVillages, { mode: 'same', name: target });
+  const proposals = proposeNames(actualVillages, { mode: 'single', name: target });
   const renamed = [];
   const result = await applyRenames({ proposals, confirm: () => true, rename: async (village) => { renamed.push(village.id); } });
   assert.equal(result.status, 'completed');
@@ -139,7 +139,7 @@ test('uses unused real-world names and numbers while preserving existing matches
 test('preserves matching numbered names across the full real-world list', () => {
   const actualVillages = realNames.map((name, index) => ({ id: String(index + 1), name }));
   const target = realNames.find((name) => /^\d{4,} /.test(name)).replace(/^\d{4,} /, '');
-  const proposals = proposeNames(actualVillages, { mode: 'numbered', name: target });
+  const proposals = proposeNames(actualVillages, { mode: 'single', numbered: true, name: target });
   const matching = actualVillages.filter((village) => /^\d{4,} /.test(village.name) && village.name.replace(/^\d{4,} /, '') === target);
   assert.ok(matching.length > 0);
   for (const village of matching) {

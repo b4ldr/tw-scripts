@@ -29,17 +29,17 @@ export function mountGamePreview(document) {
       #village-renamer-preview .renamer-error { color: #8d2418; font-weight: bold; }
     </style>
     <button type="button" class="btn" data-close aria-label="Close" title="Close">&times;</button>
-    <h2 id="village-renamer-title">Village Renamer: preview</h2>
+    <h2 id="village-renamer-title">Village Renamer</h2>
     <p>Current page only. No villages will be renamed.</p>
     <form>
       <label>Naming mode
-        <select name="mode"><option value="same">Same name</option><option value="numbered">Numbered name</option><option value="unique">Unique names</option></select>
+        <select name="mode"><option value="single">One name for every village</option><option value="unique">Unique names</option></select>
       </label>
       <label data-single>Village name <input type="text" name="name" value="Foobar" autocomplete="off"></label>
       <div data-unique hidden>
         <label>Names, one per line <textarea name="names" rows="5"></textarea></label>
-        <label><input type="checkbox" name="numbered" checked> Add number prefix</label>
       </div>
+      <label><input type="checkbox" name="numbered" checked> Add number prefix (0001, 0002, …)</label>
       <label><input type="checkbox" name="force"> Force rename everything</label>
       <label><input type="checkbox" name="showSkipped"> Show skipped</label>
     </form>
