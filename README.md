@@ -53,7 +53,7 @@ The grouped equivalent is published at `js/scripts/village-renamer/canary.js`. T
 
 Each generated script starts with a `// Version:` comment. Update the version in `scripts/build.mjs` before publishing a new version, then compare the first line of the loaded script with the published file to check for a cached copy.
 
-The generated `docs/js/scripts/village-renamer/preview.js` is intended for the Tribal Wars script interface on a village overview. It previews only villages present on the current page, in displayed order, and cannot rename them. It has been tested on a local mock, not yet in the game. With the local server running, open http://127.0.0.1:8000/test-site/game-preview-test.html to try the mock overview.
+The generated `docs/js/scripts/village-renamer/preview.js` is intended for the Tribal Wars script interface. If run from another game screen, it navigates to the village overview first while preserving the current village and sitter context. It previews only villages present on that page, in displayed order, and cannot rename them. It has been tested on a local mock, not yet in the game. With the local server running, open http://127.0.0.1:8000/test-site/game-preview-test.html to try the mock overview.
 
 The mock overview also offers a simulated rename test. Choose an outcome and confirm the proposed names to see successes, failures, or interruptions. The mock updates only its local page and makes no rename requests; reload it to reset the sample villages. These controls are not included in the in-game preview bundle.
 

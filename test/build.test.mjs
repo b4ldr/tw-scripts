@@ -30,6 +30,7 @@ test('builds standalone scripts and preserves existing public paths', async (con
   const scope = createContext({ URLSearchParams });
   runInContext(shared, scope);
   assert.equal(scope.TwScriptsCore.isGameScreen({ pathname: '/game.php', search: '?screen=main' }, 'main'), true);
+  assert.equal(typeof scope.TwScriptsCore.ensureGameScreen, 'function');
   assert.equal(typeof scope.TwScriptsCore.postGameAction, 'function');
 
   const canary = await readFile(join(compatibilityDirectory, 'village-renamer-canary.js'), 'utf8');

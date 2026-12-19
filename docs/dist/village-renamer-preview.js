@@ -1,4 +1,4 @@
-// Version: 0.1.5
+// Version: 0.1.6
 (() => {
   // src/scripts/village-renamer/naming.mjs
   function proposeNames(villages, { mode, name = "", names = [], numbered = false, force = false }) {
@@ -225,9 +225,34 @@
     return panel;
   }
 
+  // src/shared/game-page.mjs
+  function isGameScreen(location, screen) {
+    return location.pathname === "/game.php" && new URLSearchParams(location.search).get("screen") === screen;
+  }
+  function getGameScreenUrl(location, screen, parameters = {}) {
+    if (typeof screen !== "string" || !/^[a-z0-9_]+$/i.test(screen)) throw new Error("A valid game screen is required.");
+    const current = new URL(location.href);
+    const target = new URL("/game.php", current.origin);
+    for (const key of ["village", "t"]) {
+      const value = current.searchParams.get(key);
+      if (value !== null) target.searchParams.set(key, value);
+    }
+    for (const [key, value] of Object.entries(parameters)) {
+      if (value === void 0 || value === null || value === "") target.searchParams.delete(key);
+      else target.searchParams.set(key, String(value));
+    }
+    target.searchParams.set("screen", screen);
+    return target.href;
+  }
+  function ensureGameScreen(window2, screen, parameters = {}) {
+    if (isGameScreen(window2.location, screen)) return true;
+    window2.location.assign(getGameScreenUrl(window2.location, screen, parameters));
+    return false;
+  }
+
   // src/scripts/village-renamer/game-entry.mjs
   try {
-    mountGamePreview(document);
+    if (ensureGameScreen(window, "overview_villages")) mountGamePreview(document);
   } catch (error) {
     alert(`Village Renamer: ${error.message}`);
   }

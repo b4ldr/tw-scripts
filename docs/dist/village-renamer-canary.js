@@ -1,4 +1,4 @@
-// Version: 0.1.5
+// Version: 0.1.6
 (() => {
   // src/scripts/village-renamer/naming.mjs
   function proposeNames(villages, { mode, name = "", names = [], numbered = false, force = false }) {
@@ -391,22 +391,41 @@
   function isGameScreen(location2, screen) {
     return location2.pathname === "/game.php" && new URLSearchParams(location2.search).get("screen") === screen;
   }
+  function getGameScreenUrl(location2, screen, parameters = {}) {
+    if (typeof screen !== "string" || !/^[a-z0-9_]+$/i.test(screen)) throw new Error("A valid game screen is required.");
+    const current = new URL(location2.href);
+    const target = new URL("/game.php", current.origin);
+    for (const key of ["village", "t"]) {
+      const value = current.searchParams.get(key);
+      if (value !== null) target.searchParams.set(key, value);
+    }
+    for (const [key, value] of Object.entries(parameters)) {
+      if (value === void 0 || value === null || value === "") target.searchParams.delete(key);
+      else target.searchParams.set(key, String(value));
+    }
+    target.searchParams.set("screen", screen);
+    return target.href;
+  }
+  function ensureGameScreen(window2, screen, parameters = {}) {
+    if (isGameScreen(window2.location, screen)) return true;
+    window2.location.assign(getGameScreenUrl(window2.location, screen, parameters));
+    return false;
+  }
 
   // src/scripts/village-renamer/canary-entry.mjs
   try {
-    if (!isGameScreen(location, "overview_villages")) {
-      throw new Error("Open the village overview before starting the single-village test.");
-    }
-    mountCanary(document, mountGamePreview(document), {
-      getToken: () => window.csrf_token,
-      send: (...args) => window.fetch(...args),
-      confirm: (village, { force = false } = {}) => window.confirm(`Rename ONE village on ${location.host}?
+    if (ensureGameScreen(window, "overview_villages")) {
+      mountCanary(document, mountGamePreview(document), {
+        getToken: () => window.csrf_token,
+        send: (...args) => window.fetch(...args),
+        confirm: (village, { force = false } = {}) => window.confirm(`Rename ONE village on ${location.host}?
 
 Village: ${village.name} (${village.coordinates}) [${village.id}]
 New name: ${village.proposedName}${force ? "\nForce rename is enabled." : ""}
 
 This changes the game.`)
-    });
+      });
+    }
   } catch (error) {
     alert(`Village Renamer: ${error.message}`);
   }
