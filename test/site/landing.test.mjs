@@ -29,6 +29,13 @@ test('lists every script with a quickbar code pointing at this site', async () =
   assert.match(renamer.querySelector('.badge-changes').textContent, /Changes the game/);
   assert.equal(renamer.querySelector('[data-version]').textContent, 'Version unavailable');
   assert.deepEqual(SCRIPTS.map((script) => script.id), ['farm-shaper', 'village-renamer']);
+  for (const card of cards) {
+    const steps = [...card.querySelectorAll('.steps li')];
+    assert.ok(steps.length >= 5, `${card.id} has how-to steps`);
+    assert.equal(card.querySelector('.steps summary').textContent, 'How to use');
+  }
+  assert.match(farm.querySelector('.steps').textContent, /last tab holds the first attack/);
+  assert.match(farm.querySelector('.steps').textContent, /Allow pop-ups/);
 });
 
 test('builds codes relative to wherever the page is served from', async () => {

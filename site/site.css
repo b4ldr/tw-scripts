@@ -22,6 +22,10 @@ main { max-width: 960px; margin: 0 auto; padding: 24px 20px 40px; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 8px 0 12px; }
 dt { font-weight: 600; }
 dd { margin: 0; }
+.steps { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 3px; background: #fffaf0; }
+.steps summary { font-weight: 600; cursor: pointer; }
+.steps ol { margin: 8px 0 0; padding-left: 22px; }
+.steps li { margin: 4px 0; }
 .code-label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
 .code { display: flex; gap: 8px; }
 .code input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px; background: #fff; font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); }

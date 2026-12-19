@@ -1,3 +1,4 @@
+// `steps` are trusted HTML written here (not user input), shown under "How to use".
 // `stage` is shown as a badge (for example 'alpha': untested in a live world, may change without notice).
 // Landing page: lists each script with its quickbar code (built from this page's own URL, so forks
 // and local builds point at themselves), its published version, and a link to its mock test page.
@@ -11,6 +12,16 @@ export const SCRIPTS = [
     effect: 'Fills in forms only. You click Attack and Send yourself.',
     risk: 'safe',
     stage: 'alpha',
+    steps: [
+      'Scout the barbarian village you want to shape, then open the scout report and click the quickbar link.',
+      'Review the plan. By default every building except the timber camp, clay pit, iron mine and warehouse is knocked down (headquarters and farm to level 1), with the rams for the wall in the first attack. Change any building\'s target level or order, or switch the strategy: <strong>Fewest catapults</strong> (one level per attack, the default) or <strong>Fewest attacks</strong> (one attack per building).',
+      'Optional: open <strong>Settings</strong> to add an escort, limit catapults per attack or adjust damage multipliers, then <strong>Save settings as default</strong> to keep them for this world.',
+      'Choose <strong>Save plan and open rally point</strong>, then click the quickbar link again on the rally point.',
+      'Allow pop-ups for the game\'s site (your browser asks the first time), then choose <strong>Open attacks 1–20</strong>. One tab opens per attack, in reverse, so the <strong>last tab holds the first attack</strong>. Each tab\'s title shows its attack and target, for example <code>1/13 Barracks</code>.',
+      'Keep the rally point tab with the dialog open: it fills each tab. Go to the last tab, press <strong>Enter</strong> to confirm, check the catapult target is selected, press <strong>Enter</strong> again to send, then close the tab and carry on with the one before it. Send the attacks in order.',
+      'When the batch is done, choose <strong>Open attacks 21–40</strong>, and so on. The dialog shows each attack as filled, target set, sent or refused.',
+      'If a tab\'s troops or catapult target were not filled in, click the quickbar link in that tab: it fills that tab\'s own attack.',
+    ],
     tests: [{ label: 'Try the mock game', href: 'test-site/farm-shaper-test.html' }],
   },
   {
@@ -22,6 +33,15 @@ export const SCRIPTS = [
     effect: 'Changes many village names in the game.',
     risk: 'changes',
     stage: 'alpha',
+    steps: [
+      'Open your village overview and click the quickbar link. From any other page, the link takes you to the overview first; click it again there.',
+      'Choose a naming mode: <strong>Same name</strong>, <strong>Numbered name</strong> (adds a four-digit number, for example <code>0001 Name</code>) or <strong>Unique names</strong> (one name per line; number prefixes are on by default).',
+      'Check the preview. Villages that already match are skipped; select <strong>Show skipped</strong> to see them, or <strong>Force rename everything</strong> to rename them anyway.',
+      'Optional: enter a backup name and choose <strong>Save names locally</strong>, so you can restore the current names later in this browser.',
+      'Choose <strong>Rename villages</strong> and confirm. Villages are renamed one at a time; <strong>Stop after current request</strong> stops the run, and it also stops by itself on an error.',
+      'Reload the overview to check the result. To undo, pick a backup under <strong>Saved backups</strong>, choose <strong>Preview restore</strong>, then <strong>Restore names</strong>.',
+      'Only the villages on the current overview page are included: for more villages, open the next page and run it again.',
+    ],
     tests: [{ label: 'Try the mock overview', href: 'test-site/village-renamer-test.html' }],
   },
 ];
@@ -78,6 +98,7 @@ export function renderLanding(window, { scripts = SCRIPTS, fetcher = window.fetc
         <dt>Where</dt><dd>${escapeHtml(script.where)}</dd>
         <dt>Effect</dt><dd>${escapeHtml(script.effect)}</dd>
       </dl>
+      ${script.steps?.length ? `<details class="steps"><summary>How to use</summary><ol>${script.steps.map((step) => `<li>${step}</li>`).join('')}</ol></details>` : ''}
       <label class="code-label" for="code-${escapeHtml(script.id)}">Quickbar code</label>
       <div class="code">
         <input id="code-${escapeHtml(script.id)}" readonly value="${escapeHtml(quickbarCode(url))}">
