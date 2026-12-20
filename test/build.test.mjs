@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { access, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { createContext, runInContext, Script } from 'node:vm';
 import { Window } from 'happy-dom';
+import { readVersions } from '../scripts/versions.mjs';
 import { SCRIPT_ENTRIES, buildProject, buildSite, defaultOutputDirectory } from '../scripts/build.mjs';
 
 test('builds one standalone, versioned script per entry plus the shared bundle', async (context) => {
@@ -14,11 +16,14 @@ test('builds one standalone, versioned script per entry plus the shared bundle',
   context.after(() => rm(projectDirectory, { recursive: true, force: true }));
   assert.equal(defaultOutputDirectory, join('_site', 'js'));
   await buildProject({ outputDirectory, logLevel: 'silent' });
+  const versions = await readVersions(fileURLToPath(new URL('..', import.meta.url)));
   assert.deepEqual((await readdir(join(outputDirectory, 'scripts'))).sort(), Object.keys(SCRIPT_ENTRIES).sort());
   for (const name of Object.keys(SCRIPT_ENTRIES)) {
     assert.deepEqual(await readdir(join(outputDirectory, 'scripts', name)), [`${name}.js`]);
     const script = await readFile(join(outputDirectory, 'scripts', name, `${name}.js`), 'utf8');
-    assert.match(script, /^\/\/ Version: \d+\.\d+\.\d+\n/);
+    const { version } = versions[`scripts/${name}`];
+    assert.match(version, /^\d+\.\d+\.\d+$/);
+    assert.ok(script.startsWith(`// Version: ${version}\n`), `${name} carries its own version`);
     assert.doesNotThrow(() => new Script(script));
   }
 
@@ -47,7 +52,16 @@ test('builds one standalone, versioned script per entry plus the shared bundle',
   watchtowerWindow.eval(watchtower);
   assert.equal(destinations.at(-1), 'https://world.example/game.php?village=7&mode=incomings&subtype=attacks&screen=overview_villages');
 
+  // Off the incoming overview, Incomings Dashboard opens it too.
+  const dashboard = await readFile(join(outputDirectory, 'scripts', 'incomings-dashboard', 'incomings-dashboard.js'), 'utf8');
+  const dashboardWindow = new Window({ url: 'https://world.example/game.php?village=8&screen=overview' });
+  dashboardWindow.location.assign = (url) => destinations.push(url);
+  dashboardWindow.alert = (message) => assert.fail(`Unexpected alert: ${message}`);
+  dashboardWindow.eval(dashboard);
+  assert.equal(destinations.at(-1), 'https://world.example/game.php?village=8&mode=incomings&subtype=attacks&screen=overview_villages');
+
   const shared = await readFile(join(outputDirectory, 'shared', 'tribal-wars.js'), 'utf8');
+  assert.ok(shared.startsWith(`// Version: ${versions.shared.version}\n`), 'the shared bundle carries its own version');
   const scope = createContext({ URLSearchParams });
   runInContext(shared, scope);
   assert.equal(scope.TwScriptsCore.isGameScreen({ pathname: '/game.php', search: '?screen=main' }, 'main'), true);
@@ -57,6 +71,8 @@ test('builds one standalone, versioned script per entry plus the shared bundle',
   assert.equal(typeof scope.TwScriptsCore.createWorldDataLoader, 'function');
   assert.equal(typeof scope.TwScriptsCore.parseVillageAnchor, 'function');
   assert.equal(typeof scope.TwScriptsCore.readIncomingCommands, 'function');
+  assert.equal(typeof scope.TwScriptsCore.renameCommand, 'function');
+  assert.equal(scope.TwScriptsCore.addTag('Ram', 'SNIPE'), '[SNIPE] Ram');
   assert.equal(scope.TwScriptsCore.distanceBand(15, [10, 20]), 1);
   assert.equal(scope.TwScriptsCore.relativePosition(15, 10, 20), 0.5);
 });
@@ -96,7 +112,8 @@ test('assembles the published site with the landing page, scripts and mock pages
     'js/scripts/farm-shaper/farm-shaper.js', 'js/scripts/support-distance/support-distance.js', 'js/scripts/village-renamer/village-renamer.js', 'js/shared/tribal-wars.js',
     'test-site/farm-shaper-test.html', 'test-site/farm-shaper-mock.mjs', 'test-site/village-renamer-test.html',
     'test-site/support-distance-test.html', 'test-site/support-distance-mock.mjs',
-    'js/scripts/watchtower-highlight/watchtower-highlight.js', 'test-site/watchtower-highlight-test.html', 'test-site/watchtower-highlight-mock.mjs', 'test/fixtures/watchtower-highlight/incomings.html', 'test/fixtures/support-distance/units-home.html', 'test/fixtures/support-distance/support-overview.html',
+    'js/scripts/watchtower-highlight/watchtower-highlight.js', 'test-site/watchtower-highlight-test.html', 'test-site/watchtower-highlight-mock.mjs', 'test-site/incomings-examples.mjs',
+    'js/scripts/incomings-dashboard/incomings-dashboard.js', 'test-site/incomings-dashboard-test.html', 'test-site/incomings-dashboard-mock.mjs', 'test/fixtures/watchtower-highlight/incomings.html', 'test/fixtures/support-distance/units-home.html', 'test/fixtures/support-distance/support-overview.html',
     'src/scripts/farm-shaper/report-ui.mjs', 'src/shared/report.mjs',
     'test/fixtures/farm-shaper/scout-report.html', 'test/fixtures/village-renamer/village_names.txt',
   ]) await access(join(site, path));

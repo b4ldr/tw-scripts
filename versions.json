@@ -1,0 +1,26 @@
+{
+  "shared": {
+    "version": "0.5.6",
+    "hash": "sha256:eea4944f9852bbfab54d016b4f0c406b0a0171bdc5f3742a0352b36ba37de45d"
+  },
+  "scripts/farm-shaper": {
+    "version": "0.5.0",
+    "hash": "sha256:c110edfb2d793c728ac81a1614c85b8dceef9872ad71d0a46c99246499a5f789"
+  },
+  "scripts/support-distance": {
+    "version": "0.5.0",
+    "hash": "sha256:390c7ab35848796221425cec76b92eea0b9d5c0b76d13f6a736272f70b17e01a"
+  },
+  "scripts/watchtower-highlight": {
+    "version": "0.5.2",
+    "hash": "sha256:07cffbeddefa23958ebde29183c30b5b003eab4dd62af71151e74675a59517da"
+  },
+  "scripts/incomings-dashboard": {
+    "version": "0.1.9",
+    "hash": "sha256:519edc72a76e32bc986ddfe714baf863717503bbc70056b4c08c7b69bc507e9c"
+  },
+  "scripts/village-renamer": {
+    "version": "0.5.0",
+    "hash": "sha256:063bd49a54ede6fd89b8e8e7801af63a304e2b704fdf88256ef22a4442d7bdd5"
+  }
+}

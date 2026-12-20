@@ -2,9 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
-import { readIncomingCommands } from '../../../src/shared/incomings.mjs';
-import { CATEGORIES, PANEL_ID, applyHighlights, attackCategory } from '../../../src/scripts/watchtower-highlight/highlight-ui.mjs';
-import { highlightIncomings, isIncomingsPage, runWatchtowerHighlight } from '../../../src/scripts/watchtower-highlight/watchtower-highlight.mjs';
+import { PANEL_ID } from '../../../src/scripts/watchtower-highlight/highlight-ui.mjs';
+import { highlightIncomings, runWatchtowerHighlight } from '../../../src/scripts/watchtower-highlight/watchtower-highlight.mjs';
 import { addExampleSizes } from '../../../test-site/watchtower-highlight-mock.mjs';
 
 const fixtureHtml = await readFile(new URL('../../fixtures/watchtower-highlight/incomings.html', import.meta.url), 'utf8');
@@ -22,13 +21,6 @@ function page(url = URL_INCOMINGS, gameData = { world: 'en158', screen: 'overvie
 const legend = (panel) => [...panel.querySelectorAll('[data-legend] li')].map((item) => item.textContent);
 const marked = (document, category) => document.querySelectorAll(`#incomings_table tr[data-watchtower-size="${category}"]`).length;
 
-test('sorts each attack into one category', () => {
-  assert.equal(attackCategory({ size: 'large', pending: false }), 'large');
-  assert.equal(attackCategory({ size: null, pending: true }), 'pending');
-  assert.equal(attackCategory({ size: null, pending: false }), 'unknown');
-  assert.deepEqual(CATEGORIES.map((category) => [category.id, Boolean(category.color)]), [['small', true], ['medium', true], ['large', true], ['pending', false], ['unknown', false]]);
-});
-
 test('colours the saved page and puts the legend outside the incoming form', () => {
   const window = page();
   const { panel, counts, attacks } = runWatchtowerHighlight(window);
@@ -40,7 +32,7 @@ test('colours the saved page and puts the legend outside the incoming form', () 
   assert.match(panel.querySelector('[data-note]').textContent, /reload the page/);
   assert.equal(marked(window.document, 'small'), 4);
   assert.equal(window.document.querySelector('#incomings_table tr[data-watchtower-size="small"] input[type=checkbox]').name, 'id_1621634326');
-  const styles = window.document.getElementById('watchtower-highlight-style').textContent;
+  const styles = window.document.getElementById('tw-watchtower-colours-style').textContent;
   assert.match(styles, /tr\[data-watchtower-size="small"\] > td \{ background-color: hsl\(120, 65%, 78%\) !important/);
   assert.match(styles, /tr\[data-watchtower-size="medium"\] > td \{ background-color: hsl\(32, 95%, 72%\) !important/);
   assert.match(styles, /tr\[data-watchtower-size="large"\] > td \{ background-color: hsl\(0, 75%, 74%\) !important/);
@@ -69,25 +61,20 @@ test('running it again clears old marks and keeps one panel', () => {
   const { counts, nobles } = runWatchtowerHighlight(window);
   assert.equal(window.document.querySelectorAll(`#${PANEL_ID}`).length, 1);
   assert.equal(window.document.querySelectorAll('#watchtower-highlight-style').length, 1);
+  assert.equal(window.document.querySelectorAll('#tw-watchtower-colours-style').length, 1);
   assert.equal(nobles, 0);
   assert.equal(counts.large, 0);
   assert.equal(window.document.querySelectorAll('tr[data-watchtower-noble]').length, 0);
 });
 
-test('leaves support rows alone and explains a page without watchtower intel', () => {
+test('explains a page without watchtower intel', () => {
   const window = page();
   const table = window.document.getElementById('incomings_table');
   for (const image of table.querySelectorAll('img[src*="/command/attack_small"]')) image.src = image.src.replace('attack_small', 'support');
   for (const element of table.querySelectorAll('.commandicon-wt')) element.classList.remove('commandicon-wt');
-  const commands = readIncomingCommands(window.document);
-  const result = applyHighlights(window.document, table, commands);
-  assert.equal(result.attacks, 99);
-  assert.equal(result.counts.unknown, 99);
-  assert.equal(table.querySelectorAll('tr[data-watchtower-size]').length, 99);
-
-  const { panel } = highlightIncomings(window.document);
+  const { panel, counts } = highlightIncomings(window.document);
+  assert.equal(counts.unknown, 99);
   assert.match(panel.querySelector('[data-note]').textContent, /No watchtower intel on this page/);
-  assert.equal(panel.querySelector('[data-legend] li[style]').textContent, 'Small (1–1000 troops): 0');
 });
 
 test('says when there are no incoming attacks', () => {
@@ -96,13 +83,6 @@ test('says when there are no incoming attacks', () => {
   const { panel } = runWatchtowerHighlight(window);
   assert.equal(panel.querySelector('p').textContent, 'Watchtower highlight: 0 incoming attacks on this page.');
   assert.equal(panel.querySelector('[data-note]').textContent, 'No incoming attacks on this page.');
-});
-
-test('recognises the incoming overview by URL or game data', () => {
-  assert.equal(isIncomingsPage(page()), true);
-  assert.equal(isIncomingsPage(page('https://en158.example/game.php?village=1814&screen=overview_villages')), true, 'mode remembered by the game');
-  assert.equal(isIncomingsPage(page('https://en158.example/game.php?village=1814&screen=overview_villages', { screen: 'overview_villages', mode: 'units' })), false);
-  assert.equal(isIncomingsPage(page('https://en158.example/game.php?screen=overview', { screen: 'overview' })), false);
 });
 
 test('opens the incoming attacks from other pages, keeping the village and sitter context', () => {

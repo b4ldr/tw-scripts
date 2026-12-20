@@ -6,6 +6,7 @@ Tribal Wars quickbar scripts, built with esbuild and published to GitHub Pages (
 
 - `npm test`: runs every `test/**/*.test.mjs` with `node --test`. To run some files, pass them or a glob (`node --test test/shared/*.test.mjs`); a bare directory is not accepted.
 - `npm run build`: builds the site into `_site/` (gitignored). That includes the scripts in `_site/js/`, the landing page, the mock pages, `src/` and the test fixtures.
+- `npm run bump`: bumps the patch version of the shared bundle and of every script whose bundled sources changed (`-- --minor` or `-- --major` for bigger bumps). Versions and source fingerprints live in `versions.json`.
 - `npm run serve`: serves `_site/` at http://127.0.0.1:8000 so you can try the mock pages in a browser.
 
 Node 20+. Tests use happy-dom; there is no real browser in CI.
@@ -19,11 +20,11 @@ Every new script, feature or behaviour change ships with all of these:
 3. **Documentation.** Update `README.md`: the script's section (what it does, where it runs, settings, limits) and the shared-utilities list when `src/shared/` changes.
 4. **Landing-page entry.** Each published script has an entry in `SCRIPTS` in `site/landing.mjs` with `id`, `name`, `path`, `summary`, `where`, `effect`, `risk` (`safe` = reads only, `changes` = changes game state), `stage`, a test-page link and `steps`. The steps are the "How to use" list; they are trusted HTML and must name buttons exactly as the UI does. `test/site/landing.test.mjs` and `test/build.test.mjs` check these entries.
 5. **Mock test page.** Each script has a page in `test-site/` (`<name>-test.html` plus a mock module) that recreates the game DOM it needs, so it can be tried at the published site without a game account. Mocks must refuse to run off test hosts (`test-site/test-host.mjs`).
-6. **Version bump.** Bump `version` in `scripts/build.mjs` when a change is to be published. One version covers all scripts.
+6. **Version bump.** Each script and the shared bundle has its own version in `versions.json`. Run `npm run bump` after changing code: it bumps everything whose bundled sources changed, so a change to a `src/shared/` module also bumps every script that imports it. Don't edit `versions.json` by hand. `test/versions.test.mjs` fails while a bump is missing.
 
 ## Adding a script
 
-- Create `src/scripts/<name>/entry.mjs` and add it to `SCRIPT_ENTRIES` in `scripts/build.mjs`. It builds to `js/scripts/<name>/<name>.js`, which is an IIFE with a `// Version:` banner.
+- Create `src/scripts/<name>/entry.mjs` and add it to `SCRIPT_ENTRIES` in `scripts/build.mjs`, then run `npm run bump` to give it version `0.1.0`. It builds to `js/scripts/<name>/<name>.js`, which is an IIFE with a `// Version:` banner.
 - Users run it with `javascript:$.getScript('https://b4ldr.github.io/tw-scripts/js/scripts/<name>/<name>.js');`.
 - Entry points catch errors and show them with `alert('<Script name>: ' + message)`.
 - Inject dependencies (`window`, `document`, `storage`, `fetch`/`send`, `open`, timers, `now`) rather than using globals directly, so tests can replace them.
@@ -39,6 +40,8 @@ Every new script, feature or behaviour change ships with all of these:
 
 ## Style
 
+- **KISS.** Choose the simplest design that meets the brief. Scripts read only what is on the current page; they never load other pages of a list. If more data is needed, tell the user to change the game view (for example its page size).
+- **One function per script.** Each script does one job in one area (for example Watchtower Highlight colours by watchtower size; Incomings Dashboard handles tags and the night bonus). Don't fold one script's feature into another; users run both if they want both. Share the code through `src/shared/` instead.
 - ES modules (`.mjs`), no framework, no runtime dependencies. jQuery is only assumed to exist on game pages.
 - Escape user and game text with `escapeHtml` or use `textContent`.
 - UI text is short and plain.

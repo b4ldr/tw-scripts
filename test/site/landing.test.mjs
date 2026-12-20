@@ -28,7 +28,7 @@ test('lists every script with a quickbar code pointing at this site', async () =
   assert.equal(renamer.querySelector('.badge-stage').textContent, 'Alpha');
   assert.match(renamer.querySelector('.badge-changes').textContent, /Changes the game/);
   assert.equal(renamer.querySelector('[data-version]').textContent, 'Version unavailable');
-  assert.deepEqual(SCRIPTS.map((script) => script.id), ['farm-shaper', 'support-distance', 'watchtower-highlight', 'village-renamer']);
+  assert.deepEqual(SCRIPTS.map((script) => script.id), ['farm-shaper', 'support-distance', 'watchtower-highlight', 'incomings-dashboard', 'village-renamer']);
   const support = window.document.getElementById('support-distance');
   assert.match(support.querySelector('input').value, /js\/scripts\/support-distance\/support-distance\.js/);
   assert.match(support.querySelector('.badge-safe').textContent, /Does not change/);
@@ -40,6 +40,11 @@ test('lists every script with a quickbar code pointing at this site', async () =
   assert.match(watchtower.querySelector('.badge-safe').textContent, /Does not change/);
   assert.equal(watchtower.querySelector('.links a').getAttribute('href'), 'https://b4ldr.github.io/tw-scripts/test-site/watchtower-highlight-test.html');
   assert.match(watchtower.querySelector('.steps').textContent, /Not seen yet/);
+  const dashboard = window.document.getElementById('incomings-dashboard');
+  assert.match(dashboard.querySelector('input').value, /js\/scripts\/incomings-dashboard\/incomings-dashboard\.js/);
+  assert.match(dashboard.querySelector('.badge-changes').textContent, /Changes the game/);
+  assert.equal(dashboard.querySelector('.links a').getAttribute('href'), 'https://b4ldr.github.io/tw-scripts/test-site/incomings-dashboard-test.html');
+  for (const label of ['Sort by village, then arrival', 'Game order', 'Show only', 'Hide', 'Add category', 'Save category', 'Tag…', 'Remove [SNIPE]', 'night bonus', 'Default categories']) assert.ok(dashboard.querySelector('.steps').textContent.includes(label), label);
   for (const card of cards) {
     const steps = [...card.querySelectorAll('.steps li')];
     assert.ok(steps.length >= 5, `${card.id} has how-to steps`);

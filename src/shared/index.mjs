@@ -9,4 +9,8 @@ export { BUILDINGS, RESOURCE_BUILDINGS, buildingName, minimumLevel, isCatapultTa
 export { parseReport, parseSpyBuildings, parseUnitTable, getReportId } from './report.mjs';
 export { parseVillageAnchor } from './village-anchor.mjs';
 export { parseBandLimits, isValidBandLimits, formatBandLimits, deriveBandLimits, isValidMaxDistance, parseMaxDistance, distanceBand, bandColor, gradientColor, relativePosition, bandLabel, MAX_BAND_LIMITS } from './distance-bands.mjs';
-export { readIncomingCommands, readWatchtowerIntel, commandIconName, commandKind, ATTACK_SIZES, INCOMINGS_SCREEN, INCOMINGS_MODE, INCOMINGS_TABLE_ID } from './incomings.mjs';
+export { readIncomingCommands, readWatchtowerIntel, commandIconName, commandKind, parseClockTime, parseCountdown, addArrivalTimes, incomingColumns, isIncomingsPage, ATTACK_SIZES, INCOMINGS_SCREEN, INCOMINGS_MODE, INCOMINGS_TABLE_ID } from './incomings.mjs';
+export { WATCHTOWER_CATEGORIES, applyWatchtowerColours, watchtowerCategory, writeWatchtowerStyles } from './watchtower-colours.mjs';
+export { renameCommand, MAX_COMMAND_LABEL } from './command-rename.mjs';
+export { readNightBonus, inNightBonus, formatNightBonus, parseNightBonusSettings, createNightBonusLoader, NIGHT_SETTINGS_SCREEN, NIGHT_SETTINGS_MODE } from './night-bonus.mjs';
+export { labelTags, hasTag, addTag, removeTag, stripTags } from './label-tags.mjs';

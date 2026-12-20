@@ -5,14 +5,13 @@
 import { escapeHtml } from '../src/shared/tribal-wars-ui.mjs';
 import { highlightIncomings } from '../src/scripts/watchtower-highlight/watchtower-highlight.mjs';
 import { isTestHost } from './test-host.mjs';
+import { addExampleSizes } from './incomings-examples.mjs';
+
+export { EXAMPLE_ROWS, addExampleSizes } from './incomings-examples.mjs';
 
 export const MOCK_WORLD = 'mock-world';
 const STATE_KEY = 'watchtower-highlight-mock:v1';
 const COPY_COMMAND = "copy(document.querySelector('#incomings_form').outerHTML)";
-
-// Positions among the command rows (0-based) changed by the example option.
-export const EXAMPLE_ROWS = { medium: [4, 5, 6], large: [7, 8, 9], noble: 8 };
-const EXAMPLE_TITLES = { medium: 'Medium attack (1000-5000 troops)', large: 'Large attack (5000+ troops)' };
 
 function loadState(window) {
   try {
@@ -30,31 +29,6 @@ function saveState(window, state) {
 
 export function resetMock(window) {
   window.localStorage.removeItem(STATE_KEY);
-}
-
-function commandIcon(document, image, name, title) {
-  const span = document.createElement('span');
-  span.className = 'tooltip';
-  span.title = title;
-  const icon = document.createElement('img');
-  icon.src = image.src.replace(/\/command\/[a-z_]+\./, `/command/${name}.`);
-  icon.alt = '';
-  span.append(icon);
-  return span;
-}
-
-// Swaps the command icon of a few rows for a watchtower size icon, as the game shows once a watchtower has seen them.
-export function addExampleSizes(document) {
-  const rows = [...document.querySelectorAll('#incomings_table tr')].filter((row) => row.querySelector('.quickedit[data-id]'));
-  for (const size of ['medium', 'large']) {
-    for (const index of EXAMPLE_ROWS[size]) {
-      const container = rows[index]?.querySelector('.icon-container');
-      const image = container?.querySelector('img[src*="/command/"]');
-      if (!image) continue;
-      container.replaceChildren(commandIcon(document, image, `attack_${size}`, EXAMPLE_TITLES[size]));
-      if (index === EXAMPLE_ROWS.noble) container.append(commandIcon(document, image, 'snob', 'Contains Nobleman'));
-    }
-  }
 }
 
 // Stands in for game_data and the game's UI.SuccessMessage / UI.ErrorMessage.

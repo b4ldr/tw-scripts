@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
-import { commandIconName, commandKind, readIncomingCommands, readWatchtowerIntel } from '../../src/shared/incomings.mjs';
+import { addArrivalTimes, commandIconName, commandKind, incomingColumns, isIncomingsPage, parseClockTime, parseCountdown, readIncomingCommands, readWatchtowerIntel } from '../../src/shared/incomings.mjs';
 
 const fixtureHtml = await readFile(new URL('../fixtures/watchtower-highlight/incomings.html', import.meta.url), 'utf8');
 const CDN = 'https://dsen.innogamescdn.com/asset/be1696a9/graphic';
@@ -82,4 +82,53 @@ test('finds columns by their sort links even when the order differs', () => {
 
 test('explains when the incoming table is missing', () => {
   assert.throws(() => readIncomingCommands(new Window().document), /Overviews, Incoming/);
+});
+
+test('reads clock times and countdowns', () => {
+  assert.equal(parseClockTime('today at 19:47:53:868'), ((19 * 60 + 47) * 60 + 53) * 1000 + 868);
+  assert.equal(parseClockTime('on 22.12. at 08:17:59'), ((8 * 60 + 17) * 60 + 59) * 1000);
+  assert.equal(parseClockTime('at 1:02:03:5'), 3723500);
+  assert.equal(parseClockTime('25:00:00'), null);
+  assert.equal(parseClockTime('soon'), null);
+  assert.equal(parseCountdown(' 74:51:56 '), 74 * 3600 + 51 * 60 + 56);
+  assert.equal(parseCountdown('0:00:09'), 9);
+  assert.equal(parseCountdown('done'), null);
+});
+
+test('reads the arrival time and countdown of each command', () => {
+  const commands = readIncomingCommands(page());
+  const [first] = commands;
+  assert.equal(first.arrivalTime, ((19 * 60 + 47) * 60 + 53) * 1000 + 868);
+  assert.equal(first.arrivesIn, 23 * 60 + 31);
+  assert.equal(first.arrivesAt, first.arrivalTime, 'today');
+  const tomorrow = commands.find((command) => command.row.cells[5].textContent.includes('tomorrow'));
+  assert.equal(tomorrow.arrivesAt, tomorrow.arrivalTime + 86400000);
+  const last = commands.at(-1);
+  assert.match(last.row.cells[5].textContent, /on 23\.12\. at 22:16:18:/);
+  assert.equal(last.arrivesAt, last.arrivalTime + 3 * 86400000);
+});
+
+test('works out the day of each arrival across midnight', () => {
+  // Read at 23:59:59.500: one attack lands in 1 s (00:00:00.500 tomorrow), one in 0 s (today).
+  const at = (h, m, s, ms = 0) => ((h * 60 + m) * 60 + s) * 1000 + ms;
+  const commands = addArrivalTimes([
+    { arrivalTime: at(0, 0, 0, 500), arrivesIn: 1 },
+    { arrivalTime: at(23, 59, 59, 900), arrivesIn: 0 },
+    { arrivalTime: null, arrivesIn: 60 },
+    { arrivalTime: at(10, 0, 0), arrivesIn: null },
+  ]);
+  assert.equal(commands[0].arrivesAt, 86400000 + 500);
+  assert.equal(commands[1].arrivesAt, at(23, 59, 59, 900));
+  assert.ok(Math.abs(commands[2].arrivesAt - (at(23, 59, 59, 500) + 60000)) <= 1000);
+  assert.equal(commands[3].arrivesAt, at(10, 0, 0));
+  assert.deepEqual(addArrivalTimes([{ arrivalTime: null, arrivesIn: null }]).map((command) => command.arrivesAt), [null]);
+});
+
+test('finds the arrival column and the incoming overview', () => {
+  assert.equal(incomingColumns(page().getElementById('incomings_table')).arrival, 5);
+  const open = (url, gameData) => { const window = new Window({ url }); window.game_data = gameData; return window; };
+  assert.equal(isIncomingsPage(open('https://en158.example/game.php?village=1&screen=overview_villages&mode=incomings')), true);
+  assert.equal(isIncomingsPage(open('https://en158.example/game.php?village=1&screen=overview_villages', { screen: 'overview_villages', mode: 'incomings' })), true, 'mode remembered by the game');
+  assert.equal(isIncomingsPage(open('https://en158.example/game.php?village=1&screen=overview_villages', { screen: 'overview_villages', mode: 'units' })), false);
+  assert.equal(isIncomingsPage(open('https://en158.example/game.php?screen=overview', { screen: 'overview' })), false);
 });

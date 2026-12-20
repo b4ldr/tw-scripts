@@ -2,6 +2,7 @@ import { cp, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
+import { readVersions } from './versions.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -10,11 +11,27 @@ export const SCRIPT_ENTRIES = {
   'farm-shaper': 'src/scripts/farm-shaper/entry.mjs',
   'support-distance': 'src/scripts/support-distance/entry.mjs',
   'watchtower-highlight': 'src/scripts/watchtower-highlight/entry.mjs',
+  'incomings-dashboard': 'src/scripts/incomings-dashboard/entry.mjs',
   'village-renamer': 'src/scripts/village-renamer/entry.mjs',
 };
 
-const version = '0.5.0';
-const banner = { js: `// Version: ${version}` };
+// The optional shared library, built to js/shared/tribal-wars.js and exposed as `TwScriptsCore`.
+export const SHARED_ENTRY = 'src/shared/index.mjs';
+
+// Everything versioned, by its name in versions.json. Each built file starts with a `// Version:` line from
+// there; `npm run bump` updates it (see scripts/versions.mjs).
+export const VERSION_TARGETS = {
+  shared: SHARED_ENTRY,
+  ...Object.fromEntries(Object.entries(SCRIPT_ENTRIES).map(([name, entry]) => [`scripts/${name}`, entry])),
+};
+
+function versionOf(versions, name) {
+  const version = versions[name]?.version;
+  if (!version) throw new Error(`${name} has no version in versions.json. Run npm run bump.`);
+  return version;
+}
+
+const banner = (version) => ({ js: `// Version: ${version}` });
 
 // Everything GitHub Pages serves is assembled here; it is build output and is not committed.
 export const defaultSiteDirectory = '_site';
@@ -22,11 +39,12 @@ export const defaultOutputDirectory = join(defaultSiteDirectory, 'js');
 
 // Builds the standalone in-game scripts and the optional shared bundle into `outputDirectory` (served as /js/).
 export async function buildProject({ outputDirectory = defaultOutputDirectory, logLevel = 'info' } = {}) {
-  const common = { bundle: true, format: 'iife', banner, logLevel, absWorkingDir: root };
+  const common = { bundle: true, format: 'iife', logLevel, absWorkingDir: root };
+  const versions = await readVersions(root);
   for (const [name, entry] of Object.entries(SCRIPT_ENTRIES)) {
-    await build({ ...common, entryPoints: [entry], outfile: resolve(root, outputDirectory, 'scripts', name, `${name}.js`) });
+    await build({ ...common, banner: banner(versionOf(versions, `scripts/${name}`)), entryPoints: [entry], outfile: resolve(root, outputDirectory, 'scripts', name, `${name}.js`) });
   }
-  await build({ ...common, entryPoints: ['src/shared/index.mjs'], outfile: resolve(root, outputDirectory, 'shared', 'tribal-wars.js'), globalName: 'TwScriptsCore' });
+  await build({ ...common, banner: banner(versionOf(versions, 'shared')), entryPoints: [SHARED_ENTRY], outfile: resolve(root, outputDirectory, 'shared', 'tribal-wars.js'), globalName: 'TwScriptsCore' });
 }
 
 // Builds the whole published site: landing page, built scripts, and the mock test pages with the
