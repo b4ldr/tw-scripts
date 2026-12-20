@@ -33,7 +33,7 @@ test('lists every script with a quickbar code pointing at this site', async () =
   assert.match(support.querySelector('input').value, /js\/scripts\/support-distance\/support-distance\.js/);
   assert.match(support.querySelector('.badge-safe').textContent, /Does not change/);
   assert.equal(support.querySelector('.links a').getAttribute('href'), 'https://b4ldr.github.io/tw-scripts/test-site/support-distance-test.html');
-  assert.match(support.querySelector('.steps').textContent, /Band limits \(fields\)/);
+  assert.match(support.querySelector('.steps').textContent, /Red above \(fields\)/);
   assert.match(support.querySelector('.steps').textContent, /Relative to this village/);
   for (const card of cards) {
     const steps = [...card.querySelectorAll('.steps li')];

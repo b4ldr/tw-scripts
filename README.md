@@ -11,7 +11,7 @@ Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance and Village Rena
 - `test/shared/` and `test/scripts/<script-name>/`: automated tests for each area.
 - `test/fixtures/village-renamer/`: real-world village-name test data.
 - `test/fixtures/farm-shaper/`: simplified scout-report markup (not captured from a live world).
-- `test/fixtures/support-distance/`: the Defenses table of a rally point Troops tab, saved from a live world, trimmed to 25 villages, with the player name, player ID and form token replaced.
+- `test/fixtures/support-distance/`: the Defenses table of a rally point Troops tab (trimmed to 25 villages) and the support overview (trimmed to 7 of your villages, 60 supports), both saved from a live world, with the player name, player ID and form tokens replaced.
 - `test-site/`: mock test pages and simulated game data.
 - `site/`: the landing page.
 - `scripts/`: build tooling.
@@ -36,7 +36,7 @@ For a new script, add its modules and entry point under `src/scripts/<script-nam
 - `buildings.mjs`: building names, minimum levels and catapult rules.
 - `coordinates.mjs`: parse coordinates, distances and travel times.
 - `village-anchor.mjs`: read a game village link (`.village_anchor`): village ID, owner ID, label and coordinates.
-- `distance-bands.mjs`: parse and check band limits such as `10, 20, 40`, find a distance's band and its label, place a distance between the closest and furthest of a set, and give green-to-red colours for bands or positions.
+- `distance-bands.mjs`: parse and check band limits such as `10, 20, 40`, or derive equal bands from one maximum distance; find a distance's band and its label, place a distance between the closest and furthest of a set, and give green-to-red colours for bands or positions.
 
 To preview the whole published site locally, build it and serve `_site/`:
 
@@ -96,22 +96,25 @@ The build creates `js/scripts/support-distance/support-distance.js`. Quickbar li
 javascript:$.getScript('https://b4ldr.github.io/tw-scripts/js/scripts/support-distance/support-distance.js');
 ```
 
-**Where:** the rally point **Troops** tab (`screen=place&mode=units`). From any other page it opens that tab for the current village (keeping the sitter context); click the link again there.
+**Where:** it runs on two pages. From any other page it opens the support overview, with **Hide empty entries** on like the game's own Support tab, keeping the village and sitter context; click the link again there.
 
-**What it does:** it colours each row of the **Defenses** table (`#units_home`), the troops other villages have sent to support this one, by how far away the supporting village is, from green (close) to red (far). A panel above the table shows the colour legend. Hover over a row's distance to see the exact value and where it falls. The rows for this village's own troops and the totals are left alone. Running it again replaces the panel and recolours the rows.
+- **Rally point Troops tab** (`screen=place&mode=units`): support this village has received. It colours each row of the **Defenses** table (`#units_home`) by the distance from the supporting village to the current village (`game_data.village`). The game's distance column here is rounded to one decimal place, and the calculated distances match it. The rows for this village's own troops and the totals are left alone.
+- **Support overview** (`screen=overview_villages&mode=units&type=away_detail`, Overviews > Troops > Support): support your villages have sent. The table (`#units_table`) has a header row for each of your villages (`tr.units_away`, with its name and coordinates), followed by one row per village its troops are supporting. Each of those rows is coloured by the distance between the two; the header rows are left alone. The game's distance column here is rounded to whole fields. Only the villages on the current overview page are included.
 
-**Distance:** the straight-line distance in fields between the current village (`game_data.village`) and the coordinates in the supporting village's link. It matches the game's own distance column, which is rounded to one decimal place. If the current village is unknown, the script uses that column instead. It sends no requests: everything comes from the page.
+**What it does:** rows are coloured from green (close) to red (far). A panel above the table shows the colour legend. Hover over a row's distance to see the exact value and where it falls. Running it again replaces the panel and recolours the rows.
+
+**Distance:** the straight-line distance in fields, calculated from the coordinates on the page. If a village's coordinates are missing (the current village on the rally point, or a group's own village on the overview), the script uses the game's distance column instead. It sends no requests: everything comes from the page.
 
 **Colour modes:** choose one in the panel. The choice is saved straight away.
 
 - **Relative to this village** (the default): the closest supporting village is green, the furthest red, and the rest are shaded by where they fall between the two. The legend shows the closest and furthest distances. One far outlier pushes everything else towards green.
-- **Fixed limits**: colour bands with set limits, so a colour always means the same distance. **Band limits (fields)** takes up to 8 increasing upper limits. The default `10, 20, 40, 70, 100` gives six bands: up to 10, 10–20, 20–40, 40–70, 70–100 and over 100 fields. A distance exactly on a limit belongs to the closer band. The colours spread evenly from green to red over however many bands there are. The legend shows how many villages are in each band. **Save** keeps the limits; **Default** restores the standard limits.
+- **Fixed distance**: a colour always means the same distance. Enter **Red above (fields)** (default 100, at least 1): anything further is red. The range below it is split into five equal bands, from green to orange, rounded to one decimal place. With 100 they are up to 20, 20–40, 40–60, 60–80 and 80–100 fields. A distance exactly on a band's limit belongs to the closer band. The legend shows how many villages are in each band. **Save** keeps the distance; **Default** restores 100.
 
-The mode and limits are saved for the current world in this browser's localStorage. Switching to Relative keeps your limits for when you switch back to Fixed. The panel sits outside the game's form, so pressing Enter in it can't trigger **Send back**.
+The mode and red distance are saved for the current world in this browser's localStorage. Switching to Relative keeps your red distance for when you switch back to Fixed. Both pages share the same settings. The panel sits outside the game's form, so pressing Enter in it can't trigger **Send back** or **Withdraw**.
 
-**Limits:** the colours are by distance, not travel time, so they don't take the slowest unit in each support into account. Only the Defenses table is coloured, not **Troops in transit** or **Troops in my other villages**. The table's markup comes from a page saved in a live world (en158), but the script has only been run on mock pages. Two things are still unverified in game: that the colours override the game's own table styles (they use `!important`), and the layout with the **Defensive strength** and **Offensive strength** views.
+**Limits:** the colours are by distance, not travel time, so they don't take the slowest unit in each support into account. On the rally point only the Defenses table is coloured, not **Troops in transit** or **Troops in my other villages**. The overview's **Defenses** tab (`type=support_detail`) is not supported. The tables' markup comes from pages saved in a live world (en158), but the script has only been run on mock pages. Still unverified in game: that the colours override the game's own table styles, including the overview's alternating `row_a`/`row_b` rows (they use `!important`), and the rally point layout with the **Defensive strength** and **Offensive strength** views.
 
-**Testing without the game.** Open the [mock rally point](https://b4ldr.github.io/tw-scripts/test-site/support-distance-test.html), or http://127.0.0.1:8000/test-site/support-distance-test.html locally, and choose **Run Support Distance**. To try your own page, run `copy(document.querySelector('#units_home').closest('form').outerHTML)` in the browser console on the Troops tab in the game, open **Try your own table**, paste the result, enter that village's coordinates and choose **Use pasted table**. The mock saves limits under `mock-world`, never contacts the game, and runs only on localhost or the published GitHub Pages site. **Reset mock** clears it.
+**Testing without the game.** Open the [mock pages](https://b4ldr.github.io/tw-scripts/test-site/support-distance-test.html), or http://127.0.0.1:8000/test-site/support-distance-test.html locally. Switch between **Rally point** and **Support overview** at the top, and choose **Run Support Distance**. To try your own page, open **Try your own table** and follow the console command it shows for that page (on the rally point, also enter that village's coordinates), then choose **Use pasted table**. The mock saves its settings under `mock-world`, never contacts the game, and runs only on localhost or the published GitHub Pages site. **Reset mock** clears it.
 
 ## Farm shaper
 

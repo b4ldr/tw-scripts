@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_BAND_LIMITS, bandColor, gradientColor, relativePosition, bandLabel, distanceBand, formatBandLimits, isValidBandLimits, parseBandLimits } from '../../src/shared/distance-bands.mjs';
+import { MAX_BAND_LIMITS, bandColor, deriveBandLimits, isValidMaxDistance, parseMaxDistance, gradientColor, relativePosition, bandLabel, distanceBand, formatBandLimits, isValidBandLimits, parseBandLimits } from '../../src/shared/distance-bands.mjs';
 
 test('parses band limits from commas, spaces or semicolons', () => {
   assert.deepEqual(parseBandLimits('10, 20,40 ; 70.5'), [10, 20, 40, 70.5]);
@@ -49,4 +49,24 @@ test('relative position runs from 0 at the closest to 1 at the furthest', () => 
   assert.equal(relativePosition(20, 10, 30), 0.5);
   assert.equal(relativePosition(30, 10, 30), 1);
   assert.equal(relativePosition(5, 5, 5), 0);
+});
+
+test('derives equal bands from one maximum distance', () => {
+  assert.deepEqual(deriveBandLimits(100), [20, 40, 60, 80, 100]);
+  assert.deepEqual(deriveBandLimits(33), [6.6, 13.2, 19.8, 26.4, 33]);
+  assert.deepEqual(deriveBandLimits(1), [0.2, 0.4, 0.6, 0.8, 1]);
+  assert.deepEqual(deriveBandLimits(90, 3), [30, 60, 90]);
+  assert.ok(isValidBandLimits(deriveBandLimits(1)), 'rounded limits still go up');
+  assert.throws(() => deriveBandLimits(0.5), /at least 1/);
+  assert.throws(() => deriveBandLimits(100, 0), /steps/);
+  assert.throws(() => deriveBandLimits(100, MAX_BAND_LIMITS + 1), /steps/);
+});
+
+test('parses and checks a single maximum distance', () => {
+  assert.equal(parseMaxDistance(' 72,5 '), 72.5);
+  assert.equal(parseMaxDistance('100'), 100);
+  for (const bad of ['', '0', '0.9', 'far', '-5']) assert.throws(() => parseMaxDistance(bad), /at least 1/);
+  assert.equal(isValidMaxDistance(1), true);
+  assert.equal(isValidMaxDistance('100'), false);
+  assert.equal(isValidMaxDistance(Infinity), false);
 });

@@ -22,6 +22,26 @@ export function isValidBandLimits(limits) {
   }
 }
 
+// Splits 0..max into `steps` equal bands, rounded to one decimal: deriveBandLimits(100) is [20, 40, 60, 80, 100].
+// With bandColor, distances over max are red and the bands below it run from green to orange.
+export function deriveBandLimits(max, steps = 5) {
+  if (!isValidMaxDistance(max)) throw new Error('The distance must be a number of at least 1.');
+  if (!Number.isInteger(steps) || steps < 1 || steps > MAX_BAND_LIMITS) throw new Error(`Use 1 to ${MAX_BAND_LIMITS} steps.`);
+  return Array.from({ length: steps }, (_, index) => Math.round(((index + 1) * max * 10) / steps) / 10);
+}
+
+export function isValidMaxDistance(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 1;
+}
+
+// Parses a single distance such as "100" or "72.5". Throws a short message when it is unusable.
+export function parseMaxDistance(text) {
+  const trimmed = String(text ?? '').trim().replace(',', '.');
+  const value = Number(trimmed);
+  if (trimmed === '' || !isValidMaxDistance(value)) throw new Error('Enter a distance of at least 1.');
+  return value;
+}
+
 export function formatBandLimits(limits) {
   return limits.join(', ');
 }

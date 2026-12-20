@@ -12,7 +12,7 @@ export const SCRIPT_ENTRIES = {
   'village-renamer': 'src/scripts/village-renamer/entry.mjs',
 };
 
-const version = '0.3.0';
+const version = '0.4.0';
 const banner = { js: `// Version: ${version}` };
 
 // Everything GitHub Pages serves is assembled here; it is build output and is not committed.

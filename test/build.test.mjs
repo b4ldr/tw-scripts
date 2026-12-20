@@ -30,14 +30,14 @@ test('builds one standalone, versioned script per entry plus the shared bundle',
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(alerts, ['Farm Shaper: Tribal Wars game data is unavailable. Run this script inside the game.']);
 
-  // Off the rally point Troops tab, Support Distance goes there instead of running.
+  // Off its two pages, Support Distance opens the support overview instead of running.
   const support = await readFile(join(outputDirectory, 'scripts', 'support-distance', 'support-distance.js'), 'utf8');
   const supportWindow = new Window({ url: 'https://world.example/game.php?village=7&screen=overview' });
   const destinations = [];
   supportWindow.location.assign = (url) => destinations.push(url);
   supportWindow.alert = (message) => assert.fail(`Unexpected alert: ${message}`);
   supportWindow.eval(support);
-  assert.deepEqual(destinations, ['https://world.example/game.php?village=7&mode=units&screen=place']);
+  assert.deepEqual(destinations, ['https://world.example/game.php?village=7&mode=units&type=away_detail&filter_villages=1&screen=overview_villages']);
 
   const shared = await readFile(join(outputDirectory, 'shared', 'tribal-wars.js'), 'utf8');
   const scope = createContext({ URLSearchParams });
@@ -86,7 +86,7 @@ test('assembles the published site with the landing page, scripts and mock pages
     'index.html', 'landing.mjs', 'site.css', '.nojekyll',
     'js/scripts/farm-shaper/farm-shaper.js', 'js/scripts/support-distance/support-distance.js', 'js/scripts/village-renamer/village-renamer.js', 'js/shared/tribal-wars.js',
     'test-site/farm-shaper-test.html', 'test-site/farm-shaper-mock.mjs', 'test-site/village-renamer-test.html',
-    'test-site/support-distance-test.html', 'test-site/support-distance-mock.mjs', 'test/fixtures/support-distance/units-home.html',
+    'test-site/support-distance-test.html', 'test-site/support-distance-mock.mjs', 'test/fixtures/support-distance/units-home.html', 'test/fixtures/support-distance/support-overview.html',
     'src/scripts/farm-shaper/report-ui.mjs', 'src/shared/report.mjs',
     'test/fixtures/farm-shaper/scout-report.html', 'test/fixtures/village-renamer/village_names.txt',
   ]) await access(join(site, path));
