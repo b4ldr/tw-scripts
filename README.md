@@ -1,6 +1,6 @@
 # Tribal Wars Scripts
 
-Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance and Village Renamer. The published site at https://b4ldr.github.io/tw-scripts/ lists each script with a **Copy** button for its quickbar code and links to mock test pages that never contact the game.
+Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance, Watchtower Highlight and Village Renamer. The published site at https://b4ldr.github.io/tw-scripts/ lists each script with a **Copy** button for its quickbar code and links to mock test pages that never contact the game.
 
 ## Project layout
 
@@ -8,10 +8,12 @@ Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance and Village Rena
 - `src/scripts/village-renamer/`: village-renaming modules and entry points.
 - `src/scripts/farm-shaper/`: farm-shaping modules and entry point.
 - `src/scripts/support-distance/`: support-distance modules and entry point.
+- `src/scripts/watchtower-highlight/`: watchtower-highlight modules and entry point.
 - `test/shared/` and `test/scripts/<script-name>/`: automated tests for each area.
 - `test/fixtures/village-renamer/`: real-world village-name test data.
 - `test/fixtures/farm-shaper/`: simplified scout-report markup (not captured from a live world).
 - `test/fixtures/support-distance/`: the Defenses table of a rally point Troops tab (trimmed to 25 villages) and the support overview (trimmed to 7 of your villages, 60 supports), both saved from a live world, with the player name, player ID and form tokens replaced.
+- `test/fixtures/watchtower-highlight/`: the incoming overview of a watchtower world (103 attacks: 4 small, 99 not yet seen by a watchtower) with its filter panel, saved from a live world, with player names and IDs, village names and form tokens replaced.
 - `test-site/`: mock test pages and simulated game data.
 - `site/`: the landing page.
 - `scripts/`: build tooling.
@@ -36,6 +38,7 @@ For a new script, add its modules and entry point under `src/scripts/<script-nam
 - `buildings.mjs`: building names, minimum levels and catapult rules.
 - `coordinates.mjs`: parse coordinates, distances and travel times.
 - `village-anchor.mjs`: read a game village link (`.village_anchor`): village ID, owner ID, label and coordinates.
+- `incomings.mjs`: read the incoming overview (`#incomings_table`): each command's ID, label, target and origin villages, player, distance, and watchtower intel (size, not seen yet, nobleman, detection time).
 - `distance-bands.mjs`: parse and check band limits such as `10, 20, 40`, or derive equal bands from one maximum distance; find a distance's band and its label, place a distance between the closest and furthest of a set, and give green-to-red colours for bands or positions.
 
 To preview the whole published site locally, build it and serve `_site/`:
@@ -45,7 +48,7 @@ npm run build
 npm run serve
 ```
 
-Then open http://127.0.0.1:8000/ for the landing page. While working on the mock pages you can instead serve the repository root (`python3 -m http.server 8000 --bind 127.0.0.1`), so source changes show up without a rebuild, and open http://127.0.0.1:8000/test-site/farm-shaper-test.html, http://127.0.0.1:8000/test-site/support-distance-test.html or http://127.0.0.1:8000/test-site/village-renamer-test.html.
+Then open http://127.0.0.1:8000/ for the landing page. While working on the mock pages you can instead serve the repository root (`python3 -m http.server 8000 --bind 127.0.0.1`), so source changes show up without a rebuild, and open http://127.0.0.1:8000/test-site/farm-shaper-test.html, http://127.0.0.1:8000/test-site/support-distance-test.html, http://127.0.0.1:8000/test-site/watchtower-highlight-test.html or http://127.0.0.1:8000/test-site/village-renamer-test.html.
 
 The Village Renamer mock page reads its village names from `test/fixtures/village-renamer/village_names.txt`. Village IDs and coordinates are synthetic.
 
@@ -115,6 +118,30 @@ The mode and red distance are saved for the current world in this browser's loca
 **Limits:** the colours are by distance, not travel time, so they don't take the slowest unit in each support into account. On the rally point only the Defenses table is coloured, not **Troops in transit** or **Troops in my other villages**. The overview's **Defenses** tab (`type=support_detail`) is not supported. The tables' markup comes from pages saved in a live world (en158), but the script has only been run on mock pages. Still unverified in game: that the colours override the game's own table styles, including the overview's alternating `row_a`/`row_b` rows (they use `!important`), and the rally point layout with the **Defensive strength** and **Offensive strength** views.
 
 **Testing without the game.** Open the [mock pages](https://b4ldr.github.io/tw-scripts/test-site/support-distance-test.html), or http://127.0.0.1:8000/test-site/support-distance-test.html locally. Switch between **Rally point** and **Support overview** at the top, and choose **Run Support Distance**. To try your own page, open **Try your own table** and follow the console command it shows for that page (on the rally point, also enter that village's coordinates), then choose **Use pasted table**. The mock saves its settings under `mock-world`, never contacts the game, and runs only on localhost or the published GitHub Pages site. **Reset mock** clears it.
+
+## Watchtower Highlight
+
+The build creates `js/scripts/watchtower-highlight/watchtower-highlight.js`. Quickbar link:
+
+```js
+javascript:$.getScript('https://b4ldr.github.io/tw-scripts/js/scripts/watchtower-highlight/watchtower-highlight.js');
+```
+
+**Where:** the incoming overview (`screen=overview_villages&mode=incomings`, Overviews > Incoming), on any of its tabs. It also counts as the incoming overview when the URL has no `mode` but `game_data.mode` is `incomings`. From any other page it opens the incoming attacks (`subtype=attacks`), keeping the village and sitter context; click the link again there.
+
+**What it does:** on watchtower worlds, the game swaps an incoming attack's icon for a size icon once a watchtower has seen it. The script reads that icon and colours the whole row:
+
+- **Small** (1–1000 troops, `attack_small`): green.
+- **Medium** (1000–5000 troops, `attack_medium`): orange.
+- **Large** (5000+ troops, `attack_large`): red.
+- **Not seen yet**: the game marks the attack "will be detected by a Watchtower" (`.commandicon-wt`), and its **Watchtower** column shows when. These keep the game's colours.
+- **No watchtower intel**: neither of the above, for example a target outside watchtower range or a world without watchtowers. These keep the game's colours too.
+
+An attack whose command icons include a nobleman (`graphic/command/snob`) also gets a purple bar on its left. Nobleman label icons you add yourself (`graphic/unit/tiny/snob`) don't count. A panel above the table counts each category. Support and other commands (on the **All** tab) are left alone. Running it again clears the old colours and recolours the rows. It has no settings and sends no requests: everything comes from the page.
+
+**Limits:** it reads the page once. Attacks a watchtower sees later stay uncoloured until you reload the page and run it again. Only the attacks on the current page are included. The table's markup, the small-attack icon and the "not seen yet" marker come from a page saved in a live world (en158). The medium and large icons only appeared in that page's filter panel, so their rows are assumed to look like the small ones. Still unverified in game: the medium, large and nobleman rows, and that the colours override the game's own `row_a`/`row_b` styles (they use `!important`). The script has only been run on mock pages.
+
+**Testing without the game.** Open the [mock page](https://b4ldr.github.io/tw-scripts/test-site/watchtower-highlight-test.html), or http://127.0.0.1:8000/test-site/watchtower-highlight-test.html locally, and choose **Run Watchtower Highlight**. The saved page has only small attacks and attacks not seen yet, so **Add example medium and large attacks** (on by default) turns rows 5–7 into medium attacks and rows 8–10 into large ones, with a nobleman in row 9. To try your own page, open **Try your own table**, run the console command it shows on Overviews > Incoming in the game, paste the result and choose **Use pasted table**. The mock never contacts the game and runs only on localhost or the published GitHub Pages site. **Reset mock** clears it.
 
 ## Farm shaper
 

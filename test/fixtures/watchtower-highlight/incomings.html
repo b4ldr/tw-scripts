@@ -1,0 +1,4042 @@
+<!-- Incoming overview (screen=overview_villages&mode=incomings&type=unignored&subtype=attacks) on a watchtower world, saved from a live world (en158): the filter panel and the incoming commands form only (103 attacks: 4 small, 99 not yet classified by a watchtower). Player names and IDs, village names and the form tokens are replaced; coordinates, distances and times are as saved. -->
+<div class="overview_filters" style="display: none; margin-bottom: 10px">
+    <form method="POST" action="/game.php?village=1814&amp;screen=overview_villages&amp;mode=incomings&amp;action=save_filters&amp;h=00000000">
+        <input type="hidden" name="return" value="/game.php?village=1814&amp;screen=overview_villages&amp;mode=incomings&amp;subtype=attacks" />
+        <table class="vis">
+            <tr>
+                <th colspan="2">Filter incoming commands</th>
+            </tr>
+                                            <tr>
+                    <td>Command label:</td>
+                    <td>
+                        <input
+                            type="text"
+                            name="filters[target_comment]"
+                            value=""
+                                                    />
+                                            </td>
+                </tr>
+                                            <tr>
+                    <td>Target village:</td>
+                    <td>
+                        <input
+                            type="text"
+                            name="filters[target_name]"
+                            value=""
+                                                    />
+                                            </td>
+                </tr>
+                                            <tr>
+                    <td>Origin village:</td>
+                    <td>
+                        <input
+                            type="text"
+                            name="filters[origin_name]"
+                            value=""
+                                                    />
+                                            </td>
+                </tr>
+                                            <tr>
+                    <td>Origin player:</td>
+                    <td>
+                        <input
+                            type="text"
+                            name="filters[origin_player]"
+                            value=""
+                                                            class="autocomplete"
+                                data-type="player"
+                                                    />
+                                            </td>
+                </tr>
+                                                <!-- will use non-standard input for command icons -->
+                                                <!-- watchtower icons -->
+                <tr>
+                    <td colspan="2">
+                        Watchtower intel:                        <br/>
+
+                        <label><input type="radio" name="filter_attack_type" value="0" checked> All types                        </label><br/>
+                                                    <label>
+                                <input type="radio" name="filter_attack_type"
+                                       value="8"  />
+                                <img src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack_small.webp" title="" alt="" class="" />                                Small attack (1-1000 troops)                            </label><br/>
+                                                    <label>
+                                <input type="radio" name="filter_attack_type"
+                                       value="16"  />
+                                <img src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack_medium.webp" title="" alt="" class="" />                                Medium attack (1000-5000 troops)                            </label><br/>
+                                                    <label>
+                                <input type="radio" name="filter_attack_type"
+                                       value="32"  />
+                                <img src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack_large.webp" title="" alt="" class="" />                                Large attack (5000+ troops)                            </label><br/>
+                        
+                        <br/>
+
+                                                    <label>
+                                <input type="checkbox" name="filter_icon[2]"
+                                       value="2"  />
+                                <img src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/snob.webp" title="" alt="" class="" />                                Contains Nobleman                            </label><br/>
+                                            </td>
+                </tr>
+                        <tr>
+                <td colspan="2" class="center">
+                    <input type="submit" value="Save" class="btn" />
+                </td>
+            </tr>
+        </table>
+    </form>
+</div>
+
+<a href="#" class="overview_filters_manage">
+    <img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/search.webp" alt="" />            Manage filters    </a>
+
+
+<form id="incomings_form" action="/game.php?village=1814&amp;screen=overview_villages&amp;mode=incomings&amp;action=process&amp;type=unignored&amp;subtype=attacks&amp;h=00000000" method="post">
+<table id="incomings_table" class="vis overview_table " style="width:100%">
+
+<tr>
+	<th>Command (103)</th>
+	<th><a href="/game.php?village=1814&amp;screen=overview_villages&amp;
+				page=-1
+				&amp;order=target_name
+				&amp;dir=desc&amp;type=unignored&amp;subtype=attacks">Destination</a></th>
+	<th><a href="/game.php?village=1814&amp;screen=overview_villages&amp;
+				page=-1
+				&amp;order=start_village_name
+				&amp;dir=desc&amp;type=unignored&amp;subtype=attacks">Origin</a></th>
+	<th><a href="/game.php?village=1814&amp;screen=overview_villages&amp;
+				page=-1
+				&amp;order=start_player_name
+				&amp;dir=desc&amp;type=unignored&amp;subtype=attacks">Player</a></th>
+    <th><a href="/game.php?village=1814&amp;screen=overview_villages&amp;
+				page=-1
+				&amp;order=distance
+				&amp;dir=desc&amp;type=unignored&amp;subtype=attacks">Distance</a></th>
+	<th><a href="/game.php?village=1814&amp;screen=overview_villages&amp;
+				page=-1
+				&amp;order=date_arrival
+				&amp;dir=desc&amp;type=unignored&amp;subtype=attacks">Arrival time</a></th>
+	<th><a href="/game.php?village=1814&amp;screen=overview_villages&amp;
+				page=-1
+				&amp;order=date_arrival
+				&amp;dir=desc&amp;type=unignored&amp;subtype=attacks">Arrives in</a></th>            <th class="nowrap">
+            Watchtower            <img src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/questionmark.webp" title="If you've labeled an incoming attack with a unit and the attack will be detected by a watchtower, this displays the estimated time of detection." alt="" class="questionmark-tooltip mds-tooltip" />        </th>
+    </tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1621634326]" type="hidden" value="true" />
+		<input name="id_1621634326" type="checkbox" />
+        <span class="quickedit" data-id="1621634326">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1621634326&amp;type=other">
+                    <span class="icon-container">
+                        <span class=" tooltip" data-command-id="1621634326" title="Small attack (1-1000 troops)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack_small.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 1 (564|421) , K45                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2256&amp;screen=overview">Home 140 (452|517) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=9065">Village 1 (564|421) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000001">Player 1</a>
+	</td>
+    <td>
+        147.5    </td>
+	<td>
+					today at 19:47:53:<span class="grey small">868</span>				            </td><td>
+                <span class="timer">0:23:31</span></td>
+                    <td>
+                                    <span data-endtime="1797745946" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[881335054]" type="hidden" value="true" />
+		<input name="id_881335054" type="checkbox" />
+        <span class="quickedit" data-id="881335054">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=881335054&amp;type=other">
+                    <span class="icon-container">
+                        <span class=" tooltip" data-command-id="881335054" title="Small attack (1-1000 troops)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack_small.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 22,  00:21:19                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2256&amp;screen=overview">Home 140 (452|517) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=6775">Village 2 (422|470) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000002">Player 2</a>
+	</td>
+    <td>
+        55.8    </td>
+	<td>
+					today at 20:28:34:<span class="grey small">769</span>				            </td><td>
+                <span class="timer">1:04:12</span></td>
+                    <td>
+                                    <span data-endtime="1797791081" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[394869405]" type="hidden" value="true" />
+		<input name="id_394869405" type="checkbox" />
+        <span class="quickedit" data-id="394869405">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=394869405&amp;type=other">
+                    <span class="icon-container">
+                        <span class=" tooltip" data-command-id="394869405" title="Small attack (1-1000 troops)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack_small.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 3 (460|474) , K44                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=3290">Village 3 (460|474) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000003">Player 3</a>
+	</td>
+    <td>
+        42.3    </td>
+	<td>
+					today at 20:33:24:<span class="grey small">374</span>				            </td><td>
+                <span class="timer">1:09:02</span></td>
+                    <td>
+                                    <span data-endtime="1797786678" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1797370251]" type="hidden" value="true" />
+		<input name="id_1797370251" type="checkbox" />
+        <span class="quickedit" data-id="1797370251">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1797370251&amp;type=other">
+                    <span class="icon-container">
+                        <span class=" tooltip" data-command-id="1797370251" title="Small attack (1-1000 troops)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack_small.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 22,  05:12:42                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2631&amp;screen=overview">Home 141 (455|514) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=10541">Village 4 (395|490) K43</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000004">Player 4</a>
+	</td>
+    <td>
+        64.6    </td>
+	<td>
+					today at 20:54:02:<span class="grey small">307</span>				            </td><td>
+                <span class="timer">1:29:40</span></td>
+                    <td>
+                                    <span data-endtime="1797791541" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[700693488]" type="hidden" value="true" />
+		<input name="id_700693488" type="checkbox" />
+        <span class="quickedit" data-id="700693488">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=700693488&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="700693488" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="700693488" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 22,  02:39:07                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2631&amp;screen=overview">Home 141 (455|514) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=2466">Village 5 (459|457) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000005">Player 5</a>
+	</td>
+    <td>
+        57.1    </td>
+	<td>
+					today at 22:04:55:<span class="grey small">781</span>				            </td><td>
+                <span class="timer">2:40:33</span></td>
+                    <td>
+                                    <span data-endtime="1797797490" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[749993418]" type="hidden" value="true" />
+		<input name="id_749993418" type="checkbox" />
+        <span class="quickedit" data-id="749993418">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=749993418&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="749993418" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="749993418" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 21,  13:19:27                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=56">Village 6 (466|488) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000003">Player 3</a>
+	</td>
+    <td>
+        29.2    </td>
+	<td>
+					today at 22:44:48:<span class="grey small">966</span>				            </td><td>
+                <span class="timer">3:20:26</span></td>
+                    <td>
+                                    <span data-endtime="1797797968" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[813366620]" type="hidden" value="true" />
+		<input name="id_813366620" type="checkbox" />
+        <span class="quickedit" data-id="813366620">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=813366620&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="813366620" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="813366620" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  03:47:38                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2256&amp;screen=overview">Home 140 (452|517) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=11354">Village 7 (411|440) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000004">Player 4</a>
+	</td>
+    <td>
+        87.2    </td>
+	<td>
+					tomorrow at 08:10:34:<span class="grey small">799</span>				            </td><td>
+                <span class="timer">12:46:12</span></td>
+                    <td>
+                                    <span data-endtime="1797832833" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[563619000]" type="hidden" value="true" />
+		<input name="id_563619000" type="checkbox" />
+        <span class="quickedit" data-id="563619000">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=563619000&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="563619000" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="563619000" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  02:44:59                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2631&amp;screen=overview">Home 141 (455|514) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=2394">Village 8 (461|430) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000006">Player 6</a>
+	</td>
+    <td>
+        84.2    </td>
+	<td>
+					tomorrow at 08:38:34:<span class="grey small">939</span>				            </td><td>
+                <span class="timer">13:14:12</span></td>
+                    <td>
+                                    <span data-endtime="1797835508" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[41153680]" type="hidden" value="true" />
+		<input name="id_41153680" type="checkbox" />
+        <span class="quickedit" data-id="41153680">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=41153680&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="41153680" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="41153680" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  04:44:59                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=2394">Village 8 (461|430) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000006">Player 6</a>
+	</td>
+    <td>
+        86.2    </td>
+	<td>
+					tomorrow at 09:38:43:<span class="grey small">606</span>				            </td><td>
+                <span class="timer">14:14:21</span></td>
+                    <td>
+                                    <span data-endtime="1797835527" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[426895030]" type="hidden" value="true" />
+		<input name="id_426895030" type="checkbox" />
+        <span class="quickedit" data-id="426895030">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=426895030&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="426895030" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="426895030" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  05:19:54                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=26015">Village 9 (492|336) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000006">Player 6</a>
+	</td>
+    <td>
+        182.8    </td>
+	<td>
+					tomorrow at 09:56:23:<span class="grey small">437</span>				            </td><td>
+                <span class="timer">14:32:01</span></td>
+                    <td>
+                                    <span data-endtime="1797838329" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1852987265]" type="hidden" value="true" />
+		<input name="id_1852987265" type="checkbox" />
+        <span class="quickedit" data-id="1852987265">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1852987265&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1852987265" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1852987265" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 22,  12:16:12                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=2856">Village 10 (458|463) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000003">Player 3</a>
+	</td>
+    <td>
+        52.1    </td>
+	<td>
+					tomorrow at 10:13:36:<span class="grey small">298</span>				            </td><td>
+                <span class="timer">14:49:14</span></td>
+                    <td>
+                                    <span data-endtime="1797839406" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[80210624]" type="hidden" value="true" />
+		<input name="id_80210624" type="checkbox" />
+        <span class="quickedit" data-id="80210624">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=80210624&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="80210624" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="80210624" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  06:53:09                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=9085">Village 11 (427|432) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000007">Player 7</a>
+	</td>
+    <td>
+        87.6    </td>
+	<td>
+					tomorrow at 11:05:17:<span class="grey small">991</span>				            </td><td>
+                <span class="timer">15:40:55</span></td>
+                    <td>
+                                    <span data-endtime="1797842444" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1746512788]" type="hidden" value="true" />
+		<input name="id_1746512788" type="checkbox" />
+        <span class="quickedit" data-id="1746512788">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1746512788&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1746512788" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1746512788" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 22,  13:14:31                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=5493">Village 12 (431|471) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000008">Player 8</a>
+	</td>
+    <td>
+        51.5    </td>
+	<td>
+					tomorrow at 11:30:10:<span class="grey small">079</span>				            </td><td>
+                <span class="timer">16:05:48</span></td>
+                    <td>
+                                    <span data-endtime="1797841439" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[766396488]" type="hidden" value="true" />
+		<input name="id_766396488" type="checkbox" />
+        <span class="quickedit" data-id="766396488">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=766396488&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="766396488" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="766396488" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  07:27:58                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2631&amp;screen=overview">Home 141 (455|514) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=9262">Village 13 (431|430) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000007">Player 7</a>
+	</td>
+    <td>
+        87.4    </td>
+	<td>
+					tomorrow at 11:47:08:<span class="grey small">617</span>				            </td><td>
+                <span class="timer">16:22:46</span></td>
+                    <td>
+                                    <span data-endtime="1797846705" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1495447499]" type="hidden" value="true" />
+		<input name="id_1495447499" type="checkbox" />
+        <span class="quickedit" data-id="1495447499">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1495447499&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1495447499" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1495447499" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  13:46:45                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=12475">Village 14 (406|432) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000004">Player 4</a>
+	</td>
+    <td>
+        97.2    </td>
+	<td>
+					tomorrow at 13:09:20:<span class="grey small">996</span>				            </td><td>
+                <span class="timer">17:44:58</span></td>
+                    <td>
+                                    <span data-endtime="1797848167" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[936329201]" type="hidden" value="true" />
+		<input name="id_936329201" type="checkbox" />
+        <span class="quickedit" data-id="936329201">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=936329201&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="936329201" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="936329201" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  08:31:38                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=9288">Village 15 (423|436) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000004">Player 4</a>
+	</td>
+    <td>
+        86.2    </td>
+	<td>
+					tomorrow at 13:26:45:<span class="grey small">366</span>				            </td><td>
+                <span class="timer">18:02:23</span></td>
+                    <td>
+                                    <span data-endtime="1797849178" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[207817365]" type="hidden" value="true" />
+		<input name="id_207817365" type="checkbox" />
+        <span class="quickedit" data-id="207817365">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=207817365&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="207817365" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="207817365" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  17:59:38                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=9812">Village 16 (441|413) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000009">Player 9</a>
+	</td>
+    <td>
+        103.9    </td>
+	<td>
+					tomorrow at 14:01:13:<span class="grey small">120</span>				            </td><td>
+                <span class="timer">18:36:51</span></td>
+                    <td>
+                                    <span data-endtime="1797851274" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1476204233]" type="hidden" value="true" />
+		<input name="id_1476204233" type="checkbox" />
+        <span class="quickedit" data-id="1476204233">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1476204233&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1476204233" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1476204233" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  16:44:35                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2631&amp;screen=overview">Home 141 (455|514) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=12716">Village 17 (409|425) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000004">Player 4</a>
+	</td>
+    <td>
+        100.2    </td>
+	<td>
+					tomorrow at 14:39:02:<span class="grey small">430</span>				            </td><td>
+                <span class="timer">19:14:40</span></td>
+                    <td>
+                                    <span data-endtime="1797856871" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[219647654]" type="hidden" value="true" />
+		<input name="id_219647654" type="checkbox" />
+        <span class="quickedit" data-id="219647654">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=219647654&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="219647654" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="219647654" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  14:56:39                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1495&amp;screen=overview">Home 139 (452|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=15097">Village 18 (388|445) K43</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000007">Player 7</a>
+	</td>
+    <td>
+        95.6    </td>
+	<td>
+					tomorrow at 15:09:01:<span class="grey small">212</span>				            </td><td>
+                <span class="timer">19:44:39</span></td>
+                    <td>
+                                    <span data-endtime="1797859752" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1809865980]" type="hidden" value="true" />
+		<input name="id_1809865980" type="checkbox" />
+        <span class="quickedit" data-id="1809865980">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1809865980&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1809865980" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1809865980" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  11:43:28                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=13579">Village 19 (391|453) K43</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000004">Player 4</a>
+	</td>
+    <td>
+        89.1    </td>
+	<td>
+					tomorrow at 15:10:16:<span class="grey small">528</span>				            </td><td>
+                <span class="timer">19:45:54</span></td>
+                    <td>
+                                    <span data-endtime="1797856754" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1345957929]" type="hidden" value="true" />
+		<input name="id_1345957929" type="checkbox" />
+        <span class="quickedit" data-id="1345957929">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1345957929&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1345957929" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1345957929" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  22:10:41                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=9524">Village 20 (462|408) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000009">Player 9</a>
+	</td>
+    <td>
+        108.2    </td>
+	<td>
+					tomorrow at 16:05:41:<span class="grey small">993</span>				            </td><td>
+                <span class="timer">20:41:19</span></td>
+                    <td>
+                                    <span data-endtime="1797858974" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1048808661]" type="hidden" value="true" />
+		<input name="id_1048808661" type="checkbox" />
+        <span class="quickedit" data-id="1048808661">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1048808661&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1048808661" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1048808661" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 21 (598|392) , K35                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=20718">Village 21 (598|392) K35</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000001">Player 1</a>
+	</td>
+    <td>
+        188.5    </td>
+	<td>
+					tomorrow at 16:27:10:<span class="grey small">455</span>				            </td><td>
+                <span class="timer">21:02:48</span></td>
+                    <td>
+                                    <span data-endtime="1797821604" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[727041683]" type="hidden" value="true" />
+		<input name="id_727041683" type="checkbox" />
+        <span class="quickedit" data-id="727041683">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=727041683&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="727041683" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="727041683" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  15:37:30                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=11342">Village 22 (411|434) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000004">Player 4</a>
+	</td>
+    <td>
+        93.1    </td>
+	<td>
+					tomorrow at 17:05:44:<span class="grey small">060</span>				            </td><td>
+                <span class="timer">21:41:22</span></td>
+                    <td>
+                                    <span data-endtime="1797862354" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[636144432]" type="hidden" value="true" />
+		<input name="id_636144432" type="checkbox" />
+        <span class="quickedit" data-id="636144432">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=636144432&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="636144432" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="636144432" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  01:10:32                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=13528">Village 23 (419|411) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000010">Player 10</a>
+	</td>
+    <td>
+        111    </td>
+	<td>
+					tomorrow at 17:40:32:<span class="grey small">922</span>				            </td><td>
+                <span class="timer">22:16:10</span></td>
+                    <td>
+                                    <span data-endtime="1797864442" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[576460952]" type="hidden" value="true" />
+		<input name="id_576460952" type="checkbox" />
+        <span class="quickedit" data-id="576460952">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=576460952&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="576460952" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="576460952" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  17:51:55                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2631&amp;screen=overview">Home 141 (455|514) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=13411">Village 24 (399|437) K43</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000004">Player 4</a>
+	</td>
+    <td>
+        95.2    </td>
+	<td>
+					tomorrow at 18:15:36:<span class="grey small">413</span>				            </td><td>
+                <span class="timer">22:51:14</span></td>
+                    <td>
+                                    <span data-endtime="1797869653" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[2052932638]" type="hidden" value="true" />
+		<input name="id_2052932638" type="checkbox" />
+        <span class="quickedit" data-id="2052932638">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=2052932638&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="2052932638" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="2052932638" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  03:09:15                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1495&amp;screen=overview">Home 139 (452|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=7337">Village 25 (494|411) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000011">Player 11</a>
+	</td>
+    <td>
+        113.1    </td>
+	<td>
+					tomorrow at 18:36:36:<span class="grey small">044</span>				            </td><td>
+                <span class="timer">23:12:14</span></td>
+                    <td>
+                                    <span data-endtime="1797867080" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1415623814]" type="hidden" value="true" />
+		<input name="id_1415623814" type="checkbox" />
+        <span class="quickedit" data-id="1415623814">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1415623814&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1415623814" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1415623814" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  22:19:35                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=15054">Village 26 (390|435) K43</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000007">Player 7</a>
+	</td>
+    <td>
+        103.1    </td>
+	<td>
+					tomorrow at 18:47:15:<span class="grey small">688</span>				            </td><td>
+                <span class="timer">23:22:53</span></td>
+                    <td>
+                                    <span data-endtime="1797869871" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[313071858]" type="hidden" value="true" />
+		<input name="id_313071858" type="checkbox" />
+        <span class="quickedit" data-id="313071858">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=313071858&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="313071858" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="313071858" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  19:23:16                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=14087">Village 27 (400|437) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000004">Player 4</a>
+	</td>
+    <td>
+        96.8    </td>
+	<td>
+					tomorrow at 18:58:13:<span class="grey small">461</span>				            </td><td>
+                <span class="timer">23:33:51</span></td>
+                    <td>
+                                    <span data-endtime="1797868167" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1063911720]" type="hidden" value="true" />
+		<input name="id_1063911720" type="checkbox" />
+        <span class="quickedit" data-id="1063911720">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1063911720&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1063911720" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1063911720" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  04:19:23                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2256&amp;screen=overview">Home 140 (452|517) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=18753">Village 28 (393|419) K43</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000011">Player 11</a>
+	</td>
+    <td>
+        114.4    </td>
+	<td>
+					tomorrow at 19:07:42:<span class="grey small">626</span>				            </td><td>
+                <span class="timer">23:43:20</span></td>
+                    <td>
+                                    <span data-endtime="1797872525" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[963962639]" type="hidden" value="true" />
+		<input name="id_963962639" type="checkbox" />
+        <span class="quickedit" data-id="963962639">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=963962639&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="963962639" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="963962639" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/snob.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 29 (439|429) , K44                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=7984">Village 29 (439|429) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000003">Player 3</a>
+	</td>
+    <td>
+        87.5    </td>
+	<td>
+					tomorrow at 19:07:43:<span class="grey small">617</span>				            </td><td>
+                <span class="timer">23:43:21</span></td>
+                    <td>
+                                    <span data-endtime="1797869993" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1813089871]" type="hidden" value="true" />
+		<input name="id_1813089871" type="checkbox" />
+        <span class="quickedit" data-id="1813089871">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1813089871&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1813089871" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1813089871" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  23:19:26                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2256&amp;screen=overview">Home 140 (452|517) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=16203">Village 30 (388|435) K43</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000007">Player 7</a>
+	</td>
+    <td>
+        104    </td>
+	<td>
+					tomorrow at 19:18:51:<span class="grey small">954</span>				            </td><td>
+                <span class="timer">23:54:29</span></td>
+                    <td>
+                                    <span data-endtime="1797873711" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[182991723]" type="hidden" value="true" />
+		<input name="id_182991723" type="checkbox" />
+        <span class="quickedit" data-id="182991723">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=182991723&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="182991723" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="182991723" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  04:51:46                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2631&amp;screen=overview">Home 141 (455|514) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=13598">Village 31 (441|400) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000009">Player 9</a>
+	</td>
+    <td>
+        114.9    </td>
+	<td>
+					tomorrow at 19:26:04:<span class="grey small">574</span>				            </td><td>
+                <span class="timer">24:01:42</span></td>
+                    <td>
+                                    <span data-endtime="1797874359" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1176014862]" type="hidden" value="true" />
+		<input name="id_1176014862" type="checkbox" />
+        <span class="quickedit" data-id="1176014862">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1176014862&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1176014862" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1176014862" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  05:09:58                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=14843">Village 32 (409|411) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000010">Player 10</a>
+	</td>
+    <td>
+        115    </td>
+	<td>
+					tomorrow at 19:38:48:<span class="grey small">161</span>				            </td><td>
+                <span class="timer">24:14:26</span></td>
+                    <td>
+                                    <span data-endtime="1797870936" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[550871901]" type="hidden" value="true" />
+		<input name="id_550871901" type="checkbox" />
+        <span class="quickedit" data-id="550871901">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=550871901&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="550871901" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="550871901" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  00:54:51                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=16613">Village 33 (386|437) K43</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000007">Player 7</a>
+	</td>
+    <td>
+        105.6    </td>
+	<td>
+					tomorrow at 20:08:19:<span class="grey small">585</span>				            </td><td>
+                <span class="timer">24:43:57</span></td>
+                    <td>
+                                    <span data-endtime="1797872161" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1258479447]" type="hidden" value="true" />
+		<input name="id_1258479447" type="checkbox" />
+        <span class="quickedit" data-id="1258479447">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1258479447&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1258479447" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1258479447" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  06:47:45                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=5290">Village 34 (511|413) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000012">Player 12</a>
+	</td>
+    <td>
+        116.8    </td>
+	<td>
+					tomorrow at 20:24:49:<span class="grey small">391</span>				            </td><td>
+                <span class="timer">25:00:27</span></td>
+                    <td>
+                                    <span data-endtime="1797875249" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[306078736]" type="hidden" value="true" />
+		<input name="id_306078736" type="checkbox" />
+        <span class="quickedit" data-id="306078736">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=306078736&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="306078736" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="306078736" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  07:22:31                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2256&amp;screen=overview">Home 140 (452|517) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=17459">Village 35 (394|415) K43</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000011">Player 11</a>
+	</td>
+    <td>
+        117.3    </td>
+	<td>
+					tomorrow at 20:42:24:<span class="grey small">755</span>				            </td><td>
+                <span class="timer">25:18:02</span></td>
+                    <td>
+                                    <span data-endtime="1797878079" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1435074791]" type="hidden" value="true" />
+		<input name="id_1435074791" type="checkbox" />
+        <span class="quickedit" data-id="1435074791">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1435074791&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1435074791" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1435074791" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  07:26:46                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2631&amp;screen=overview">Home 141 (455|514) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=13088">Village 36 (445|397) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000009">Player 9</a>
+	</td>
+    <td>
+        117.4    </td>
+	<td>
+					tomorrow at 20:43:58:<span class="grey small">999</span>				            </td><td>
+                <span class="timer">25:19:36</span></td>
+                    <td>
+                                    <span data-endtime="1797879033" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1404411166]" type="hidden" value="true" />
+		<input name="id_1404411166" type="checkbox" />
+        <span class="quickedit" data-id="1404411166">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1404411166&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1404411166" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1404411166" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  09:25:47                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=5695">Village 37 (449|442) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000003">Player 3</a>
+	</td>
+    <td>
+        73.2    </td>
+	<td>
+					tomorrow at 20:48:24:<span class="grey small">768</span>				            </td><td>
+                <span class="timer">25:24:02</span></td>
+                    <td>
+                                    <span data-endtime="1797877513" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1314375026]" type="hidden" value="true" />
+		<input name="id_1314375026" type="checkbox" />
+        <span class="quickedit" data-id="1314375026">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1314375026&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1314375026" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1314375026" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  07:43:51                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=8091">Village 38 (492|404) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000011">Player 11</a>
+	</td>
+    <td>
+        117.6    </td>
+	<td>
+					tomorrow at 20:54:33:<span class="grey small">026</span>				            </td><td>
+                <span class="timer">25:30:11</span></td>
+                    <td>
+                                    <span data-endtime="1797876778" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[487140374]" type="hidden" value="true" />
+		<input name="id_487140374" type="checkbox" />
+        <span class="quickedit" data-id="487140374">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=487140374&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="487140374" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="487140374" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  08:14:26                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=7820">Village 39 (415|458) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000008">Player 8</a>
+	</td>
+    <td>
+        70.5    </td>
+	<td>
+					tomorrow at 21:00:46:<span class="grey small">129</span>				            </td><td>
+                <span class="timer">25:36:24</span></td>
+                    <td>
+                                    <span data-endtime="1797876414" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[887161514]" type="hidden" value="true" />
+		<input name="id_887161514" type="checkbox" />
+        <span class="quickedit" data-id="887161514">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=887161514&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="887161514" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="887161514" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  11:52:01                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=170">Village 40 (478|443) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000013">Player 13</a>
+	</td>
+    <td>
+        75.6    </td>
+	<td>
+					tomorrow at 22:04:29:<span class="grey small">559</span>				            </td><td>
+                <span class="timer">26:40:07</span></td>
+                    <td>
+                                    <span data-endtime="1797882000" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[675055176]" type="hidden" value="true" />
+		<input name="id_675055176" type="checkbox" />
+        <span class="quickedit" data-id="675055176">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=675055176&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="675055176" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="675055176" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  10:56:02                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1495&amp;screen=overview">Home 139 (452|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=19520">Village 41 (384|416) K43</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000011">Player 11</a>
+	</td>
+    <td>
+        120.9    </td>
+	<td>
+					tomorrow at 22:28:08:<span class="grey small">857</span>				            </td><td>
+                <span class="timer">27:03:46</span></td>
+                    <td>
+                                    <span data-endtime="1797885733" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[484591609]" type="hidden" value="true" />
+		<input name="id_484591609" type="checkbox" />
+        <span class="quickedit" data-id="484591609">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=484591609&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="484591609" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="484591609" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  11:45:02                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=7045">Village 42 (431|445) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000008">Player 8</a>
+	</td>
+    <td>
+        74    </td>
+	<td>
+					tomorrow at 22:45:02:<span class="grey small">685</span>				            </td><td>
+                <span class="timer">27:20:40</span></td>
+                    <td>
+                                    <span data-endtime="1797884430" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1147543406]" type="hidden" value="true" />
+		<input name="id_1147543406" type="checkbox" />
+        <span class="quickedit" data-id="1147543406">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1147543406&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1147543406" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1147543406" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  14:31:12                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=4773">Village 43 (469|439) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000013">Player 13</a>
+	</td>
+    <td>
+        78.3    </td>
+	<td>
+					tomorrow at 23:23:20:<span class="grey small">534</span>				            </td><td>
+                <span class="timer">27:58:58</span></td>
+                    <td>
+                                    <span data-endtime="1797884970" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[885744348]" type="hidden" value="true" />
+		<input name="id_885744348" type="checkbox" />
+        <span class="quickedit" data-id="885744348">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=885744348&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="885744348" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="885744348" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  13:21:42                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1495&amp;screen=overview">Home 139 (452|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=14461">Village 44 (443|393) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000009">Player 9</a>
+	</td>
+    <td>
+        123.3    </td>
+	<td>
+					tomorrow at 23:41:50:<span class="grey small">004</span>				            </td><td>
+                <span class="timer">28:17:28</span></td>
+                    <td>
+                                    <span data-endtime="1797887987" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1108027401]" type="hidden" value="true" />
+		<input name="id_1108027401" type="checkbox" />
+        <span class="quickedit" data-id="1108027401">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1108027401&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1108027401" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1108027401" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 23,  13:14:45                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=7112">Village 45 (428|446) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000007">Player 7</a>
+	</td>
+    <td>
+        75    </td>
+	<td>
+					tomorrow at 23:43:57:<span class="grey small">469</span>				            </td><td>
+                <span class="timer">28:19:35</span></td>
+                    <td>
+                                    <span data-endtime="1797886228" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[604523930]" type="hidden" value="true" />
+		<input name="id_604523930" type="checkbox" />
+        <span class="quickedit" data-id="604523930">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=604523930&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="604523930" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="604523930" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  06:09:10                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1495&amp;screen=overview">Home 139 (452|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=5270">Village 46 (481|429) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000013">Player 13</a>
+	</td>
+    <td>
+        91.7    </td>
+	<td>
+					on 22.12. at 08:17:59:<span class="grey small">751</span>				            </td><td>
+                <span class="timer">36:53:37</span></td>
+                    <td>
+                                    <span data-endtime="1797916684" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1255670530]" type="hidden" value="true" />
+		<input name="id_1255670530" type="checkbox" />
+        <span class="quickedit" data-id="1255670530">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1255670530&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1255670530" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1255670530" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  02:04:54                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1495&amp;screen=overview">Home 139 (452|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=28947">Village 47 (341|449) K43</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000002">Player 2</a>
+	</td>
+    <td>
+        129.7    </td>
+	<td>
+					on 22.12. at 09:15:18:<span class="grey small">303</span>				            </td><td>
+                <span class="timer">37:50:56</span></td>
+                    <td>
+                                    <span data-endtime="1797925525" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1047151964]" type="hidden" value="true" />
+		<input name="id_1047151964" type="checkbox" />
+        <span class="quickedit" data-id="1047151964">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1047151964&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1047151964" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1047151964" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 48 (520|417) , K45                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=6643">Village 48 (520|417) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000012">Player 12</a>
+	</td>
+    <td>
+        118.4    </td>
+	<td>
+					on 22.12. at 09:39:01:<span class="grey small">474</span>				            </td><td>
+                <span class="timer">38:14:39</span></td>
+                    <td>
+                                    <span data-endtime="1797921919" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1077328199]" type="hidden" value="true" />
+		<input name="id_1077328199" type="checkbox" />
+        <span class="quickedit" data-id="1077328199">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1077328199&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1077328199" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1077328199" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 49 (518|411) , K45                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2631&amp;screen=overview">Home 141 (455|514) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=6193">Village 49 (518|411) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000012">Player 12</a>
+	</td>
+    <td>
+        120.7    </td>
+	<td>
+					on 22.12. at 10:49:05:<span class="grey small">310</span>				            </td><td>
+                <span class="timer">39:24:43</span></td>
+                    <td>
+                                    <span data-endtime="1797929375" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[119081437]" type="hidden" value="true" />
+		<input name="id_119081437" type="checkbox" />
+        <span class="quickedit" data-id="119081437">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=119081437&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="119081437" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="119081437" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 50 (547|436) , K45                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=761">Village 50 (547|436) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000001">Player 1</a>
+	</td>
+    <td>
+        121.9    </td>
+	<td>
+					on 22.12. at 11:13:20:<span class="grey small">837</span>				            </td><td>
+                <span class="timer">39:48:58</span></td>
+                    <td>
+                                    <span data-endtime="1797889332" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1081178854]" type="hidden" value="true" />
+		<input name="id_1081178854" type="checkbox" />
+        <span class="quickedit" data-id="1081178854">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1081178854&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1081178854" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1081178854" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  06:26:02                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=27870">Village 51 (340|449) K43</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000002">Player 2</a>
+	</td>
+    <td>
+        134    </td>
+	<td>
+					on 22.12. at 11:27:16:<span class="grey small">002</span>				            </td><td>
+                <span class="timer">40:02:54</span></td>
+                    <td>
+                                    <span data-endtime="1797926896" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[335585266]" type="hidden" value="true" />
+		<input name="id_335585266" type="checkbox" />
+        <span class="quickedit" data-id="335585266">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=335585266&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="335585266" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="335585266" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  06:26:05                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=27870">Village 51 (340|449) K43</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000002">Player 2</a>
+	</td>
+    <td>
+        134    </td>
+	<td>
+					on 22.12. at 11:27:19:<span class="grey small">756</span>				            </td><td>
+                <span class="timer">40:02:57</span></td>
+                    <td>
+                                    <span data-endtime="1797926899" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[950478314]" type="hidden" value="true" />
+		<input name="id_950478314" type="checkbox" />
+        <span class="quickedit" data-id="950478314">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=950478314&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="950478314" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="950478314" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  02:05:16                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=18212">Village 52 (395|408) K43</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000010">Player 10</a>
+	</td>
+    <td>
+        124    </td>
+	<td>
+					on 22.12. at 12:04:11:<span class="grey small">417</span>				            </td><td>
+                <span class="timer">40:39:49</span></td>
+                    <td>
+                                    <span data-endtime="1797929868" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1915794857]" type="hidden" value="true" />
+		<input name="id_1915794857" type="checkbox" />
+        <span class="quickedit" data-id="1915794857">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1915794857&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1915794857" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1915794857" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  14:22:45                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2256&amp;screen=overview">Home 140 (452|517) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=11159">Village 53 (542|399) K35</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000012">Player 12</a>
+	</td>
+    <td>
+        148.4    </td>
+	<td>
+					on 22.12. at 12:10:36:<span class="grey small">919</span>				            </td><td>
+                <span class="timer">40:46:14</span></td>
+                    <td>
+                                    <span data-endtime="1797926824" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[180837080]" type="hidden" value="true" />
+		<input name="id_180837080" type="checkbox" />
+        <span class="quickedit" data-id="180837080">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=180837080&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="180837080" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="180837080" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  05:48:58                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=6506">Village 54 (449|433) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000003">Player 3</a>
+	</td>
+    <td>
+        83.2    </td>
+	<td>
+					on 22.12. at 12:12:28:<span class="grey small">139</span>				            </td><td>
+                <span class="timer">40:48:06</span></td>
+                    <td>
+                                    <span data-endtime="1797931154" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[760563705]" type="hidden" value="true" />
+		<input name="id_760563705" type="checkbox" />
+        <span class="quickedit" data-id="760563705">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=760563705&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="760563705" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="760563705" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  09:57:51                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=2214">Village 55 (541|485) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000014">Player 14</a>
+	</td>
+    <td>
+        91.4    </td>
+	<td>
+					on 22.12. at 12:15:21:<span class="grey small">861</span>				            </td><td>
+                <span class="timer">40:50:59</span></td>
+                    <td>
+                                    <span data-endtime="1797875616" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1312726175]" type="hidden" value="true" />
+		<input name="id_1312726175" type="checkbox" />
+        <span class="quickedit" data-id="1312726175">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1312726175&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1312726175" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1312726175" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  08:19:06                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2256&amp;screen=overview">Home 140 (452|517) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=29183">Village 56 (341|439) K43</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000002">Player 2</a>
+	</td>
+    <td>
+        135.7    </td>
+	<td>
+					on 22.12. at 12:29:09:<span class="grey small">065</span>				            </td><td>
+                <span class="timer">41:04:47</span></td>
+                    <td>
+                                    <span data-endtime="1797936589" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1854183707]" type="hidden" value="true" />
+		<input name="id_1854183707" type="checkbox" />
+        <span class="quickedit" data-id="1854183707">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1854183707&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1854183707" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1854183707" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  10:10:13                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=2419">Village 57 (539|478) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000014">Player 14</a>
+	</td>
+    <td>
+        91.3    </td>
+	<td>
+					on 22.12. at 12:31:40:<span class="grey small">130</span>				            </td><td>
+                <span class="timer">41:07:18</span></td>
+                    <td>
+                                    <span data-endtime="1797880185" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1301699151]" type="hidden" value="true" />
+		<input name="id_1301699151" type="checkbox" />
+        <span class="quickedit" data-id="1301699151">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1301699151&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1301699151" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1301699151" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 58 (560|453) , K45                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1495&amp;screen=overview">Home 139 (452|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=5492">Village 58 (560|453) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000001">Player 1</a>
+	</td>
+    <td>
+        125    </td>
+	<td>
+					on 22.12. at 12:45:30:<span class="grey small">283</span>				            </td><td>
+                <span class="timer">41:21:08</span></td>
+                    <td>
+                                    <span data-endtime="1797881295" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1141718712]" type="hidden" value="true" />
+		<input name="id_1141718712" type="checkbox" />
+        <span class="quickedit" data-id="1141718712">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1141718712&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1141718712" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1141718712" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  09:52:34                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2631&amp;screen=overview">Home 141 (455|514) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=29786">Village 59 (335|447) K43</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000002">Player 2</a>
+	</td>
+    <td>
+        137.4    </td>
+	<td>
+					on 22.12. at 13:09:27:<span class="grey small">799</span>				            </td><td>
+                <span class="timer">41:45:05</span></td>
+                    <td>
+                                    <span data-endtime="1797936805" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1130088999]" type="hidden" value="true" />
+		<input name="id_1130088999" type="checkbox" />
+        <span class="quickedit" data-id="1130088999">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1130088999&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1130088999" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1130088999" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  04:18:26                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2631&amp;screen=overview">Home 141 (455|514) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=18354">Village 60 (419|393) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000010">Player 10</a>
+	</td>
+    <td>
+        126.2    </td>
+	<td>
+					on 22.12. at 13:11:11:<span class="grey small">641</span>				            </td><td>
+                <span class="timer">41:46:49</span></td>
+                    <td>
+                                    <span data-endtime="1797938142" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1557871695]" type="hidden" value="true" />
+		<input name="id_1557871695" type="checkbox" />
+        <span class="quickedit" data-id="1557871695">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1557871695&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1557871695" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1557871695" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  11:38:11                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=1095">Village 61 (537|471) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000014">Player 14</a>
+	</td>
+    <td>
+        92.7    </td>
+	<td>
+					on 22.12. at 13:18:22:<span class="grey small">885</span>				            </td><td>
+                <span class="timer">41:54:00</span></td>
+                    <td>
+                                    <span data-endtime="1797885615" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1964295467]" type="hidden" value="true" />
+		<input name="id_1964295467" type="checkbox" />
+        <span class="quickedit" data-id="1964295467">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1964295467&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1964295467" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1964295467" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  11:54:19                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=94">Village 62 (538|473) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000014">Player 14</a>
+	</td>
+    <td>
+        93    </td>
+	<td>
+					on 22.12. at 13:23:40:<span class="grey small">261</span>				            </td><td>
+                <span class="timer">41:59:18</span></td>
+                    <td>
+                                    <span data-endtime="1797885304" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1728497528]" type="hidden" value="true" />
+		<input name="id_1728497528" type="checkbox" />
+        <span class="quickedit" data-id="1728497528">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1728497528&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1728497528" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1728497528" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  17:16:20                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=29338">Village 63 (382|384) K33</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000011">Player 11</a>
+	</td>
+    <td>
+        151.3    </td>
+	<td>
+					on 22.12. at 13:36:31:<span class="grey small">285</span>				            </td><td>
+                <span class="timer">42:12:09</span></td>
+                    <td>
+                                    <span data-endtime="1797935425" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[674227532]" type="hidden" value="true" />
+		<input name="id_674227532" type="checkbox" />
+        <span class="quickedit" data-id="674227532">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=674227532&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="674227532" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="674227532" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 64 (537|475) , K45                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1495&amp;screen=overview">Home 139 (452|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=1612">Village 64 (537|475) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000014">Player 14</a>
+	</td>
+    <td>
+        94.4    </td>
+	<td>
+					on 22.12. at 13:42:10:<span class="grey small">076</span>				            </td><td>
+                <span class="timer">42:17:48</span></td>
+                    <td>
+                                    <span data-endtime="1797880440" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[120873607]" type="hidden" value="true" />
+		<input name="id_120873607" type="checkbox" />
+        <span class="quickedit" data-id="120873607">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=120873607&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="120873607" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="120873607" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 65 (418|391) , K34                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=18935">Village 65 (418|391) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000010">Player 10</a>
+	</td>
+    <td>
+        130.4    </td>
+	<td>
+					on 22.12. at 15:20:28:<span class="grey small">597</span>				            </td><td>
+                <span class="timer">43:56:06</span></td>
+                    <td>
+                                    <span data-endtime="1797942429" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[767898137]" type="hidden" value="true" />
+		<input name="id_767898137" type="checkbox" />
+        <span class="quickedit" data-id="767898137">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=767898137&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="767898137" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="767898137" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  17:08:56                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=809">Village 66 (540|466) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000014">Player 14</a>
+	</td>
+    <td>
+        98.6    </td>
+	<td>
+					on 22.12. at 15:50:28:<span class="grey small">309</span>				            </td><td>
+                <span class="timer">44:26:06</span></td>
+                    <td>
+                                    <span data-endtime="1797894728" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[247412052]" type="hidden" value="true" />
+		<input name="id_247412052" type="checkbox" />
+        <span class="quickedit" data-id="247412052">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=247412052&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="247412052" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="247412052" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  22:18:08                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2631&amp;screen=overview">Home 141 (455|514) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=32350">Village 67 (373|381) K33</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000011">Player 11</a>
+	</td>
+    <td>
+        156.2    </td>
+	<td>
+					on 22.12. at 16:10:44:<span class="grey small">598</span>				            </td><td>
+                <span class="timer">44:46:22</span></td>
+                    <td>
+                                    <span data-endtime="1797948674" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1664871141]" type="hidden" value="true" />
+		<input name="id_1664871141" type="checkbox" />
+        <span class="quickedit" data-id="1664871141">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1664871141&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1664871141" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1664871141" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 68 (566|448) , K45                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2256&amp;screen=overview">Home 140 (452|517) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=4853">Village 68 (566|448) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000001">Player 1</a>
+	</td>
+    <td>
+        133.3    </td>
+	<td>
+					on 22.12. at 16:58:02:<span class="grey small">206</span>				            </td><td>
+                <span class="timer">45:33:40</span></td>
+                    <td>
+                                    <span data-endtime="1797895001" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1370770306]" type="hidden" value="true" />
+		<input name="id_1370770306" type="checkbox" />
+        <span class="quickedit" data-id="1370770306">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1370770306&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1370770306" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1370770306" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 69 (566|439) , K45                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=7320">Village 69 (566|439) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000001">Player 1</a>
+	</td>
+    <td>
+        134.5    </td>
+	<td>
+					on 22.12. at 17:30:16:<span class="grey small">927</span>				            </td><td>
+                <span class="timer">46:05:54</span></td>
+                    <td>
+                                    <span data-endtime="1797906966" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[2043969926]" type="hidden" value="true" />
+		<input name="id_2043969926" type="checkbox" />
+        <span class="quickedit" data-id="2043969926">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=2043969926&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="2043969926" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="2043969926" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 26,  09:34:29                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=17113">Village 70 (583|394) K35</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000012">Player 12</a>
+	</td>
+    <td>
+        176.1    </td>
+	<td>
+					on 22.12. at 17:31:20:<span class="grey small">505</span>				            </td><td>
+                <span class="timer">46:06:58</span></td>
+                    <td>
+                                    <span data-endtime="1797915383" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1777822108]" type="hidden" value="true" />
+		<input name="id_1777822108" type="checkbox" />
+        <span class="quickedit" data-id="1777822108">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1777822108&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1777822108" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1777822108" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 26,  01:17:11                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=30893">Village 71 (366|384) K33</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000011">Player 11</a>
+	</td>
+    <td>
+        159.2    </td>
+	<td>
+					on 22.12. at 17:41:09:<span class="grey small">394</span>				            </td><td>
+                <span class="timer">46:16:47</span></td>
+                    <td>
+                                    <span data-endtime="1797950838" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[2049428769]" type="hidden" value="true" />
+		<input name="id_2049428769" type="checkbox" />
+        <span class="quickedit" data-id="2049428769">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=2049428769&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="2049428769" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="2049428769" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 72 (528|402) , K45                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=9528">Village 72 (528|402) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000012">Player 12</a>
+	</td>
+    <td>
+        134.5    </td>
+	<td>
+					on 22.12. at 17:46:48:<span class="grey small">349</span>				            </td><td>
+                <span class="timer">46:22:26</span></td>
+                    <td>
+                                    <span data-endtime="1797952771" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[821976866]" type="hidden" value="true" />
+		<input name="id_821976866" type="checkbox" />
+        <span class="quickedit" data-id="821976866">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=821976866&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="821976866" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="821976866" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  21:07:28                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=2349">Village 73 (544|464) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000014">Player 14</a>
+	</td>
+    <td>
+        102.2    </td>
+	<td>
+					on 22.12. at 18:01:00:<span class="grey small">090</span>				            </td><td>
+                <span class="timer">46:36:38</span></td>
+                    <td>
+                                    <span data-endtime="1797903611" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1390825358]" type="hidden" value="true" />
+		<input name="id_1390825358" type="checkbox" />
+        <span class="quickedit" data-id="1390825358">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1390825358&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1390825358" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1390825358" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  03:49:01                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1495&amp;screen=overview">Home 139 (452|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=7616">Village 74 (498|410) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000013">Player 13</a>
+	</td>
+    <td>
+        115.6    </td>
+	<td>
+					on 22.12. at 18:02:29:<span class="grey small">335</span>				            </td><td>
+                <span class="timer">46:38:07</span></td>
+                    <td>
+                                    <span data-endtime="1797951250" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[856457090]" type="hidden" value="true" />
+		<input name="id_856457090" type="checkbox" />
+        <span class="quickedit" data-id="856457090">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=856457090&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="856457090" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="856457090" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 26,  02:29:59                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=30770">Village 75 (373|378) K33</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000011">Player 11</a>
+	</td>
+    <td>
+        160.5    </td>
+	<td>
+					on 22.12. at 18:14:16:<span class="grey small">389</span>				            </td><td>
+                <span class="timer">46:49:54</span></td>
+                    <td>
+                                    <span data-endtime="1797952855" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1075840395]" type="hidden" value="true" />
+		<input name="id_1075840395" type="checkbox" />
+        <span class="quickedit" data-id="1075840395">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1075840395&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1075840395" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1075840395" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 76 (573|455) , K45                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2256&amp;screen=overview">Home 140 (452|517) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=191">Village 76 (573|455) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000001">Player 1</a>
+	</td>
+    <td>
+        136    </td>
+	<td>
+					on 22.12. at 18:18:14:<span class="grey small">528</span>				            </td><td>
+                <span class="timer">46:53:52</span></td>
+                    <td>
+                                    <span data-endtime="1797896198" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1087809756]" type="hidden" value="true" />
+		<input name="id_1087809756" type="checkbox" />
+        <span class="quickedit" data-id="1087809756">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1087809756&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1087809756" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1087809756" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 24,  22:12:53                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2631&amp;screen=overview">Home 141 (455|514) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=3786">Village 77 (551|475) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000014">Player 14</a>
+	</td>
+    <td>
+        103.6    </td>
+	<td>
+					on 22.12. at 18:24:18:<span class="grey small">518</span>				            </td><td>
+                <span class="timer">46:59:56</span></td>
+                    <td>
+                                    <span data-endtime="1797901816" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[710331547]" type="hidden" value="true" />
+		<input name="id_710331547" type="checkbox" />
+        <span class="quickedit" data-id="710331547">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=710331547&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="710331547" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="710331547" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  02:57:00                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1703&amp;screen=overview">Home 028 (456|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=283">Village 78 (499|412) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000013">Player 13</a>
+	</td>
+    <td>
+        112.5    </td>
+	<td>
+					on 22.12. at 18:40:50:<span class="grey small">575</span>				            </td><td>
+                <span class="timer">47:16:28</span></td>
+                    <td>
+                                    <span data-endtime="1797955271" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[152518154]" type="hidden" value="true" />
+		<input name="id_152518154" type="checkbox" />
+        <span class="quickedit" data-id="152518154">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=152518154&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="152518154" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="152518154" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  03:19:17                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=283">Village 78 (499|412) K44</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000013">Player 13</a>
+	</td>
+    <td>
+        112.9    </td>
+	<td>
+					on 22.12. at 18:51:32:<span class="grey small">511</span>				            </td><td>
+                <span class="timer">47:27:10</span></td>
+                    <td>
+                                    <span data-endtime="1797955066" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[362732534]" type="hidden" value="true" />
+		<input name="id_362732534" type="checkbox" />
+        <span class="quickedit" data-id="362732534">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=362732534&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="362732534" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="362732534" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 26,  12:36:09                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1495&amp;screen=overview">Home 139 (452|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=16884">Village 79 (585|396) K35</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000012">Player 12</a>
+	</td>
+    <td>
+        179.1    </td>
+	<td>
+					on 22.12. at 19:02:08:<span class="grey small">428</span>				            </td><td>
+                <span class="timer">47:37:46</span></td>
+                    <td>
+                                    <span data-endtime="1797952394" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1524380929]" type="hidden" value="true" />
+		<input name="id_1524380929" type="checkbox" />
+        <span class="quickedit" data-id="1524380929">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1524380929&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1524380929" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1524380929" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  16:57:54                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2256&amp;screen=overview">Home 140 (452|517) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=18907">Village 80 (424|381) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000010">Player 10</a>
+	</td>
+    <td>
+        138.9    </td>
+	<td>
+					on 22.12. at 19:32:20:<span class="grey small">109</span>				            </td><td>
+                <span class="timer">48:07:58</span></td>
+                    <td>
+                                    <span data-endtime="1797958489" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[881001987]" type="hidden" value="true" />
+		<input name="id_881001987" type="checkbox" />
+        <span class="quickedit" data-id="881001987">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=881001987&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="881001987" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="881001987" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 81 (562|426) , K45                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2631&amp;screen=overview">Home 141 (455|514) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=8409">Village 81 (562|426) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000001">Player 1</a>
+	</td>
+    <td>
+        138.5    </td>
+	<td>
+					on 22.12. at 19:37:17:<span class="grey small">551</span>				            </td><td>
+                <span class="timer">48:12:55</span></td>
+                    <td>
+                                    <span data-endtime="1797925058" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[619106711]" type="hidden" value="true" />
+		<input name="id_619106711" type="checkbox" />
+        <span class="quickedit" data-id="619106711">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=619106711&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="619106711" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="619106711" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  01:24:24                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2256&amp;screen=overview">Home 140 (452|517) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=800">Village 82 (542|460) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000014">Player 14</a>
+	</td>
+    <td>
+        106.5    </td>
+	<td>
+					on 22.12. at 20:08:27:<span class="grey small">377</span>				            </td><td>
+                <span class="timer">48:44:05</span></td>
+                    <td>
+                                    <span data-endtime="1797907593" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[191360344]" type="hidden" value="true" />
+		<input name="id_191360344" type="checkbox" />
+        <span class="quickedit" data-id="191360344">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=191360344&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="191360344" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="191360344" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  04:04:07                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=2511">Village 83 (554|469) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000014">Player 14</a>
+	</td>
+    <td>
+        109.2    </td>
+	<td>
+					on 22.12. at 21:29:10:<span class="grey small">246</span>				            </td><td>
+                <span class="timer">50:04:48</span></td>
+                    <td>
+                                    <span data-endtime="1797912915" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[2023817679]" type="hidden" value="true" />
+		<input name="id_2023817679" type="checkbox" />
+        <span class="quickedit" data-id="2023817679">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=2023817679&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="2023817679" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="2023817679" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  05:14:32                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1495&amp;screen=overview">Home 139 (452|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=95">Village 84 (547|460) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000014">Player 14</a>
+	</td>
+    <td>
+        110.3    </td>
+	<td>
+					on 22.12. at 22:06:14:<span class="grey small">997</span>				            </td><td>
+                <span class="timer">50:41:52</span></td>
+                    <td>
+                                    <span data-endtime="1797915169" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1116151162]" type="hidden" value="true" />
+		<input name="id_1116151162" type="checkbox" />
+        <span class="quickedit" data-id="1116151162">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1116151162&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1116151162" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1116151162" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  06:35:52                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2256&amp;screen=overview">Home 140 (452|517) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=1951">Village 85 (555|473) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000014">Player 14</a>
+	</td>
+    <td>
+        112    </td>
+	<td>
+					on 22.12. at 22:35:44:<span class="grey small">863</span>				            </td><td>
+                <span class="timer">51:11:22</span></td>
+                    <td>
+                                    <span data-endtime="1797908908" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[516593990]" type="hidden" value="true" />
+		<input name="id_516593990" type="checkbox" />
+        <span class="quickedit" data-id="516593990">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=516593990&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="516593990" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="516593990" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  13:30:50                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=954&amp;screen=overview">Home 114 (471|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=13167">Village 86 (454|392) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000009">Player 9</a>
+	</td>
+    <td>
+        125.2    </td>
+	<td>
+					on 22.12. at 22:56:02:<span class="grey small">543</span>				            </td><td>
+                <span class="timer">51:31:40</span></td>
+                    <td>
+                                    <span data-endtime="1797953096" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1795424436]" type="hidden" value="true" />
+		<input name="id_1795424436" type="checkbox" />
+        <span class="quickedit" data-id="1795424436">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1795424436&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1795424436" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1795424436" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  23:54:52                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2256&amp;screen=overview">Home 140 (452|517) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=23906">Village 87 (402|380) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000010">Player 10</a>
+	</td>
+    <td>
+        145.8    </td>
+	<td>
+					on 22.12. at 22:59:42:<span class="grey small">379</span>				            </td><td>
+                <span class="timer">51:35:20</span></td>
+                    <td>
+                                    <span data-endtime="1797971826" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[463012015]" type="hidden" value="true" />
+		<input name="id_463012015" type="checkbox" />
+        <span class="quickedit" data-id="463012015">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=463012015&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="463012015" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="463012015" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  23:56:46                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=23939">Village 88 (405|378) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000010">Player 10</a>
+	</td>
+    <td>
+        145.8    </td>
+	<td>
+					on 22.12. at 23:01:36:<span class="grey small">766</span>				            </td><td>
+                <span class="timer">51:37:14</span></td>
+                    <td>
+                                    <span data-endtime="1797971809" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[34802391]" type="hidden" value="true" />
+		<input name="id_34802391" type="checkbox" />
+        <span class="quickedit" data-id="34802391">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=34802391&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="34802391" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="34802391" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 25,  08:48:54                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1495&amp;screen=overview">Home 139 (452|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=4406">Village 89 (546|451) K45</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000014">Player 14</a>
+	</td>
+    <td>
+        114.3    </td>
+	<td>
+					on 22.12. at 23:40:21:<span class="grey small">135</span>				            </td><td>
+                <span class="timer">52:15:59</span></td>
+                    <td>
+                                    <span data-endtime="1797925851" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[2018153638]" type="hidden" value="true" />
+		<input name="id_2018153638" type="checkbox" />
+        <span class="quickedit" data-id="2018153638">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=2018153638&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="2018153638" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="2018153638" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 26,  13:00:48                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=3262&amp;screen=overview">Home 106 (470|521) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=16747">Village 90 (459|373) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000009">Player 9</a>
+	</td>
+    <td>
+        148.4    </td>
+	<td>
+					on 23.12. at 10:48:33:<span class="grey small">628</span>				            </td><td>
+                <span class="timer">63:24:11</span></td>
+                    <td>
+                                    <span data-endtime="1797987626" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[294356051]" type="hidden" value="true" />
+		<input name="id_294356051" type="checkbox" />
+        <span class="quickedit" data-id="294356051">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=294356051&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="294356051" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="294356051" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 27,  08:47:57                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2256&amp;screen=overview">Home 140 (452|517) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=28003">Village 91 (481|333) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000006">Player 6</a>
+	</td>
+    <td>
+        186.3    </td>
+	<td>
+					on 23.12. at 11:39:49:<span class="grey small">345</span>				            </td><td>
+                <span class="timer">64:15:27</span></td>
+                    <td>
+                                    <span data-endtime="1798014285" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[577469383]" type="hidden" value="true" />
+		<input name="id_577469383" type="checkbox" />
+        <span class="quickedit" data-id="577469383">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=577469383&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="577469383" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="577469383" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 27,  09:46:14                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1495&amp;screen=overview">Home 139 (452|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=29365">Village 92 (487|332) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000006">Player 6</a>
+	</td>
+    <td>
+        187.3    </td>
+	<td>
+					on 23.12. at 12:07:15:<span class="grey small">663</span>				            </td><td>
+                <span class="timer">64:42:53</span></td>
+                    <td>
+                                    <span data-endtime="1798017689" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1079193717]" type="hidden" value="true" />
+		<input name="id_1079193717" type="checkbox" />
+        <span class="quickedit" data-id="1079193717">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1079193717&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1079193717" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1079193717" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 26,  19:02:35                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=221&amp;screen=overview">Home 116 (473|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=21535">Village 93 (450|362) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000009">Player 9</a>
+	</td>
+    <td>
+        154.7    </td>
+	<td>
+					on 23.12. at 13:41:01:<span class="grey small">611</span>				            </td><td>
+                <span class="timer">66:16:39</span></td>
+                    <td>
+                                    <span data-endtime="1798005888" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[1467561140]" type="hidden" value="true" />
+		<input name="id_1467561140" type="checkbox" />
+        <span class="quickedit" data-id="1467561140">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1467561140&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1467561140" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1467561140" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 94 (628|488) , K46                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2503&amp;screen=overview">Home 032 (455|516) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=15939">Village 94 (628|488) K46</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000012">Player 12</a>
+	</td>
+    <td>
+        175.3    </td>
+	<td>
+					on 23.12. at 14:01:45:<span class="grey small">687</span>				            </td><td>
+                <span class="timer">66:37:23</span></td>
+                    <td>
+                                    <span data-endtime="1797965811" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[286083880]" type="hidden" value="true" />
+		<input name="id_286083880" type="checkbox" />
+        <span class="quickedit" data-id="286083880">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=286083880&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="286083880" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="286083880" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram, Village 95 (585|395) , K35                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=18468">Village 95 (585|395) K35</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000012">Player 12</a>
+	</td>
+    <td>
+        176.9    </td>
+	<td>
+					on 23.12. at 14:50:21:<span class="grey small">688</span>				            </td><td>
+                <span class="timer">67:25:59</span></td>
+                    <td>
+                                    <span data-endtime="1797995612" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  selected row_a">
+	<td>
+		<input name="command_ids[178321169]" type="hidden" value="true" />
+		<input name="id_178321169" type="checkbox" />
+        <span class="quickedit" data-id="178321169">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=178321169&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="178321169" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="178321169" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 26,  21:26:33                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=overview">Home 022 (468|522) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=19995">Village 96 (451|366) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000009">Player 9</a>
+	</td>
+    <td>
+        156.9    </td>
+	<td>
+					on 23.12. at 14:58:51:<span class="grey small">481</span>				            </td><td>
+                <span class="timer">67:34:29</span></td>
+                    <td>
+                                    <span data-endtime="1798005424" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  selected row_b">
+	<td>
+		<input name="command_ids[373569132]" type="hidden" value="true" />
+		<input name="id_373569132" type="checkbox" />
+        <span class="quickedit" data-id="373569132">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=373569132&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="373569132" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="373569132" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 26,  22:43:48                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=overview">Home 022 (468|522) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=19873">Village 97 (458|364) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000009">Player 9</a>
+	</td>
+    <td>
+        158.3    </td>
+	<td>
+					on 23.12. at 15:34:19:<span class="grey small">587</span>				            </td><td>
+                <span class="timer">68:09:57</span></td>
+                    <td>
+                                    <span data-endtime="1798005980" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[980452101]" type="hidden" value="true" />
+		<input name="id_980452101" type="checkbox" />
+        <span class="quickedit" data-id="980452101">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=980452101&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="980452101" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="980452101" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 27,  01:49:27                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=26071">Village 98 (434|355) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000009">Player 9</a>
+	</td>
+    <td>
+        161.4    </td>
+	<td>
+					on 23.12. at 17:08:17:<span class="grey small">131</span>				            </td><td>
+                <span class="timer">69:43:55</span></td>
+                    <td>
+                                    <span data-endtime="1798037097" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_b">
+	<td>
+		<input name="command_ids[1731679577]" type="hidden" value="true" />
+		<input name="id_1731679577" type="checkbox" />
+        <span class="quickedit" data-id="1731679577">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=1731679577&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="1731679577" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="1731679577" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 27,  22:21:31                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=2581&amp;screen=overview">Home 030 (455|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=32483">Village 99 (494|319) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000006">Player 6</a>
+	</td>
+    <td>
+        199.8    </td>
+	<td>
+					on 23.12. at 18:26:15:<span class="grey small">291</span>				            </td><td>
+                <span class="timer">71:01:53</span></td>
+                    <td>
+                                    <span data-endtime="1798041743" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+	<tr style="white-space:nowrap" class="nowrap  row_a">
+	<td>
+		<input name="command_ids[360219566]" type="hidden" value="true" />
+		<input name="id_360219566" type="checkbox" />
+        <span class="quickedit" data-id="360219566">
+            <span class="quickedit-content">
+                <a href="/game.php?village=1814&amp;screen=info_command&amp;id=360219566&amp;type=other">
+                    <span class="icon-container">
+                        <span class="commandicon-wt tooltip" data-command-id="360219566" title="Attack (will be detected by a Watchtower)">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/command/attack.webp" alt="" />
+</span><span class=" tooltip" data-command-id="360219566" title="">
+	<img  src="https://dsen.innogamescdn.com/asset/be1696a9/graphic/unit/tiny/ram.webp" alt="" />
+</span>                    </span>
+                    <span class="quickedit-label">
+                         Ram | return Dec 27,  12:08:42                    </span>
+                </a>
+                <a class="rename-icon" href="#" title="Rename"></a>
+            </span>
+        </span>
+	</td>
+	<td>
+		<a href="/game.php?village=3928&amp;screen=overview">Home 115 (475|515) K54</a>
+	</td>
+	<td>
+			<a href="/game.php?village=1814&amp;screen=info_village&amp;id=26322">Village 100 (459|344) K34</a>
+	</td>
+	<td>
+		<a href="/game.php?village=1814&amp;screen=info_player&amp;id=1000009">Player 9</a>
+	</td>
+    <td>
+        171.7    </td>
+	<td>
+					on 23.12. at 22:16:18:<span class="grey small">026</span>				            </td><td>
+                <span class="timer">74:51:56</span></td>
+                    <td>
+                                    <span data-endtime="1798034848" class="watchtower-timer"></span>
+                            </td>
+        	</tr>
+<tr>
+    <th style="white-space:nowrap;">
+        <input name="all" type="checkbox" class="selectAll" id="select_all" onclick="selectAll(this.form, this.checked)"/> <label for="select_all">select all</label>
+    </th>
+            <th colspan="7">
+            <input class="btn" type="submit" value="Ignore" name="ignore"/>
+                <input class="btn" type="button" onclick="$('#incomings_form').attr('action', '/game.php?village=1814&amp;screen=reqdef'); $('#incomings_form').submit();" value="Request support" name="reqdef"/>
+        <input class="btn tooltip" type="submit" value="Label" title="Labels selected commands with the current configured settings. By default labels selected commands with the name of the guessed slowest unit based on the remaining travel time and the assumption that the command was just sent. Attacks that have previously been renamed will not be labeled." name="label" />
+    <a class="btn" href="#" id="btn_configure_label">Configure Label</a>
+    </th>
+</tr>
+</table>
+
+</form>

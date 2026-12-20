@@ -28,13 +28,18 @@ test('lists every script with a quickbar code pointing at this site', async () =
   assert.equal(renamer.querySelector('.badge-stage').textContent, 'Alpha');
   assert.match(renamer.querySelector('.badge-changes').textContent, /Changes the game/);
   assert.equal(renamer.querySelector('[data-version]').textContent, 'Version unavailable');
-  assert.deepEqual(SCRIPTS.map((script) => script.id), ['farm-shaper', 'support-distance', 'village-renamer']);
+  assert.deepEqual(SCRIPTS.map((script) => script.id), ['farm-shaper', 'support-distance', 'watchtower-highlight', 'village-renamer']);
   const support = window.document.getElementById('support-distance');
   assert.match(support.querySelector('input').value, /js\/scripts\/support-distance\/support-distance\.js/);
   assert.match(support.querySelector('.badge-safe').textContent, /Does not change/);
   assert.equal(support.querySelector('.links a').getAttribute('href'), 'https://b4ldr.github.io/tw-scripts/test-site/support-distance-test.html');
   assert.match(support.querySelector('.steps').textContent, /Red above \(fields\)/);
   assert.match(support.querySelector('.steps').textContent, /Relative to this village/);
+  const watchtower = window.document.getElementById('watchtower-highlight');
+  assert.match(watchtower.querySelector('input').value, /js\/scripts\/watchtower-highlight\/watchtower-highlight\.js/);
+  assert.match(watchtower.querySelector('.badge-safe').textContent, /Does not change/);
+  assert.equal(watchtower.querySelector('.links a').getAttribute('href'), 'https://b4ldr.github.io/tw-scripts/test-site/watchtower-highlight-test.html');
+  assert.match(watchtower.querySelector('.steps').textContent, /Not seen yet/);
   for (const card of cards) {
     const steps = [...card.querySelectorAll('.steps li')];
     assert.ok(steps.length >= 5, `${card.id} has how-to steps`);
