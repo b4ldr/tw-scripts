@@ -1,0 +1,150 @@
+import { DEFAULT_LIMITS } from './settings.mjs';
+import { bandColor, bandLabel, distanceBand, formatBandLimits, gradientColor, parseBandLimits, relativePosition } from '../../shared/distance-bands.mjs';
+import { escapeHtml, notifyTribalWarsUI } from '../../shared/tribal-wars-ui.mjs';
+import { TABLE_ID } from './support-rows.mjs';
+
+export const PANEL_ID = 'support-distance';
+const STYLE_ID = 'support-distance-style';
+const COLOR_VARIABLE = '--support-distance-color';
+const COLOR_ATTRIBUTE = 'data-support-distance-color';
+const BAND_ATTRIBUTE = 'data-support-distance-band';
+
+// Each coloured row carries its colour in a CSS variable. The game styles table cells itself;
+// !important makes sure the colour wins (unverified in game).
+const STYLES = `
+  #${TABLE_ID} tr[${COLOR_ATTRIBUTE}] > td { background-color: var(${COLOR_VARIABLE}) !important; }
+  #${PANEL_ID} { margin: 8px 0; padding: 6px 10px; border: 1px solid #9d8b69; background: #f4e4bc; color: #281e14; }
+  #${PANEL_ID} p { margin: 4px 0; }
+  #${PANEL_ID} ul { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0; padding: 0; list-style: none; }
+  #${PANEL_ID} li { padding: 2px 8px; border: 1px solid #9d8b69; border-radius: 3px; }
+  #${PANEL_ID} li.support-distance-scale { width: 120px; height: 1em; padding: 0; background: linear-gradient(to right, ${gradientColor(0)}, ${gradientColor(0.5)}, ${gradientColor(1)}); }
+  #${PANEL_ID} form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 4px 0; }
+  #${PANEL_ID} fieldset { display: flex; gap: 12px; margin: 0; padding: 0; border: 0; }
+  #${PANEL_ID} input[name=limits] { width: 160px; }
+  #${PANEL_ID} [hidden] { display: none; }
+`;
+
+function writeStyles(document) {
+  if (document.getElementById(STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = STYLE_ID;
+  style.textContent = STYLES;
+  (document.head ?? document.body).append(style);
+}
+
+function paint(entry, color, title) {
+  entry.row.style.setProperty(COLOR_VARIABLE, color);
+  entry.row.setAttribute(COLOR_ATTRIBUTE, color);
+  if (entry.distanceCell) entry.distanceCell.title = title;
+}
+
+// Fixed bands: returns how many villages fall in each band.
+function applyFixed(rows, limits) {
+  const counts = new Array(limits.length + 1).fill(0);
+  for (const entry of rows) {
+    const band = distanceBand(entry.distance, limits);
+    counts[band] += 1;
+    entry.row.setAttribute(BAND_ATTRIBUTE, String(band));
+    paint(entry, bandColor(band, counts.length), `${entry.distance.toFixed(1)} fields (${bandLabel(band, limits, 'fields')})`);
+  }
+  return { mode: 'fixed', limits, counts };
+}
+
+// Relative: the closest village on the page is green, the furthest red, the rest in between by distance.
+function applyRelative(rows) {
+  const distances = rows.map((entry) => entry.distance);
+  const min = distances.length ? Math.min(...distances) : 0;
+  const max = distances.length ? Math.max(...distances) : 0;
+  for (const entry of rows) {
+    const position = relativePosition(entry.distance, min, max);
+    entry.row.removeAttribute(BAND_ATTRIBUTE);
+    paint(entry, gradientColor(position), `${entry.distance.toFixed(1)} fields (${Math.round(position * 100)}% of the way from closest to furthest)`);
+  }
+  return { mode: 'relative', min, max };
+}
+
+// Colours each row by its distance and returns what the legend needs.
+export function applyColours(document, rows, settings) {
+  writeStyles(document);
+  return settings.mode === 'relative' ? applyRelative(rows) : applyFixed(rows, settings.limits);
+}
+
+function legendHtml(result, rowCount) {
+  if (rowCount === 0) return '<li>No supporting villages.</li>';
+  if (result.mode === 'relative') {
+    return `<li style="background-color: ${gradientColor(0)}">Closest: <strong>${result.min.toFixed(1)}</strong> fields</li><li class="support-distance-scale" aria-hidden="true"></li><li style="background-color: ${gradientColor(1)}">Furthest: <strong>${result.max.toFixed(1)}</strong> fields</li>`;
+  }
+  return result.counts.map((count, band) => `<li style="background-color: ${bandColor(band, result.counts.length)}">${escapeHtml(bandLabel(band, result.limits, 'fields'))}: <strong>${count}</strong></li>`).join('');
+}
+
+// Shows the legend and colour settings above the Defenses form, and colours its rows.
+// The panel sits outside the game's form, so pressing Enter in it can never submit "Send back".
+export function mountSupportPanel(document, { rows, origin = null, store }) {
+  const table = document.getElementById(TABLE_ID);
+  if (!table) throw new Error('The Defenses table was not found. Open the rally point Troops tab.');
+  document.getElementById(PANEL_ID)?.remove();
+  const panel = document.createElement('div');
+  panel.id = PANEL_ID;
+  const from = origin?.coord ? ` from (${escapeHtml(origin.coord)})` : '';
+  panel.innerHTML = `
+    <p><strong>Support distance</strong>${from}: ${rows.length} supporting ${rows.length === 1 ? 'village' : 'villages'}.</p>
+    <ul data-legend aria-label="Colour legend"></ul>
+    <form data-settings>
+      <fieldset>
+        <legend hidden>Colours</legend>
+        <label><input type="radio" name="mode" value="relative"> Relative to this village</label>
+        <label><input type="radio" name="mode" value="fixed"> Fixed limits</label>
+      </fieldset>
+      <span data-fixed>
+        <label>Band limits (fields) <input name="limits" autocomplete="off"></label>
+        <button type="submit" class="btn">Save</button>
+        <button type="button" class="btn" data-reset>Default</button>
+      </span>
+      <span data-status role="status" aria-live="polite"></span>
+    </form>`;
+  (table.closest('form') ?? table).before(panel);
+
+  const input = panel.querySelector('input[name=limits]');
+  const status = panel.querySelector('[data-status]');
+  const legend = panel.querySelector('[data-legend]');
+  const fixedControls = panel.querySelector('[data-fixed]');
+  let settings = store.load();
+  const show = () => {
+    for (const radio of panel.querySelectorAll('input[name=mode]')) radio.checked = radio.value === settings.mode;
+    fixedControls.hidden = settings.mode !== 'fixed';
+    input.value = formatBandLimits(settings.limits);
+    legend.innerHTML = legendHtml(applyColours(document, rows, settings), rows.length);
+  };
+  // Applies the new settings even if they cannot be stored, and says whether they were stored.
+  const save = (next, message) => {
+    let saved = true;
+    try {
+      settings = store.save(next);
+      status.textContent = message;
+    } catch (error) {
+      settings = next;
+      status.textContent = error.message;
+      saved = false;
+    }
+    show();
+    return saved;
+  };
+  show();
+
+  for (const radio of panel.querySelectorAll('input[name=mode]')) {
+    radio.addEventListener('change', () => save({ ...settings, mode: radio.value }, ''));
+  }
+  panel.querySelector('[data-settings]').addEventListener('submit', (event) => {
+    event.preventDefault();
+    let limits;
+    try {
+      limits = parseBandLimits(input.value);
+    } catch (error) {
+      status.textContent = error.message;
+      return;
+    }
+    if (save({ ...settings, limits }, 'Saved.')) notifyTribalWarsUI(document, 'success', 'Support distance: limits saved.');
+  });
+  panel.querySelector('[data-reset]').addEventListener('click', () => save({ ...settings, limits: [...DEFAULT_LIMITS] }, 'Default limits restored.'));
+  return panel;
+}

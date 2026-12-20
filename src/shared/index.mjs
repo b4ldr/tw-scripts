@@ -7,3 +7,5 @@ export { parseCoordinates, parseLastCoordinates, fieldDistance, travelMinutes, f
 export { parseWorldXml, fetchWorldData, createWorldDataLoader, describeWorld } from './world-config.mjs';
 export { BUILDINGS, RESOURCE_BUILDINGS, buildingName, minimumLevel, isCatapultTarget } from './buildings.mjs';
 export { parseReport, parseSpyBuildings, parseUnitTable, getReportId } from './report.mjs';
+export { parseVillageAnchor } from './village-anchor.mjs';
+export { parseBandLimits, isValidBandLimits, formatBandLimits, distanceBand, bandColor, gradientColor, relativePosition, bandLabel, MAX_BAND_LIMITS } from './distance-bands.mjs';

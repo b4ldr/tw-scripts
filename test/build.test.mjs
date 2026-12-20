@@ -30,6 +30,15 @@ test('builds one standalone, versioned script per entry plus the shared bundle',
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(alerts, ['Farm Shaper: Tribal Wars game data is unavailable. Run this script inside the game.']);
 
+  // Off the rally point Troops tab, Support Distance goes there instead of running.
+  const support = await readFile(join(outputDirectory, 'scripts', 'support-distance', 'support-distance.js'), 'utf8');
+  const supportWindow = new Window({ url: 'https://world.example/game.php?village=7&screen=overview' });
+  const destinations = [];
+  supportWindow.location.assign = (url) => destinations.push(url);
+  supportWindow.alert = (message) => assert.fail(`Unexpected alert: ${message}`);
+  supportWindow.eval(support);
+  assert.deepEqual(destinations, ['https://world.example/game.php?village=7&mode=units&screen=place']);
+
   const shared = await readFile(join(outputDirectory, 'shared', 'tribal-wars.js'), 'utf8');
   const scope = createContext({ URLSearchParams });
   runInContext(shared, scope);
@@ -38,6 +47,9 @@ test('builds one standalone, versioned script per entry plus the shared bundle',
   assert.equal(typeof scope.TwScriptsCore.postGameAction, 'function');
   assert.equal(typeof scope.TwScriptsCore.parseReport, 'function');
   assert.equal(typeof scope.TwScriptsCore.createWorldDataLoader, 'function');
+  assert.equal(typeof scope.TwScriptsCore.parseVillageAnchor, 'function');
+  assert.equal(scope.TwScriptsCore.distanceBand(15, [10, 20]), 1);
+  assert.equal(scope.TwScriptsCore.relativePosition(15, 10, 20), 0.5);
 });
 
 test('the village renamer loads through $.getScript like a quickbar link without sending requests', async (context) => {
@@ -72,8 +84,9 @@ test('assembles the published site with the landing page, scripts and mock pages
   const site = await buildSite({ siteDirectory: join(projectDirectory, '_site'), logLevel: 'silent' });
   for (const path of [
     'index.html', 'landing.mjs', 'site.css', '.nojekyll',
-    'js/scripts/farm-shaper/farm-shaper.js', 'js/scripts/village-renamer/village-renamer.js', 'js/shared/tribal-wars.js',
+    'js/scripts/farm-shaper/farm-shaper.js', 'js/scripts/support-distance/support-distance.js', 'js/scripts/village-renamer/village-renamer.js', 'js/shared/tribal-wars.js',
     'test-site/farm-shaper-test.html', 'test-site/farm-shaper-mock.mjs', 'test-site/village-renamer-test.html',
+    'test-site/support-distance-test.html', 'test-site/support-distance-mock.mjs', 'test/fixtures/support-distance/units-home.html',
     'src/scripts/farm-shaper/report-ui.mjs', 'src/shared/report.mjs',
     'test/fixtures/farm-shaper/scout-report.html', 'test/fixtures/village-renamer/village_names.txt',
   ]) await access(join(site, path));

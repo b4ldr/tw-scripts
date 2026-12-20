@@ -1,15 +1,17 @@
 # Tribal Wars Scripts
 
-Quickbar scripts for Tribal Wars: Farm Shaper and Village Renamer. The published site at https://b4ldr.github.io/tw-scripts/ lists each script with a **Copy** button for its quickbar code and links to mock test pages that never contact the game.
+Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance and Village Renamer. The published site at https://b4ldr.github.io/tw-scripts/ lists each script with a **Copy** button for its quickbar code and links to mock test pages that never contact the game.
 
 ## Project layout
 
 - `src/shared/`: reusable Tribal Wars utilities.
 - `src/scripts/village-renamer/`: village-renaming modules and entry points.
 - `src/scripts/farm-shaper/`: farm-shaping modules and entry point.
+- `src/scripts/support-distance/`: support-distance modules and entry point.
 - `test/shared/` and `test/scripts/<script-name>/`: automated tests for each area.
 - `test/fixtures/village-renamer/`: real-world village-name test data.
 - `test/fixtures/farm-shaper/`: simplified scout-report markup (not captured from a live world).
+- `test/fixtures/support-distance/`: the Defenses table of a rally point Troops tab, saved from a live world, trimmed to 25 villages, with the player name, player ID and form token replaced.
 - `test-site/`: mock test pages and simulated game data.
 - `site/`: the landing page.
 - `scripts/`: build tooling.
@@ -24,7 +26,7 @@ For a new script, add its modules and entry point under `src/scripts/<script-nam
 
 `src/shared/` holds code any script can import:
 
-- `game-page.mjs`: detect the current game screen and build game URLs that keep the village and sitter context.
+- `game-page.mjs`: detect the current game screen (optionally also a mode, such as `{ mode: 'units' }`) and build game URLs that keep the village and sitter context.
 - `game-request.mjs`: send game AJAX actions.
 - `game-data.mjs`: read `game_data` (world, current village).
 - `tribal-wars-ui.mjs`: open a dialog through the game's `Dialog` API (or a native dialog), show game success/error messages, escape HTML.
@@ -33,6 +35,8 @@ For a new script, add its modules and entry point under `src/scripts/<script-nam
 - `report.mjs`: parse an opened report (villages, defending units, scouted buildings).
 - `buildings.mjs`: building names, minimum levels and catapult rules.
 - `coordinates.mjs`: parse coordinates, distances and travel times.
+- `village-anchor.mjs`: read a game village link (`.village_anchor`): village ID, owner ID, label and coordinates.
+- `distance-bands.mjs`: parse and check band limits such as `10, 20, 40`, find a distance's band and its label, place a distance between the closest and furthest of a set, and give green-to-red colours for bands or positions.
 
 To preview the whole published site locally, build it and serve `_site/`:
 
@@ -41,7 +45,7 @@ npm run build
 npm run serve
 ```
 
-Then open http://127.0.0.1:8000/ for the landing page. While working on the mock pages you can instead serve the repository root (`python3 -m http.server 8000 --bind 127.0.0.1`), so source changes show up without a rebuild, and open http://127.0.0.1:8000/test-site/farm-shaper-test.html or http://127.0.0.1:8000/test-site/village-renamer-test.html.
+Then open http://127.0.0.1:8000/ for the landing page. While working on the mock pages you can instead serve the repository root (`python3 -m http.server 8000 --bind 127.0.0.1`), so source changes show up without a rebuild, and open http://127.0.0.1:8000/test-site/farm-shaper-test.html, http://127.0.0.1:8000/test-site/support-distance-test.html or http://127.0.0.1:8000/test-site/village-renamer-test.html.
 
 The Village Renamer mock page reads its village names from `test/fixtures/village-renamer/village_names.txt`. Village IDs and coordinates are synthetic.
 
@@ -83,6 +87,31 @@ Requests are sequential, with a minimum 200 ms between request starts. If a resp
 To restore, select a backup under **Saved backups**, choose **Preview restore**, and review the current and saved names before confirming **Restore names**. Villages are matched by ID. Every village in the backup must be present on the current page; otherwise no restore is attempted. Current names are not automatically backed up before restoring; use **Save names locally** first if you want to keep them. Restores use the same sequential, stop-on-error behavior and should also be verified after reloading.
 
 Bulk renaming and restoration have only been tested with a mock transport, and the pause does not establish compliance with game rules. Verify the rules and start with a small group. Pagination, full game error responses, and bulk behavior in a live world remain unverified.
+
+## Support Distance
+
+The build creates `js/scripts/support-distance/support-distance.js`. Quickbar link:
+
+```js
+javascript:$.getScript('https://b4ldr.github.io/tw-scripts/js/scripts/support-distance/support-distance.js');
+```
+
+**Where:** the rally point **Troops** tab (`screen=place&mode=units`). From any other page it opens that tab for the current village (keeping the sitter context); click the link again there.
+
+**What it does:** it colours each row of the **Defenses** table (`#units_home`), the troops other villages have sent to support this one, by how far away the supporting village is, from green (close) to red (far). A panel above the table shows the colour legend. Hover over a row's distance to see the exact value and where it falls. The rows for this village's own troops and the totals are left alone. Running it again replaces the panel and recolours the rows.
+
+**Distance:** the straight-line distance in fields between the current village (`game_data.village`) and the coordinates in the supporting village's link. It matches the game's own distance column, which is rounded to one decimal place. If the current village is unknown, the script uses that column instead. It sends no requests: everything comes from the page.
+
+**Colour modes:** choose one in the panel. The choice is saved straight away.
+
+- **Relative to this village** (the default): the closest supporting village is green, the furthest red, and the rest are shaded by where they fall between the two. The legend shows the closest and furthest distances. One far outlier pushes everything else towards green.
+- **Fixed limits**: colour bands with set limits, so a colour always means the same distance. **Band limits (fields)** takes up to 8 increasing upper limits. The default `10, 20, 40, 70, 100` gives six bands: up to 10, 10–20, 20–40, 40–70, 70–100 and over 100 fields. A distance exactly on a limit belongs to the closer band. The colours spread evenly from green to red over however many bands there are. The legend shows how many villages are in each band. **Save** keeps the limits; **Default** restores the standard limits.
+
+The mode and limits are saved for the current world in this browser's localStorage. Switching to Relative keeps your limits for when you switch back to Fixed. The panel sits outside the game's form, so pressing Enter in it can't trigger **Send back**.
+
+**Limits:** the colours are by distance, not travel time, so they don't take the slowest unit in each support into account. Only the Defenses table is coloured, not **Troops in transit** or **Troops in my other villages**. The table's markup comes from a page saved in a live world (en158), but the script has only been run on mock pages. Two things are still unverified in game: that the colours override the game's own table styles (they use `!important`), and the layout with the **Defensive strength** and **Offensive strength** views.
+
+**Testing without the game.** Open the [mock rally point](https://b4ldr.github.io/tw-scripts/test-site/support-distance-test.html), or http://127.0.0.1:8000/test-site/support-distance-test.html locally, and choose **Run Support Distance**. To try your own page, run `copy(document.querySelector('#units_home').closest('form').outerHTML)` in the browser console on the Troops tab in the game, open **Try your own table**, paste the result, enter that village's coordinates and choose **Use pasted table**. The mock saves limits under `mock-world`, never contacts the game, and runs only on localhost or the published GitHub Pages site. **Reset mock** clears it.
 
 ## Farm shaper
 

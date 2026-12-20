@@ -8,10 +8,11 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 // One standalone in-game script per entry: built to js/scripts/<name>/<name>.js.
 export const SCRIPT_ENTRIES = {
   'farm-shaper': 'src/scripts/farm-shaper/entry.mjs',
+  'support-distance': 'src/scripts/support-distance/entry.mjs',
   'village-renamer': 'src/scripts/village-renamer/entry.mjs',
 };
 
-const version = '0.2.1';
+const version = '0.3.0';
 const banner = { js: `// Version: ${version}` };
 
 // Everything GitHub Pages serves is assembled here; it is build output and is not committed.

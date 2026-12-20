@@ -1,5 +1,9 @@
-export function isGameScreen(location, screen) {
-  return location.pathname === '/game.php' && new URLSearchParams(location.search).get('screen') === screen;
+// `parameters` must also match, for example { mode: 'units' } for one tab of a screen.
+export function isGameScreen(location, screen, parameters = {}) {
+  if (location.pathname !== '/game.php') return false;
+  const search = new URLSearchParams(location.search);
+  if (search.get('screen') !== screen) return false;
+  return Object.entries(parameters).every(([key, value]) => search.get(key) === String(value));
 }
 
 export function getGameScreenUrl(location, screen, parameters = {}) {
@@ -19,7 +23,7 @@ export function getGameScreenUrl(location, screen, parameters = {}) {
 }
 
 export function ensureGameScreen(window, screen, parameters = {}) {
-  if (isGameScreen(window.location, screen)) return true;
+  if (isGameScreen(window.location, screen, parameters)) return true;
   window.location.assign(getGameScreenUrl(window.location, screen, parameters));
   return false;
 }
