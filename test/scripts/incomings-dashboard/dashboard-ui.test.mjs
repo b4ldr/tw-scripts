@@ -23,45 +23,44 @@ function setup({ previous = null, send = () => assert.fail('Unexpected request')
   const dashboard = mountDashboard({ window, storage, send, getToken: () => 'test-token', villageId: '1814', world: 'en158', loadNightBonus });
   const panel = window.document.getElementById(PANEL_ID);
   const click = (selector) => panel.querySelector(selector).click();
-  const visibleAttacks = () => window.document.querySelectorAll('#incomings_table tr:not([data-incomings-hidden]) .quickedit').length;
   const choose = async (index, value) => {
     const menu = window.document.querySelectorAll('select.incomings-dashboard-tag')[index];
     menu.value = value;
     menu.dispatchEvent(new window.Event('change', { bubbles: true }));
     await new Promise((resolve) => setTimeout(resolve, 0));
   };
-  const setView = (id, value) => {
-    const select = panel.querySelector(`select[data-view="${id}"]`);
-    select.value = value;
-    select.dispatchEvent(new window.Event('change', { bubbles: true }));
-  };
-  return { window, document: window.document, dashboard, panel, click, storage, visibleAttacks, choose, setView };
+  return { window, document: window.document, dashboard, panel, click, storage, choose };
 }
 
 const categoryRow = (panel, id) => panel.querySelector(`[data-categories] tr[data-category="${id}"]`);
-const count = (panel, id) => categoryRow(panel, id).cells[3].textContent;
+const count = (dashboard, id) => dashboard.state.last.counts[id];
+const summary = (panel) => panel.querySelector('[data-summary]').textContent.replace(/\s+/g, ' ').trim();
 
-test('shows only what has been tagged: nothing until you tag an attack', () => {
+test('starts as one summary line with the settings folded away; nothing tagged, nothing coloured', () => {
   const { panel, document } = setup();
   assert.equal(panel.nextElementSibling, document.getElementById('incomings_form'));
-  assert.equal(panel.querySelector('[data-summary]').textContent, '103 attacks on 11 villages on this page, 103 shown.');
-  assert.deepEqual([...panel.querySelectorAll('[data-categories] tr[data-category]')].map((row) => [row.cells[1].textContent, row.cells[2].textContent, row.cells[3].textContent]), [
-    ['Snipe', '[SNIPE]', '0'], ['Dodge', '[DODGE]', '0'], ['Needs support', '[SUPPORT]', '0'], ['Recap', '[RECAP]', '0'], ['Night bonus', 'automatic', '0'],
+  assert.equal(panel.querySelector('strong').textContent, 'Incoming tags');
+  assert.equal(summary(panel), '103 attacks');
+  assert.equal(panel.querySelector('[data-action="sort"]').textContent, 'Sort by village, then arrival');
+  const settings = panel.querySelector('details[data-settings]');
+  assert.equal(settings.open, false, 'minimised by default');
+  assert.equal(settings.querySelector('summary').textContent, 'Settings');
+  assert.deepEqual([...panel.querySelectorAll('[data-categories] tr[data-category]')].map((row) => [row.cells[1].textContent, row.cells[2].textContent]), [
+    ['Snipe', '[SNIPE]'], ['Dodge', '[DODGE]'], ['Needs support', '[SUPPORT]'], ['Recap', '[RECAP]'],
   ]);
-  assert.equal(categoryRow(panel, 'night').querySelector('[data-action="edit"]'), null, 'the night bonus is not edited');
+  assert.equal(panel.querySelectorAll('select, input[type=search]').length, 0, 'no filters');
   assert.equal(colouredRows(document), 0, 'nothing tagged, nothing coloured, though the page has watchtower sizes');
   const menu = document.querySelector('#incomings_table select.incomings-dashboard-tag');
   assert.deepEqual([...menu.options].map((option) => option.textContent), ['Tag…', '[SNIPE] Snipe', '[DODGE] Dodge', '[SUPPORT] Needs support', '[RECAP] Recap']);
   assert.equal(menu.getAttribute('name'), null, 'never submitted with the game form');
   assert.equal(document.querySelectorAll('#incomings_table select.incomings-dashboard-tag').length, 103);
-  assert.equal(panel.querySelector('[data-types]'), null);
-  assert.equal(panel.querySelector('[data-words]'), null);
 });
 
 test('labels tagged earlier count on the next run', () => {
-  const { panel, document } = setup({ labels: { 0: '[SNIPE] [DODGE] Ram', 1: '[dodge] Ram', 2: 'Ram [SNIPE]' } });
-  assert.equal(count(panel, 'snipe'), '1');
-  assert.equal(count(panel, 'dodge'), '2');
+  const { panel, document, dashboard } = setup({ labels: { 0: '[SNIPE] [DODGE] Ram', 1: '[dodge] Ram', 2: 'Ram [SNIPE]' } });
+  assert.equal(count(dashboard, 'snipe'), 1);
+  assert.equal(count(dashboard, 'dodge'), 2);
+  assert.equal(summary(panel), '103 attacks · [SNIPE] 1 · [DODGE] 2', 'empty categories are left out');
   const rows = document.querySelectorAll('#incomings_table tr[data-incomings-category]');
   assert.deepEqual([...rows].map((row) => row.getAttribute('data-incomings-category')), ['snipe', 'dodge'], 'the first category in the list gives the colour');
   assert.deepEqual([...document.querySelectorAll('select.incomings-dashboard-tag')[0].options].map((option) => option.textContent).slice(1, 3), ['Remove [SNIPE]', 'Remove [DODGE]']);
@@ -69,7 +68,7 @@ test('labels tagged earlier count on the next run', () => {
 
 test('tags and untags an attack from its row menu, one request per choice', async () => {
   const requests = [];
-  const { panel, choose, document } = setup({ send: okSend(requests) });
+  const { panel, choose, document, dashboard } = setup({ send: okSend(requests) });
   const id = document.querySelectorAll('.quickedit[data-id]')[0].getAttribute('data-id');
   await choose(0, 'add:dodge');
   await choose(0, 'add:support');
@@ -77,13 +76,13 @@ test('tags and untags an attack from its row menu, one request per choice', asyn
   assert.equal(requests[0].url, `/game.php?village=1814&screen=info_command&ajaxaction=edit_other_comment&id=${id}`);
   assert.equal(new URLSearchParams(requests[1].body).get('text'), '[SUPPORT] [DODGE] Ram, Village 1 (564|421) , K45');
   assert.equal(new URLSearchParams(requests[1].body).get('h'), 'test-token');
-  assert.equal(count(panel, 'dodge'), '1');
-  assert.equal(count(panel, 'support'), '1');
+  assert.equal(count(dashboard, 'dodge'), 1);
+  assert.equal(count(dashboard, 'support'), 1);
   assert.equal(document.querySelector(`.quickedit[data-id="${id}"]`).closest('tr').getAttribute('data-incomings-category'), 'dodge', 'Dodge is above Needs support');
   await choose(0, 'remove:dodge');
   assert.equal(new URLSearchParams(requests.at(-1).body).get('text'), '[SUPPORT] Ram, Village 1 (564|421) , K45');
   assert.equal(panel.querySelector('[data-status]').textContent, 'Renamed to "[SUPPORT] Ram, Village 1 (564|421) , K45".');
-  assert.equal(count(panel, 'dodge'), '0');
+  assert.equal(count(dashboard, 'dodge'), 0);
 });
 
 test('a refused rename is reported and the label is kept', async () => {
@@ -103,68 +102,47 @@ test('a rename that would empty the label is refused', async () => {
   assert.equal(panel.querySelector('[data-status]').textContent, 'The label would be empty, so the tag was kept.');
 });
 
-test('marks the attacks landing in your night bonus and counts them as a category', async () => {
-  const { panel, dashboard, document, click, setView, visibleAttacks } = setup({ loadNightBonus: yourNight, labels: { 0: '[SNIPE] Ram' } });
-  assert.equal(panel.querySelector('[data-night]').textContent, 'Night bonus: loading your settings…');
-  assert.equal(count(panel, 'night'), '0');
+test('marks the attacks landing in your night bonus and counts them in the summary', async () => {
+  const { panel, dashboard, document, click } = setup({ loadNightBonus: yourNight, labels: { 0: '[SNIPE] Ram' } });
+  assert.equal(summary(panel), '103 attacks · [SNIPE] 1 · night bonus: loading…');
   await dashboard.ready;
-  assert.equal(panel.querySelector('[data-night]').textContent, 'Your night bonus: 22:00–06:00 server time, from your settings.');
-  assert.equal(count(panel, 'night'), '15');
+  assert.equal(summary(panel), '103 attacks · [SNIPE] 1 · night bonus 15 (22:00–06:00)');
   const badges = [...document.querySelectorAll('#incomings_table .incomings-dashboard-night')];
   assert.equal(badges.length, 15);
   assert.ok(badges.every((badge) => /(22|23):\d\d:\d\d/.test(badge.parentElement.textContent)));
   assert.equal(badges[0].title, 'Lands during the night bonus (22:00–06:00, server time)');
   assert.equal(colouredRows(document), 1, 'only the tagged row is coloured, not the night bonus');
-  assert.equal(document.querySelector('#incomings_table tr[data-incomings-category]').getAttribute('data-incomings-category'), 'snipe');
-  assert.equal(categoryRow(panel, 'night').cells[0].textContent, 'night');
   assert.doesNotMatch(document.getElementById('incomings-dashboard-rows-style').textContent, /"night"/);
   click('[data-action="sort"]');
   assert.equal(document.querySelectorAll('#incomings_table .incomings-dashboard-night').length, 15, 'kept when sorted, not doubled');
-  setView('night', 'hide');
-  assert.equal(visibleAttacks(), 103 - 15);
-  setView('night', 'show');
-  assert.equal(visibleAttacks(), 15);
-  setView('snipe', 'show');
-  assert.equal(visibleAttacks(), 16, 'show only: rows in any category set to it');
+  assert.ok([...document.querySelectorAll('tr.incomings-dashboard-village')].some((row) => /night bonus \d+/.test(row.textContent)));
 });
 
 test('uses the world night bonus, and says when there is none or it cannot be loaded', async () => {
   const world = setup({ loadNightBonus: async () => ({ active: true, startHour: 0, endHour: 8, source: 'world' }) });
   await world.dashboard.ready;
-  assert.equal(world.panel.querySelector('[data-night]').textContent, 'Night bonus: 00:00–08:00 server time, from the world settings.');
+  assert.equal(summary(world.panel), '103 attacks · night bonus 0 (00:00–08:00, world setting)');
   const none = setup({ loadNightBonus: async () => ({ active: false, source: 'world' }) });
   await none.dashboard.ready;
-  assert.equal(none.panel.querySelector('[data-night]').textContent, 'Night bonus: none on this world.');
+  assert.equal(summary(none.panel), '103 attacks · no night bonus on this world');
   const failed = setup({ loadNightBonus: async () => { throw new Error('Settings page request failed (500).'); } });
   await failed.dashboard.ready;
-  assert.equal(failed.panel.querySelector('[data-night]').textContent, 'Night bonus: your settings could not be loaded (Settings page request failed (500).).');
-  assert.equal(count(failed.panel, 'night'), '0');
+  assert.equal(summary(failed.panel), '103 attacks · night bonus not loaded (Settings page request failed (500).)');
+  assert.equal(count(failed.dashboard, 'night'), 0);
 });
 
-test('search narrows the rows; show choices and the sort are saved per world', () => {
-  const first = setup({ labels: { 0: '[SNIPE] Ram' } });
-  first.setView('snipe', 'show');
-  assert.equal(first.visibleAttacks(), 1);
-  first.setView('snipe', 'hide');
-  assert.equal(first.visibleAttacks(), 102);
-  const search = first.panel.querySelector('[data-search]');
-  search.value = 'Village 29 (';
-  search.dispatchEvent(new first.window.Event('input', { bubbles: true }));
-  assert.ok(first.visibleAttacks() >= 1 && first.visibleAttacks() < 10);
+test('the sort is saved per world', () => {
+  const first = setup();
   first.click('[data-action="sort"]');
   assert.equal(first.panel.querySelector('[data-action="sort"]').textContent, 'Game order');
   assert.equal(first.document.querySelectorAll('tr.incomings-dashboard-village').length, 11);
-
-  const second = setup({ previous: first.storage, labels: { 0: '[SNIPE] Ram' } });
-  // happy-dom's select.value misreads a `selected` option written as HTML, so read the option itself.
-  assert.equal(second.panel.querySelector('select[data-view="snipe"] option[selected]').value, 'hide');
-  assert.equal(second.visibleAttacks(), 102, 'the search is not saved');
+  const second = setup({ previous: first.storage });
   assert.equal(second.document.querySelectorAll('tr.incomings-dashboard-village').length, 11);
   second.click('[data-action="sort"]');
   assert.equal(second.document.querySelectorAll('tr.incomings-dashboard-village').length, 0);
 });
 
-test('adds, edits, moves and deletes categories, which only have a name, colour and tag', () => {
+test('adds, edits and deletes categories, which only have a name, colour and tag', () => {
   const { panel, click, window, dashboard } = setup({ labels: { 3: '[WATCH] Ram' } });
   click('[data-action="add"]');
   const form = panel.querySelector('[data-editor]');
@@ -175,17 +153,20 @@ test('adds, edits, moves and deletes categories, which only have a name, colour 
   form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
   const added = dashboard.state.settings.categories.at(-1);
   assert.deepEqual([added.name, added.color, added.tag], ['Watch', '#00ff00', 'WATCH']);
-  assert.equal(count(panel, added.id), '1', 'already tagged attacks count straight away');
+  assert.equal(count(dashboard, added.id), 1, 'already tagged attacks count straight away');
+  assert.equal(dashboard.state.settings.categories.at(-1).id, added.id, 'new categories go at the end');
   assert.equal(panel.querySelector('[data-status]').textContent, 'Saved Watch.');
 
-  click(`[data-action="up"][data-id="${added.id}"]`);
-  assert.equal(dashboard.state.settings.categories.at(-2).id, added.id);
+  assert.equal(panel.querySelector('[data-action="up"]'), null, 'no reordering');
 
   click('[data-action="edit"][data-id="snipe"]');
   const edit = panel.querySelector('[data-editor]');
+  assert.match(edit.textContent, /Attacks already labelled with the old tag are not renamed/);
   edit.querySelector('[name="name"]').value = 'Snipe now';
+  edit.querySelector('[name="tag"]').value = 'SN';
   edit.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
   assert.equal(categoryRow(panel, 'snipe').cells[1].textContent, 'Snipe now');
+  assert.equal(window.document.querySelector('select.incomings-dashboard-tag').options[1].textContent, '[SN] Snipe now', 'the Tag… menus use the new tag');
 
   click('[data-action="edit"][data-id="snipe"]');
   click('[data-editor] [data-action="delete"]');
@@ -221,5 +202,5 @@ test('explains when the table is missing or empty', () => {
   assert.throws(() => mountDashboard({ window, storage: window.localStorage, send: () => {}, getToken: () => 't', villageId: '1', world: 'w' }), /incoming commands table was not found/);
   window.document.body.innerHTML = '<form id="incomings_form"><table id="incomings_table"><tr><th>Command (0)</th></tr></table></form>';
   mountDashboard({ window, storage: window.localStorage, send: () => {}, getToken: () => 't', villageId: '1', world: 'w' });
-  assert.equal(window.document.querySelector('[data-summary]').textContent, 'No incoming attacks on this page.');
+  assert.equal(window.document.querySelector('[data-summary]').textContent, 'no incoming attacks on this page.');
 });

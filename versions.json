@@ -16,8 +16,8 @@
     "hash": "sha256:07cffbeddefa23958ebde29183c30b5b003eab4dd62af71151e74675a59517da"
   },
   "scripts/incomings-dashboard": {
-    "version": "0.1.9",
-    "hash": "sha256:519edc72a76e32bc986ddfe714baf863717503bbc70056b4c08c7b69bc507e9c"
+    "version": "0.1.10",
+    "hash": "sha256:bb6084427b3f5be58d1890eb9eed3bf676f3c99c80f6bfdc1a1bbe0fdb2a65da"
   },
   "scripts/village-renamer": {
     "version": "0.5.0",

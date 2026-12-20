@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
 import { readIncomingCommands } from '../../../src/shared/incomings.mjs';
 import { NIGHT_CATEGORY, matchAll, normalizeCategory } from '../../../src/scripts/incomings-dashboard/categories.mjs';
-import { CATEGORY_ATTRIBUTE, GAP_CLASS, HIDDEN_ATTRIBUTE, VILLAGE_ROW_CLASS, clearTableView, formatArrival, formatGap, renderTable, writeCategoryStyles } from '../../../src/scripts/incomings-dashboard/table-view.mjs';
+import { CATEGORY_ATTRIBUTE, GAP_CLASS, VILLAGE_ROW_CLASS, clearTableView, formatArrival, formatGap, renderTable, writeCategoryStyles } from '../../../src/scripts/incomings-dashboard/table-view.mjs';
 import { addExampleNobleTrain } from '../../../test-site/incomings-examples.mjs';
 
 const fixtureHtml = await readFile(new URL('../../fixtures/watchtower-highlight/incomings.html', import.meta.url), 'utf8');
@@ -16,12 +16,11 @@ function setup() {
   const document = window.document;
   const table = document.getElementById('incomings_table');
   for (const label of [...document.querySelectorAll('.quickedit-label')].filter((element) => /^Noble/.test(element.textContent))) label.textContent = `[NOBLE] ${label.textContent}`;
-  const draw = ({ sorted, categories = [normalizeCategory({ id: 'nobles', tag: 'NOBLE' })], hide = () => false, night = { active: true, startHour: 22, endHour: 6 } }) => {
+  const draw = ({ sorted, categories = [normalizeCategory({ id: 'nobles', tag: 'NOBLE' })], night = { active: true, startHour: 22, endHour: 6 } }) => {
     const commands = readIncomingCommands(document);
     const attacks = commands.filter((command) => command.kind === 'attack');
     const matches = matchAll(categories, attacks, night);
-    const visible = new Map(attacks.map((attack) => [attack, !hide(attack)]));
-    renderTable(document, table, { commands, attacks, categories: [...categories, NIGHT_CATEGORY], matches, visible, sorted, arrivalColumn: 5 });
+    renderTable(document, table, { commands, attacks, categories: [...categories, NIGHT_CATEGORY], matches, sorted, arrivalColumn: 5 });
     return { commands, attacks };
   };
   return { document, table, draw };
@@ -69,15 +68,11 @@ test('sorts by village, then arrival, with a header per village and gaps, then r
   assert.ok(document.body.innerHTML.length > 0);
 });
 
-test('hides rows, and a village header when all its rows are hidden', () => {
+test('clearing removes every change the dashboard made to the table', () => {
   const { table, draw } = setup();
-  draw({ sorted: true, hide: (attack) => !attack.label.startsWith('[NOBLE]') });
-  assert.equal(table.querySelectorAll(`tr[${HIDDEN_ATTRIBUTE}] .quickedit`).length, 99);
-  const shownHeaders = [...table.querySelectorAll(`tr.${VILLAGE_ROW_CLASS}:not([${HIDDEN_ATTRIBUTE}])`)];
-  assert.equal(shownHeaders.length, 1);
-  assert.match(shownHeaders[0].textContent, /4 shown · \[NOBLE\] 4/);
+  draw({ sorted: true });
   clearTableView(table);
-  assert.equal(table.querySelectorAll(`[${HIDDEN_ATTRIBUTE}], [${CATEGORY_ATTRIBUTE}], tr.${VILLAGE_ROW_CLASS}`).length, 0);
+  assert.equal(table.querySelectorAll(`[${CATEGORY_ATTRIBUTE}], tr.${VILLAGE_ROW_CLASS}, .${GAP_CLASS}`).length, 0);
 });
 
 test('category styles are replaced on each draw and skip categories without a colour', () => {
@@ -88,5 +83,5 @@ test('category styles are replaced on each draw and skip categories without a co
   assert.equal(styles.length, 1);
   assert.match(styles[0].textContent, /tr\[data-incomings-category="b"\] > td \{ background-color: #abcdef !important; \}/);
   assert.doesNotMatch(styles[0].textContent, /"a"/);
-  assert.match(styles[0].textContent, /tr\[data-incomings-hidden\] \{ display: none !important; \}/);
+  assert.doesNotMatch(styles[0].textContent, /display: none/, 'no rows are hidden');
 });

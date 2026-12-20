@@ -1,4 +1,4 @@
-// Changes to the game's incoming table: category colours, hidden rows, and the optional "by village, then
+// Changes to the game's incoming table: category colours and the optional "by village, then
 // arrival" order with a header row per village and the gap since the previous attack on that village.
 // Rows stay inside the game's form, so its checkboxes and buttons (Ignore, Label, Request support) still work.
 import { hasTag } from '../../shared/label-tags.mjs';
@@ -7,7 +7,6 @@ import { escapeHtml } from '../../shared/tribal-wars-ui.mjs';
 import { villageKey } from './categories.mjs';
 
 export const CATEGORY_ATTRIBUTE = 'data-incomings-category';
-export const HIDDEN_ATTRIBUTE = 'data-incomings-hidden';
 export const ORDER_ATTRIBUTE = 'data-incomings-order';
 export const VILLAGE_ROW_CLASS = 'incomings-dashboard-village';
 export const GAP_CLASS = 'incomings-dashboard-gap';
@@ -43,7 +42,6 @@ export function writeCategoryStyles(document, categories) {
   style.id = STYLE_ID;
   style.textContent = [
     ...categories.filter(({ color }) => color).map(({ id, color }) => `tr[${CATEGORY_ATTRIBUTE}="${id}"] > td { background-color: ${color} !important; }`),
-    `tr[${HIDDEN_ATTRIBUTE}] { display: none !important; }`,
     `tr.${VILLAGE_ROW_CLASS} > td { background: #c1a264 !important; font-weight: bold; padding-top: 6px; }`,
     `.${GAP_CLASS} { margin-left: 6px; color: #603000; font-size: 90%; }`,
     `.${NIGHT_CLASS} { margin-left: 6px; padding: 0 4px; border-radius: 3px; background: #2b2d5c; color: #fff; font-size: 85%; }`,
@@ -55,9 +53,8 @@ export function writeCategoryStyles(document, categories) {
 export function clearTableView(table) {
   for (const row of table.querySelectorAll(`tr.${VILLAGE_ROW_CLASS}`)) row.remove();
   for (const element of table.querySelectorAll(`.${GAP_CLASS}, .${TAG_MENU_CLASS}, .${NIGHT_CLASS}`)) element.remove();
-  for (const row of table.querySelectorAll(`tr[${CATEGORY_ATTRIBUTE}], tr[${HIDDEN_ATTRIBUTE}]`)) {
+  for (const row of table.querySelectorAll(`tr[${CATEGORY_ATTRIBUTE}]`)) {
     row.removeAttribute(CATEGORY_ATTRIBUTE);
-    row.removeAttribute(HIDDEN_ATTRIBUTE);
   }
 }
 
@@ -82,14 +79,13 @@ function placeRows(rows, anchor) {
   for (const row of rows) anchor.parentNode.insertBefore(row, anchor);
 }
 
-// "Home 030 (455|515) K54 · 20 attacks · 4 shown · [SNIPE] 2 · night bonus 3 · first today 19:47:53:868"
-function villageRow(document, columns, attacks, shown, categories, matches) {
+// "Home 030 (455|515) K54 · 20 attacks · [SNIPE] 2 · night bonus 3 · first today 19:47:53:868"
+function villageRow(document, columns, attacks, categories, matches) {
   const row = document.createElement('tr');
   row.className = VILLAGE_ROW_CLASS;
   const cell = document.createElement('td');
   cell.colSpan = columns;
   const parts = [`${attacks.length} attack${attacks.length === 1 ? '' : 's'}`];
-  if (shown !== attacks.length) parts.push(`${shown} shown`);
   for (const category of categories) {
     const count = attacks.filter((attack) => matches.get(attack)?.includes(category.id)).length;
     if (count) parts.push(`${category.tag ? `[${category.tag}]` : category.name.toLowerCase()} ${count}`);
@@ -97,15 +93,13 @@ function villageRow(document, columns, attacks, shown, categories, matches) {
   parts.push(`first ${formatArrival(attacks[0].arrivesAt)}`);
   cell.innerHTML = `${escapeHtml(attacks[0].target?.label ?? '?')} <span style="font-weight:normal">· ${escapeHtml(parts.join(' · '))}</span>`;
   row.append(cell);
-  if (shown === 0) row.setAttribute(HIDDEN_ATTRIBUTE, '');
   return row;
 }
 
-// Draws the table for one state of the dashboard.
+// Draws the table.
 // commands: every command row (from readIncomingCommands, so in the table's current order); attacks: the
-// attack rows; categories: every category, the night bonus included; matches: attack → category ids;
-// visible: attack → boolean.
-export function renderTable(document, table, { commands, attacks, categories = [], matches, visible, sorted, arrivalColumn }) {
+// attack rows; categories: every category, the night bonus included; matches: attack → category ids.
+export function renderTable(document, table, { commands, attacks, categories = [], matches, sorted, arrivalColumn }) {
   clearTableView(table);
   rememberGameOrder(commands);
   if (!commands.length) return;
@@ -118,7 +112,6 @@ export function renderTable(document, table, { commands, attacks, categories = [
     // Only categories you tag with colour a row; automatic ones (the night bonus) are shown by a badge instead.
     const first = (matches.get(attack) ?? []).find((id) => categories.some((category) => category.id === id && !category.automatic));
     if (first) attack.row.setAttribute(CATEGORY_ATTRIBUTE, first);
-    if (!visible.get(attack)) attack.row.setAttribute(HIDDEN_ATTRIBUTE, '');
   }
 
   if (!sorted) {
@@ -132,8 +125,7 @@ export function renderTable(document, table, { commands, attacks, categories = [
       groups.get(villageKey(attack)).push(attack);
     }
     for (const group of groups.values()) {
-      const shown = group.filter((attack) => visible.get(attack)).length;
-      placeholder.parentNode.insertBefore(villageRow(document, columns, group, shown, categories, matches), placeholder);
+      placeholder.parentNode.insertBefore(villageRow(document, columns, group, categories, matches), placeholder);
       let previous = null;
       for (const attack of group) {
         const cell = attack.row.cells[arrivalColumn];

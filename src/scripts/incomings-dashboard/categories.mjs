@@ -4,12 +4,12 @@ import { inNightBonus } from '../../shared/night-bonus.mjs';
 // Categories are chosen by the user: an attack is in a category when its label carries the category's tag
 // ("[SNIPE] Ram …"), set with the Tag… menu and kept in the game. The one automatic category is the night
 // bonus, worked out from the player's night bonus setting.
-export const VIEW_MODES = ['any', 'show', 'hide'];
 export const NIGHT_ID = 'night';
 // It has no colour: attacks in it get a "night bonus" badge, so row colours only ever mean a tag you set.
 export const NIGHT_CATEGORY = { id: NIGHT_ID, name: 'Night bonus', color: null, tag: '', automatic: true };
 
 // Starting tags only: nothing is put in them until you tag an attack. Rename or delete them freely.
+// List order decides the colour when an attack has several tags; new categories go at the end.
 export const DEFAULT_CATEGORIES = [
   { id: 'snipe', name: 'Snipe', color: '#e04fb0', tag: 'SNIPE' },
   { id: 'dodge', name: 'Dodge', color: '#ffe14d', tag: 'DODGE' },
@@ -34,9 +34,7 @@ export function normalizeCategory(raw = {}) {
 export function normalizeSettings(raw) {
   const categories = (Array.isArray(raw?.categories) ? raw.categories : DEFAULT_CATEGORIES).map((category) => normalizeCategory(category));
   const unique = categories.filter((category, index) => categories.findIndex((other) => other.id === category.id) === index);
-  const ids = [...unique.map(({ id }) => id), NIGHT_ID];
-  const view = Object.fromEntries(ids.map((id) => [id, VIEW_MODES.includes(raw?.view?.[id]) ? raw.view[id] : 'any']));
-  return { categories: unique, view, sorted: raw?.sorted === true };
+  return { categories: unique, sorted: raw?.sorted === true };
 }
 
 export const villageKey = (command) => command.target?.id || command.target?.label || '';
@@ -49,18 +47,4 @@ export function matchAll(categories, attacks, night = null) {
     if (inNightBonus(attack.arrivalTime, night)) ids.push(NIGHT_ID);
     return [attack, ids];
   }));
-}
-
-// Shown unless it is in a category set to "hide", or some category is set to "show" and it is in none of them.
-export function isVisible(categoryIds, view) {
-  if (categoryIds.some((id) => view[id] === 'hide')) return false;
-  const shown = Object.keys(view).filter((id) => view[id] === 'show');
-  return shown.length === 0 || categoryIds.some((id) => shown.includes(id));
-}
-
-// Free-text search over the label, both villages and the attacker's name.
-export function matchesSearch(attack, text) {
-  const needle = String(text ?? '').trim().toLowerCase();
-  if (!needle) return true;
-  return [attack.label, attack.target?.label, attack.origin?.label, attack.player?.name].some((value) => String(value ?? '').toLowerCase().includes(needle));
 }

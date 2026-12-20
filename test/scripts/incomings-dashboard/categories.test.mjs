@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_CATEGORIES, NIGHT_ID, isVisible, matchAll, matchesSearch, normalizeCategory, normalizeSettings, villageKey } from '../../../src/scripts/incomings-dashboard/categories.mjs';
+import { DEFAULT_CATEGORIES, NIGHT_ID, matchAll, normalizeCategory, normalizeSettings, villageKey } from '../../../src/scripts/incomings-dashboard/categories.mjs';
 
 const at = (h, m = 0) => (h * 60 + m) * 60000;
 const attack = (fields) => ({ label: 'Ram', player: { name: 'Player 1' }, target: { id: '1', label: 'Home (1|1)' }, arrivalTime: at(12), ...fields });
@@ -22,22 +22,8 @@ test('nothing is put in a category automatically', () => {
   assert.deepEqual(Object.keys(normalizeCategory(DEFAULT_CATEGORIES[0])).sort(), ['color', 'id', 'name', 'tag']);
 });
 
-test('show and hide decide what is visible', () => {
-  assert.equal(isVisible(['snipe'], { snipe: 'any', night: 'any' }), true);
-  assert.equal(isVisible([], { snipe: 'show' }), false);
-  assert.equal(isVisible(['snipe', NIGHT_ID], { snipe: 'show', night: 'hide' }), false, 'hide wins');
-  assert.equal(isVisible([NIGHT_ID], { night: 'show' }), true);
-  assert.equal(isVisible([], { night: 'hide' }), true);
-});
-
-test('searches labels, villages and players', () => {
-  const item = attack({ origin: { label: 'Far (9|9)' } });
-  assert.equal(matchesSearch(item, ''), true);
-  assert.equal(matchesSearch(item, 'far'), true);
-  assert.equal(matchesSearch(item, 'player 1'), true);
-  assert.equal(matchesSearch(item, 'home (1'), true);
-  assert.equal(matchesSearch(item, 'noble'), false);
-  assert.equal(villageKey(item), '1');
+test('villages are keyed by ID, else by label', () => {
+  assert.equal(villageKey(attack({})), '1');
   assert.equal(villageKey({ target: { label: 'X' } }), 'X');
 });
 
@@ -49,10 +35,9 @@ test('cleans up stored and edited categories', () => {
   assert.equal(category.tag, 'Ab');
   assert.equal(normalizeCategory({ name: 'Watch list' }).tag, 'WATCH LIST', 'a missing tag comes from the name');
   assert.match(normalizeCategory({ id: NIGHT_ID }).id, /^c-/, 'night is reserved');
-  const settings = normalizeSettings({ categories: [{ id: 'x', tag: 'X' }, { id: 'x' }], view: { x: 'show', y: 'hide', night: 'hide' }, sorted: 'yes', types: ['ram'] });
+  const settings = normalizeSettings({ categories: [{ id: 'x', tag: 'X' }, { id: 'x' }], view: { x: 'show' }, sorted: 'yes' });
   assert.equal(settings.categories.length, 1);
-  assert.deepEqual(settings.view, { x: 'show', night: 'hide' });
   assert.equal(settings.sorted, false);
-  assert.deepEqual(Object.keys(settings).sort(), ['categories', 'sorted', 'view']);
+  assert.deepEqual(Object.keys(settings).sort(), ['categories', 'sorted']);
   assert.equal(normalizeSettings(null).categories.length, 4);
 });

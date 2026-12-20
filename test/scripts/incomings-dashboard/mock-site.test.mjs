@@ -28,7 +28,7 @@ test('shows the saved page with example attacks and runs the dashboard without c
   assert.equal(window.document.querySelectorAll('#incomings_table tr[data-incomings-category]').length, 4, 'only the tagged examples are coloured');
   assert.equal(window.document.querySelectorAll('#incomings_table tr[data-watchtower-size]').length, 0);
   await dashboard.ready;
-  assert.equal(window.document.querySelector('#incomings-dashboard [data-night]').textContent, 'Your night bonus: 22:00–06:00 server time, from your settings.');
+  assert.equal(window.document.querySelector('#incomings-dashboard [data-summary]').textContent.replace(/\s+/g, ' ').trim(), '103 attacks · [SNIPE] 2 · [DODGE] 1 · [SUPPORT] 1 · night bonus 15 (22:00–06:00)');
   assert.equal(dashboard.state.last.counts.night, 15);
   await dashboard.tag(dashboard.state.last.attacks[0].id, 'add:snipe');
   assert.equal(transport.requests.length, 1);
