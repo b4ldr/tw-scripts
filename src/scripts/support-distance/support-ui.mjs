@@ -1,6 +1,7 @@
 import { DEFAULT_RED_DISTANCE, FIXED_STEPS } from './settings.mjs';
 import { bandColor, bandLabel, deriveBandLimits, distanceBand, gradientColor, parseMaxDistance, relativePosition } from '../../shared/distance-bands.mjs';
 import { escapeHtml, notifyTribalWarsUI } from '../../shared/tribal-wars-ui.mjs';
+import { tickRows } from '../../shared/row-checkboxes.mjs';
 
 export const PANEL_ID = 'support-distance';
 const STYLE_ID = 'support-distance-style';
@@ -98,6 +99,7 @@ export function mountSupportPanel(document, { table, rows, summary, store }) {
         <label>Red above (fields) <input name="redDistance" inputmode="decimal" autocomplete="off"></label>
         <button type="submit" class="btn">Save</button>
         <button type="button" class="btn" data-reset>Default</button>
+        <button type="button" class="btn" data-select-green title="Tick the green rows and untick the rest. Nothing is sent until you click the game's own button.">Select green</button>
       </span>
       <span data-status role="status" aria-live="polite"></span>
     </form>`;
@@ -145,5 +147,12 @@ export function mountSupportPanel(document, { table, rows, summary, store }) {
     if (save({ ...settings, redDistance }, 'Saved.')) notifyTribalWarsUI(document, 'success', 'Support distance: red distance saved.');
   });
   panel.querySelector('[data-reset]').addEventListener('click', () => save({ ...settings, redDistance: DEFAULT_RED_DISTANCE }, 'Default restored.'));
+  // Green is the closest band of Fixed mode, so the button is only shown there. It only ticks the
+  // game's own checkboxes: the user still clicks Send back or Withdraw.
+  panel.querySelector('[data-select-green]').addEventListener('click', () => {
+    const green = new Set(rows.filter((entry) => entry.row.getAttribute(BAND_ATTRIBUTE) === '0').map((entry) => entry.row));
+    const ticked = tickRows(rows.map((entry) => entry.row), (row) => green.has(row));
+    status.textContent = ticked === 1 ? '1 green row selected.' : `${ticked} green rows selected.`;
+  });
   return panel;
 }

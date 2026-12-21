@@ -8,11 +8,11 @@ import { villageKey } from './categories.mjs';
 
 export const CATEGORY_ATTRIBUTE = 'data-incomings-category';
 export const ORDER_ATTRIBUTE = 'data-incomings-order';
-export const VILLAGE_ROW_CLASS = 'incomings-dashboard-village';
-export const GAP_CLASS = 'incomings-dashboard-gap';
-export const TAG_MENU_CLASS = 'incomings-dashboard-tag';
-export const NIGHT_CLASS = 'incomings-dashboard-night';
-const STYLE_ID = 'incomings-dashboard-rows-style';
+export const VILLAGE_ROW_CLASS = 'incoming-tagger-village';
+export const GAP_CLASS = 'incoming-tagger-gap';
+export const TAG_MENU_CLASS = 'incoming-tagger-tag';
+export const NIGHT_CLASS = 'incoming-tagger-night';
+const STYLE_ID = 'incoming-tagger-rows-style';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const pad = (value, length = 2) => String(value).padStart(length, '0');

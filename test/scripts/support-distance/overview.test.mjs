@@ -73,3 +73,22 @@ test('runs on the support overview without going to the rally point', () => {
   const panel = runSupportDistance(window);
   assert.deepEqual([...panel.querySelectorAll('[data-legend] li')].map((item) => item.textContent.replace(/: \d+$/, '')), ['Up to 10 fields', '10–20 fields', '20–30 fields', '30–40 fields', '40–50 fields', 'Over 50 fields']);
 });
+
+test('Select green ticks only the green supports, ready for Withdraw', () => {
+  const window = page();
+  const store = createSettingsStore(window.localStorage, 'en158');
+  store.save({ mode: 'fixed', redDistance: 100 });
+  const form = window.document.getElementById('overview_form');
+  form.addEventListener('submit', () => assert.fail('Nothing is submitted'));
+  const panel = colourSupportPage(window.document, { page: 'overview', store });
+  const boxes = () => [...window.document.querySelectorAll('#units_table input.village_checkbox')];
+  boxes().at(-1).checked = true;
+  panel.querySelector('[data-select-green]').click();
+  const ticked = boxes().filter((box) => box.checked);
+  const green = window.document.querySelectorAll('#units_table tr[data-support-distance-band="0"]');
+  assert.ok(green.length > 0);
+  assert.equal(ticked.length, green.length);
+  assert.ok(ticked.every((box) => box.closest('tr').getAttribute('data-support-distance-band') === '0'));
+  assert.equal(panel.querySelector('[data-status]').textContent, `${green.length} green rows selected.`);
+  assert.equal(window.document.getElementById('all').checked, false, 'the game\'s select all box is left alone');
+});

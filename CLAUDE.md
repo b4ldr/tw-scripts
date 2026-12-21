@@ -41,7 +41,7 @@ Every new script, feature or behaviour change ships with all of these:
 ## Style
 
 - **KISS.** Choose the simplest design that meets the brief. Scripts read only what is on the current page; they never load other pages of a list. If more data is needed, tell the user to change the game view (for example its page size).
-- **One function per script.** Each script does one job in one area (for example Watchtower Highlight colours by watchtower size; Incomings Dashboard handles tags and the night bonus). Don't fold one script's feature into another; users run both if they want both. Share the code through `src/shared/` instead.
+- **One function per script.** Each script does one job in one area (for example Watchtower Highlight colours by watchtower size; Incoming Tagger handles tags and the night bonus). Don't fold one script's feature into another; users run both if they want both. Share the code through `src/shared/` instead.
 - ES modules (`.mjs`), no framework, no runtime dependencies. jQuery is only assumed to exist on game pages.
 - Escape user and game text with `escapeHtml` or use `textContent`.
 - UI text is short and plain.

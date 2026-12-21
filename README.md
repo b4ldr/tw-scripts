@@ -1,6 +1,6 @@
 # Tribal Wars Scripts
 
-Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance, Watchtower Highlight, Incomings Dashboard and Village Renamer. The published site at https://b4ldr.github.io/tw-scripts/ lists each script with a **Copy** button for its quickbar code and links to mock test pages that never contact the game.
+Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance, Watchtower Highlight, Incoming Tagger and Village Renamer. The published site at https://b4ldr.github.io/tw-scripts/ lists each script with a **Copy** button for its quickbar code and links to mock test pages that never contact the game.
 
 ## Project layout
 
@@ -9,13 +9,13 @@ Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance, Watchtower High
 - `src/scripts/farm-shaper/`: farm-shaping modules and entry point.
 - `src/scripts/support-distance/`: support-distance modules and entry point.
 - `src/scripts/watchtower-highlight/`: watchtower-highlight modules and entry point.
-- `src/scripts/incomings-dashboard/`: incomings-dashboard modules and entry point.
+- `src/scripts/incoming-tagger/`: incoming-tagger modules and entry point.
 - `test/shared/` and `test/scripts/<script-name>/`: automated tests for each area.
 - `test/fixtures/village-renamer/`: real-world village-name test data.
 - `test/fixtures/farm-shaper/`: simplified scout-report markup (not captured from a live world).
 - `test/fixtures/support-distance/`: the Defenses table of a rally point Troops tab (trimmed to 25 villages) and the support overview (trimmed to 7 of your villages, 60 supports), both saved from a live world, with the player name, player ID and form tokens replaced.
-- `test/fixtures/incomings-dashboard/`: the Night Bonus table of the game settings page, saved from a live world (en158).
-- `test/fixtures/watchtower-highlight/`: the incoming overview of a watchtower world (103 attacks: 4 small, 99 not yet seen by a watchtower, all labelled Ram) with its filter panel, saved from a live world, with player names and IDs, village names and form tokens replaced. Watchtower Highlight and Incomings Dashboard both use it.
+- `test/fixtures/incoming-tagger/`: the Night Bonus table of the game settings page, saved from a live world (en158).
+- `test/fixtures/watchtower-highlight/`: the incoming overview of a watchtower world (103 attacks: 4 small, 99 not yet seen by a watchtower, all labelled Ram) with its filter panel, saved from a live world, with player names and IDs, village names and form tokens replaced. Watchtower Highlight and Incoming Tagger both use it.
 - `test-site/`: mock test pages and simulated game data.
 - `site/`: the landing page.
 - `scripts/`: build tooling.
@@ -45,6 +45,7 @@ For a new script, add its modules and entry point under `src/scripts/<script-nam
 - `command-rename.mjs`: rename (relabel) one incoming command with the game's `edit_other_comment` action.
 - `label-tags.mjs`: read, add and remove `[TAG]` tags at the start of a command label.
 - `night-bonus.mjs`: read your own night bonus from the settings page (`select#night_interval` and its time frame), or the world's from `get_config` (`night.active`, `start_hour`, `end_hour`, `def_factor`); a loader that caches it per world for 12 hours; tell whether a server clock time falls in it, also across midnight.
+- `row-checkboxes.mjs`: find the selection checkbox in a table row, and tick exactly the rows a test accepts (unticking the rest), without submitting anything.
 - `distance-bands.mjs`: parse and check band limits such as `10, 20, 40`, or derive equal bands from one maximum distance; find a distance's band and its label, place a distance between the closest and furthest of a set, and give green-to-red colours for bands or positions.
 
 To preview the whole published site locally, build it and serve `_site/`:
@@ -54,7 +55,7 @@ npm run build
 npm run serve
 ```
 
-Then open http://127.0.0.1:8000/ for the landing page. While working on the mock pages you can instead serve the repository root (`python3 -m http.server 8000 --bind 127.0.0.1`), so source changes show up without a rebuild, and open http://127.0.0.1:8000/test-site/farm-shaper-test.html, http://127.0.0.1:8000/test-site/support-distance-test.html, http://127.0.0.1:8000/test-site/watchtower-highlight-test.html, http://127.0.0.1:8000/test-site/incomings-dashboard-test.html or http://127.0.0.1:8000/test-site/village-renamer-test.html.
+Then open http://127.0.0.1:8000/ for the landing page. While working on the mock pages you can instead serve the repository root (`python3 -m http.server 8000 --bind 127.0.0.1`), so source changes show up without a rebuild, and open http://127.0.0.1:8000/test-site/farm-shaper-test.html, http://127.0.0.1:8000/test-site/support-distance-test.html, http://127.0.0.1:8000/test-site/watchtower-highlight-test.html, http://127.0.0.1:8000/test-site/incoming-tagger-test.html or http://127.0.0.1:8000/test-site/village-renamer-test.html.
 
 The Village Renamer mock page reads its village names from `test/fixtures/village-renamer/village_names.txt`. Village IDs and coordinates are synthetic.
 
@@ -129,6 +130,8 @@ javascript:$.getScript('https://b4ldr.github.io/tw-scripts/js/scripts/support-di
 - **Relative to this village** (the default): the closest supporting village is green, the furthest red, and the rest are shaded by where they fall between the two. The legend shows the closest and furthest distances. One far outlier pushes everything else towards green.
 - **Fixed distance**: a colour always means the same distance. Enter **Red above (fields)** (default 100, at least 1): anything further is red. The range below it is split into five equal bands, from green to orange, rounded to one decimal place. With 100 they are up to 20, 20–40, 40–60, 60–80 and 80–100 fields. A distance exactly on a band's limit belongs to the closer band. The legend shows how many villages are in each band. **Save** keeps the distance; **Default** restores 100.
 
+**Select green:** in Fixed mode the panel has a **Select green** button. It ticks the checkbox of every green row (the closest band, up to 20 fields with the default 100) and unticks all the others, so you can end that support with the game's own **Withdraw** (overview) or **Send back** (rally point) button. It never clicks those buttons for you. It is not shown in Relative mode, where green has no fixed meaning. Only the rows on the current page are ticked. Still unverified in game: that the game's buttons pick up boxes ticked by a script (each changed box gets a `change` event).
+
 The mode and red distance are saved for the current world in this browser's localStorage. Switching to Relative keeps your red distance for when you switch back to Fixed. Both pages share the same settings. The panel sits outside the game's form, so pressing Enter in it can't trigger **Send back** or **Withdraw**.
 
 **Limits:** the colours are by distance, not travel time, so they don't take the slowest unit in each support into account. On the rally point only the Defenses table is coloured, not **Troops in transit** or **Troops in my other villages**. The overview's **Defenses** tab (`type=support_detail`) is not supported. The tables' markup comes from pages saved in a live world (en158), but the script has only been run on mock pages. Still unverified in game: that the colours override the game's own table styles, including the overview's alternating `row_a`/`row_b` rows (they use `!important`), and the rally point layout with the **Defensive strength** and **Offensive strength** views.
@@ -159,28 +162,28 @@ An attack whose command icons include a nobleman (`graphic/command/snob`) also g
 
 **Testing without the game.** Open the [mock page](https://b4ldr.github.io/tw-scripts/test-site/watchtower-highlight-test.html), or http://127.0.0.1:8000/test-site/watchtower-highlight-test.html locally, and choose **Run Watchtower Highlight**. The saved page has only small attacks and attacks not seen yet, so **Add example medium and large attacks** (on by default) turns rows 5–7 into medium attacks and rows 8–10 into large ones, with a nobleman in row 9. To try your own page, open **Try your own table**, run the console command it shows on Overviews > Incoming in the game, paste the result and choose **Use pasted table**. The mock never contacts the game and runs only on localhost or the published GitHub Pages site. **Reset mock** clears it.
 
-## Incomings Dashboard
+## Incoming Tagger
 
-The build creates `js/scripts/incomings-dashboard/incomings-dashboard.js`. Quickbar link:
+The build creates `js/scripts/incoming-tagger/incoming-tagger.js`. Quickbar link:
 
 ```js
-javascript:$.getScript('https://b4ldr.github.io/tw-scripts/js/scripts/incomings-dashboard/incomings-dashboard.js');
+javascript:$.getScript('https://b4ldr.github.io/tw-scripts/js/scripts/incoming-tagger/incoming-tagger.js');
 ```
 
 **Where:** the incoming overview (Overviews > Incoming), like Watchtower Highlight. From any other page it opens the incoming attacks; click the link again there.
 
-**What it does:** one line above the table, **Incoming tags**, counts the attacks on the page and how many carry each tag, plus how many land in your night bonus, for example `103 attacks · [SNIPE] 2 · [DODGE] 1 · night bonus 15 (02:00–10:00)`. Categories with no attacks are left out. The script doesn't guess categories: you choose them.
+**What it does:** one line above the table, **Incoming Tagger**, counts the attacks on the page and how many carry each tag, plus how many land in your night bonus, for example `103 attacks · [SNIPE] 2 · [DODGE] 1 · night bonus 15 (02:00–10:00)`. Categories with no attacks are left out. The script doesn't guess categories: you choose them.
 
 - **Tagging.** Each row gets a **Tag…** menu listing the categories. Choosing one renames the attack to `[TAG] old label` (one request); **Remove [TAG]** takes it off again. Because the tag is in the game's label, it counts on every later run and on every device. A label can carry several tags (`[SUPPORT] [DODGE] Ram …`). Only tags colour rows: a tagged row takes the colour of the first of its categories in the list. Untagged rows keep the game's colours (watchtower sizes are left to Watchtower Highlight).
 - **Night bonus** is the one automatic count. On worlds where each player picks a night bonus, the script loads your game settings page (`screen=settings&mode=settings`) in the background and reads the starting hour (`select#night_interval`) and the time frame after it ("Time Frame: 02:00-10:00"; if that text can't be read, 8 hours). If the page has no such choice, it uses the world's night bonus from `interface.php?func=get_config` (the summary then says "world setting"). The result is cached per world for 12 hours. Every attack landing in it gets a **night bonus** badge after its arrival time; the row is not coloured.
 - **Sort by village, then arrival** groups the rows under a header per target village, with its number of attacks, each tag's count (for example `[SNIPE] 2 · night bonus 3`) and the first arrival, in landing order. Next to each arrival time it shows the gap since the previous attack on that village (for example `+80 ms`). **Game order** puts the rows back.
 - **Settings** (folded away by default) lists the categories: each has a name, a colour and a tag. **Edit** changes them; **Delete** removes one (labels keep their tags); **Add category** adds one at the end; **Default categories** restores **Snipe**, **Dodge**, **Needs support** and **Recap**, which are just named tags with nothing in them until you tag an attack. A new tag is used by the **Tag…** menus straight away, but attacks already labelled with the old tag are not renamed, so they leave the category.
 
-The **Tag…** menus have no form name, so the game never submits them. Rows stay in the game's form, so its checkboxes and its **Ignore**, **Label** and **Request support** buttons still work. The categories and the sort are saved per world in this browser (`incomings-dashboard` in localStorage).
+The **Tag…** menus have no form name, so the game never submits them. Rows stay in the game's form, so its checkboxes and its **Ignore**, **Label** and **Request support** buttons still work. The categories and the sort are saved per world in this browser (`incoming-tagger` in localStorage).
 
 **Requests:** your settings page at most every 12 hours (plus the world settings, cached for 7 days, only on worlds without a personal night bonus), and one rename per tag you add or remove. **Limits:** only the attacks on the current page are read; set the game's page size to show them all. The night bonus table comes from a settings page saved on en158; a change you make there shows after up to 12 hours (or clear `tw-scripts:night-bonus` in localStorage). The world fallback's `night` field names have not been checked against a saved `get_config` (unverified). The rename request (`screen=info_command&ajaxaction=edit_other_comment&id=<command>`, form fields `text` and `h`) was captured in a live game, but its response is unverified: any JSON without an `error` counts as done. The game's label length limit is unknown (the script refuses labels over 255 characters). Still unverified in game: that the category colours and hidden rows override the game's styles (they use `!important`), and how the game draws a renamed label. The script has only been run on mock pages.
 
-**Testing without the game.** Open the [mock page](https://b4ldr.github.io/tw-scripts/test-site/incomings-dashboard-test.html), or http://127.0.0.1:8000/test-site/incomings-dashboard-test.html locally, and choose **Run Incomings Dashboard**. **Add example attacks** (on by default) adds a four-noble train and a few attacks tagged earlier (`[SNIPE]`, `[DODGE]`, `[SUPPORT]`) to the saved page; only those four rows are coloured. Your mock night bonus is 22:00–06:00, which marks 15 of the saved attacks (none land between 00:00 and 08:00). Renames go to a fake game that answers after a short pause, and the page shows each request sent. **Try your own table** works as on the Watchtower Highlight mock. The mock saves its settings under `mock-world`, never contacts the game, and runs only on localhost or the published GitHub Pages site. **Reset mock** clears it, including the dashboard settings of `mock-world`.
+**Testing without the game.** Open the [mock page](https://b4ldr.github.io/tw-scripts/test-site/incoming-tagger-test.html), or http://127.0.0.1:8000/test-site/incoming-tagger-test.html locally, and choose **Run Incoming Tagger**. **Add example attacks** (on by default) adds a four-noble train and a few attacks tagged earlier (`[SNIPE]`, `[DODGE]`, `[SUPPORT]`) to the saved page; only those four rows are coloured. Your mock night bonus is 22:00–06:00, which marks 15 of the saved attacks (none land between 00:00 and 08:00). Renames go to a fake game that answers after a short pause, and the page shows each request sent. **Try your own table** works as on the Watchtower Highlight mock. The mock saves its settings under `mock-world`, never contacts the game, and runs only on localhost or the published GitHub Pages site. **Reset mock** clears it, including the tagger settings of `mock-world`.
 
 ## Farm shaper
 

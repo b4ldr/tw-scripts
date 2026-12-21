@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
-import { createMockTransport, mountIncomingsDashboardMock } from '../../../test-site/incomings-dashboard-mock.mjs';
+import { createMockTransport, mountIncomingTaggerMock } from '../../../test-site/incoming-tagger-mock.mjs';
 
 const fixture = await readFile(new URL('../../fixtures/watchtower-highlight/incomings.html', import.meta.url), 'utf8');
-const base = 'http://127.0.0.1:8000/test-site/incomings-dashboard-test.html';
+const base = 'http://127.0.0.1:8000/test-site/incoming-tagger-test.html';
 
 function open(previous = null) {
   const window = new Window({ url: base });
@@ -16,21 +16,21 @@ function open(previous = null) {
   window.location.reload = () => { reloaded = true; };
   window.confirm = () => true;
   const transport = createMockTransport({ delayMs: 0 });
-  const page = mountIncomingsDashboardMock(window, { fixture, transport });
+  const page = mountIncomingTaggerMock(window, { fixture, transport });
   return { window, page, transport, reloaded: () => reloaded };
 }
 
-test('shows the saved page with example attacks and runs the dashboard without contacting the game', async () => {
+test('shows the saved page with example attacks and runs the tagger without contacting the game', async () => {
   const { window, page, transport } = open();
   assert.equal(page.examples, true);
-  const dashboard = page.run();
-  assert.equal(dashboard.state.last.counts.snipe, 2, 'two examples are tagged [SNIPE]');
+  const tagger = page.run();
+  assert.equal(tagger.state.last.counts.snipe, 2, 'two examples are tagged [SNIPE]');
   assert.equal(window.document.querySelectorAll('#incomings_table tr[data-incomings-category]').length, 4, 'only the tagged examples are coloured');
   assert.equal(window.document.querySelectorAll('#incomings_table tr[data-watchtower-size]').length, 0);
-  await dashboard.ready;
-  assert.equal(window.document.querySelector('#incomings-dashboard [data-summary]').textContent.replace(/\s+/g, ' ').trim(), '103 attacks · [SNIPE] 2 · [DODGE] 1 · [SUPPORT] 1 · night bonus 15 (22:00–06:00)');
-  assert.equal(dashboard.state.last.counts.night, 15);
-  await dashboard.tag(dashboard.state.last.attacks[0].id, 'add:snipe');
+  await tagger.ready;
+  assert.equal(window.document.querySelector('#incoming-tagger [data-summary]').textContent.replace(/\s+/g, ' ').trim(), '103 attacks · [SNIPE] 2 · [DODGE] 1 · [SUPPORT] 1 · night bonus 15 (22:00–06:00)');
+  assert.equal(tagger.state.last.counts.night, 15);
+  await tagger.tag(tagger.state.last.attacks[0].id, 'add:snipe');
   assert.equal(transport.requests.length, 1);
   assert.match(transport.requests[0].url, /village=1814&screen=info_command&ajaxaction=edit_other_comment/);
   assert.match(window.document.getElementById('mock-requests').textContent, /^1 request sent, last: text=%5BSNIPE%5D/);
@@ -65,23 +65,23 @@ test('reports an empty paste and a missing table through the mock UI', () => {
   assert.equal(window.document.querySelector('.mock-error').textContent, 'Paste the table HTML first.');
   window.document.getElementById('incomings_table').remove();
   assert.equal(page.run(), null);
-  assert.match(window.document.querySelector('.mock-error').textContent, /^Incomings Dashboard: The incoming commands table was not found/);
+  assert.match(window.document.querySelector('.mock-error').textContent, /^Incoming Tagger: The incoming commands table was not found/);
 });
 
-test('reset clears the mock state and the dashboard settings of the mock world', () => {
+test('reset clears the mock state and the tagger settings of the mock world', () => {
   const first = open();
   first.page.run();
-  first.window.document.querySelector('#incomings-dashboard [data-action="sort"]').click();
-  first.window.localStorage.setItem('incomings-dashboard:v1:other-world', '{}');
-  assert.ok(first.window.localStorage.getItem('incomings-dashboard:v1:mock-world'));
+  first.window.document.querySelector('#incoming-tagger [data-action="sort"]').click();
+  first.window.localStorage.setItem('incoming-tagger:v1:other-world', '{}');
+  assert.ok(first.window.localStorage.getItem('incoming-tagger:v1:mock-world'));
   first.window.document.getElementById('mock-reset').click();
-  assert.equal(first.window.localStorage.getItem('incomings-dashboard-mock:v1'), null);
-  assert.equal(first.window.localStorage.getItem('incomings-dashboard:v1:mock-world'), null);
-  assert.ok(first.window.localStorage.getItem('incomings-dashboard:v1:other-world'));
+  assert.equal(first.window.localStorage.getItem('incoming-tagger-mock:v1'), null);
+  assert.equal(first.window.localStorage.getItem('incoming-tagger:v1:mock-world'), null);
+  assert.ok(first.window.localStorage.getItem('incoming-tagger:v1:other-world'));
 });
 
 test('refuses to run off test hosts', () => {
   const window = new Window({ url: 'https://en158.tribalwars.net/game.php?screen=overview_villages&mode=incomings' });
   window.document.body.innerHTML = '<ul id="mock-messages"></ul><div id="mock-page"></div>';
-  assert.throws(() => mountIncomingsDashboardMock(window, { fixture }), /only on localhost/);
+  assert.throws(() => mountIncomingTaggerMock(window, { fixture }), /only on localhost/);
 });

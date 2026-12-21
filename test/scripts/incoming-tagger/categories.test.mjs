@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_CATEGORIES, NIGHT_ID, matchAll, normalizeCategory, normalizeSettings, villageKey } from '../../../src/scripts/incomings-dashboard/categories.mjs';
+import { DEFAULT_CATEGORIES, NIGHT_ID, matchAll, normalizeCategory, normalizeSettings, villageKey } from '../../../src/scripts/incoming-tagger/categories.mjs';
 
 const at = (h, m = 0) => (h * 60 + m) * 60000;
 const attack = (fields) => ({ label: 'Ram', player: { name: 'Player 1' }, target: { id: '1', label: 'Home (1|1)' }, arrivalTime: at(12), ...fields });

@@ -52,12 +52,12 @@ test('builds one standalone, versioned script per entry plus the shared bundle',
   watchtowerWindow.eval(watchtower);
   assert.equal(destinations.at(-1), 'https://world.example/game.php?village=7&mode=incomings&subtype=attacks&screen=overview_villages');
 
-  // Off the incoming overview, Incomings Dashboard opens it too.
-  const dashboard = await readFile(join(outputDirectory, 'scripts', 'incomings-dashboard', 'incomings-dashboard.js'), 'utf8');
-  const dashboardWindow = new Window({ url: 'https://world.example/game.php?village=8&screen=overview' });
-  dashboardWindow.location.assign = (url) => destinations.push(url);
-  dashboardWindow.alert = (message) => assert.fail(`Unexpected alert: ${message}`);
-  dashboardWindow.eval(dashboard);
+  // Off the incoming overview, Incoming Tagger opens it too.
+  const tagger = await readFile(join(outputDirectory, 'scripts', 'incoming-tagger', 'incoming-tagger.js'), 'utf8');
+  const taggerWindow = new Window({ url: 'https://world.example/game.php?village=8&screen=overview' });
+  taggerWindow.location.assign = (url) => destinations.push(url);
+  taggerWindow.alert = (message) => assert.fail(`Unexpected alert: ${message}`);
+  taggerWindow.eval(tagger);
   assert.equal(destinations.at(-1), 'https://world.example/game.php?village=8&mode=incomings&subtype=attacks&screen=overview_villages');
 
   const shared = await readFile(join(outputDirectory, 'shared', 'tribal-wars.js'), 'utf8');
@@ -113,7 +113,7 @@ test('assembles the published site with the landing page, scripts and mock pages
     'test-site/farm-shaper-test.html', 'test-site/farm-shaper-mock.mjs', 'test-site/village-renamer-test.html',
     'test-site/support-distance-test.html', 'test-site/support-distance-mock.mjs',
     'js/scripts/watchtower-highlight/watchtower-highlight.js', 'test-site/watchtower-highlight-test.html', 'test-site/watchtower-highlight-mock.mjs', 'test-site/incomings-examples.mjs',
-    'js/scripts/incomings-dashboard/incomings-dashboard.js', 'test-site/incomings-dashboard-test.html', 'test-site/incomings-dashboard-mock.mjs', 'test/fixtures/watchtower-highlight/incomings.html', 'test/fixtures/support-distance/units-home.html', 'test/fixtures/support-distance/support-overview.html',
+    'js/scripts/incoming-tagger/incoming-tagger.js', 'test-site/incoming-tagger-test.html', 'test-site/incoming-tagger-mock.mjs', 'test/fixtures/watchtower-highlight/incomings.html', 'test/fixtures/support-distance/units-home.html', 'test/fixtures/support-distance/support-overview.html',
     'src/scripts/farm-shaper/report-ui.mjs', 'src/shared/report.mjs',
     'test/fixtures/farm-shaper/scout-report.html', 'test/fixtures/village-renamer/village_names.txt',
   ]) await access(join(site, path));

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Incomings Dashboard mock page</title>
+  <title>Incoming Tagger mock page</title>
   <style>
     body { margin: 0; background: #e3d5b3; color: #281e14; font: 14px/1.4 sans-serif; }
     header { padding: 10px 20px; background: #5c4024; color: #f4e4bc; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
@@ -29,7 +29,7 @@
   </style>
 </head>
 <body>
-  <header><h1>Incomings Dashboard: mock game</h1><a href="../" style="color:#f4e4bc;margin-left:auto">All scripts</a></header>
+  <header><h1>Incoming Tagger: mock game</h1><a href="../" style="color:#f4e4bc;margin-left:auto">All scripts</a></header>
   <main>
     <p>Simulated page only: nothing is sent to Tribal Wars (renames go to a fake game), and the <strong>Ignore</strong>, <strong>Request support</strong> and <strong>Label</strong> buttons do nothing here.</p>
     <p id="mock-error" role="alert" hidden></p>
@@ -37,11 +37,11 @@
     <div id="mock-page"></div>
   </main>
   <script type="module">
-    import { mountIncomingsDashboardMock } from './incomings-dashboard-mock.mjs';
+    import { mountIncomingTaggerMock } from './incoming-tagger-mock.mjs';
     try {
       const response = await fetch('../test/fixtures/watchtower-highlight/incomings.html');
       if (!response.ok) throw new Error('Could not load the sample page. Locally, start the server from the repository root.');
-      mountIncomingsDashboardMock(window, { fixture: await response.text() });
+      mountIncomingTaggerMock(window, { fixture: await response.text() });
       // The game's forms post to game.php; on the mock page they must not go anywhere.
       document.getElementById('mock-content').addEventListener('submit', (event) => event.preventDefault());
       document.getElementById('mock-content').addEventListener('click', (event) => {

@@ -14,3 +14,4 @@ export { WATCHTOWER_CATEGORIES, applyWatchtowerColours, watchtowerCategory, writ
 export { renameCommand, MAX_COMMAND_LABEL } from './command-rename.mjs';
 export { readNightBonus, inNightBonus, formatNightBonus, parseNightBonusSettings, createNightBonusLoader, NIGHT_SETTINGS_SCREEN, NIGHT_SETTINGS_MODE } from './night-bonus.mjs';
 export { labelTags, hasTag, addTag, removeTag, stripTags } from './label-tags.mjs';
+export { rowCheckbox, tickRows } from './row-checkboxes.mjs';

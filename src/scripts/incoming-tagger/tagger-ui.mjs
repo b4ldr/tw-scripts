@@ -7,9 +7,9 @@ import { escapeHtml, notifyTribalWarsUI } from '../../shared/tribal-wars-ui.mjs'
 import { DEFAULT_CATEGORIES, NIGHT_CATEGORY, NIGHT_ID, matchAll, normalizeCategory, normalizeSettings } from './categories.mjs';
 import { NIGHT_CLASS, TAG_MENU_CLASS, addNightMarks, addTagMenus, clearTableView, renderTable, writeCategoryStyles } from './table-view.mjs';
 
-export const PANEL_ID = 'incomings-dashboard';
-const STYLE_ID = 'incomings-dashboard-style';
-export const STORE_NAMESPACE = 'incomings-dashboard';
+export const PANEL_ID = 'incoming-tagger';
+const STYLE_ID = 'incoming-tagger-style';
+export const STORE_NAMESPACE = 'incoming-tagger';
 const tableListeners = new WeakMap();
 
 const STYLES = `
@@ -63,7 +63,7 @@ function readEditor(form) {
 // with the settings folded away below it. Reads only the table on this page. Tagging sends one rename per
 // choice. loadNightBonus (optional) returns the night bonus that applies to you (night-bonus.mjs); until it
 // answers, no attack counts as night bonus.
-export function mountDashboard({ window, document = window.document, storage, send, getToken, villageId, world, loadNightBonus = null }) {
+export function mountTagger({ window, document = window.document, storage, send, getToken, villageId, world, loadNightBonus = null }) {
   const table = document.getElementById(INCOMINGS_TABLE_ID);
   if (!table) throw new Error('The incoming commands table was not found. Open Overviews, Incoming.');
   const store = createJsonStore(storage, STORE_NAMESPACE);
@@ -81,7 +81,7 @@ export function mountDashboard({ window, document = window.document, storage, se
   const panel = document.createElement('div');
   panel.id = PANEL_ID;
   panel.innerHTML = `
-    <p><strong>Incoming tags</strong>: <span data-summary></span> <button type="button" class="btn" data-action="sort"></button></p>
+    <p><strong>Incoming Tagger</strong>: <span data-summary></span> <button type="button" class="btn" data-action="sort"></button></p>
     <p data-status role="status" aria-live="polite"></p>
     <details data-settings>
       <summary>Settings</summary>

@@ -128,6 +128,12 @@ test('the panel shows the legend, switches mode and saves a new red distance', (
   radio('fixed').dispatchEvent(new window.Event('change'));
   assert.equal(panel.querySelector('[data-fixed]').hidden, false);
   assert.deepEqual(legend(), ['Up to 20 fields: 2', '20–40 fields: 1', '40–60 fields: 0', '60–80 fields: 8', '80–100 fields: 6', 'Over 100 fields: 8']);
+  assert.equal(panel.querySelector('[data-select-green]').closest('[data-fixed]'), panel.querySelector('[data-fixed]'), 'Select green is shown in Fixed mode only');
+  panel.querySelector('[data-select-green]').click();
+  const ticked = [...form.querySelectorAll('#units_home input[type=checkbox]')].filter((box) => box.checked);
+  assert.equal(ticked.length, 2, 'ticks the two green rows for Send back');
+  assert.ok(ticked.every((box) => box.closest('tr').getAttribute('data-support-distance-band') === '0'));
+  assert.equal(panel.querySelector('[data-status]').textContent, '2 green rows selected.');
 
   const input = panel.querySelector('input[name=redDistance]');
   assert.equal(input.value, '100');

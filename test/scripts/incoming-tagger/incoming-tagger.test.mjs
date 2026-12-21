@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
-import { PANEL_ID } from '../../../src/scripts/incomings-dashboard/dashboard-ui.mjs';
-import { runIncomingsDashboard } from '../../../src/scripts/incomings-dashboard/incomings-dashboard.mjs';
+import { PANEL_ID } from '../../../src/scripts/incoming-tagger/tagger-ui.mjs';
+import { runIncomingTagger } from '../../../src/scripts/incoming-tagger/incoming-tagger.mjs';
 
 const fixtureHtml = await readFile(new URL('../../fixtures/watchtower-highlight/incomings.html', import.meta.url), 'utf8');
-const settingsHtml = await readFile(new URL('../../fixtures/incomings-dashboard/settings-night-bonus.html', import.meta.url), 'utf8');
+const settingsHtml = await readFile(new URL('../../fixtures/incoming-tagger/settings-night-bonus.html', import.meta.url), 'utf8');
 
 function page(url, gameData) {
   const window = new Window({ url });
@@ -24,35 +24,35 @@ test('mounts on the incoming overview and renames through fetch with the page to
     requests.push({ url, options });
     return String(url).includes('screen=settings') ? { ok: true, text: async () => settingsPage } : { ok: true, json: async () => ({}) };
   };
-  const dashboard = runIncomingsDashboard(window);
+  const tagger = runIncomingTagger(window);
   assert.ok(window.document.getElementById(PANEL_ID));
-  await dashboard.ready;
+  await tagger.ready;
   assert.deepEqual(requests.map((request) => request.url), ['https://en158.example/game.php?village=1814&mode=settings&screen=settings'], 'only your settings page');
   assert.equal(requests[0].options.credentials, 'same-origin');
-  assert.deepEqual(dashboard.state.night, { active: true, startHour: 22, endHour: 6, source: 'player' });
-  assert.equal(dashboard.state.last.counts.night, 15);
-  runIncomingsDashboard(window);
+  assert.deepEqual(tagger.state.night, { active: true, startHour: 22, endHour: 6, source: 'player' });
+  assert.equal(tagger.state.last.counts.night, 15);
+  runIncomingTagger(window);
   assert.equal(requests.length, 1, 'your night bonus is cached');
   requests.length = 0;
-  await dashboard.tag(dashboard.state.last.attacks[0].id, 'add:dodge');
+  await tagger.tag(tagger.state.last.attacks[0].id, 'add:dodge');
   assert.equal(requests.length, 1);
   assert.match(requests[0].url, /^\/game\.php\?village=1814&screen=info_command&ajaxaction=edit_other_comment&id=\d+$/);
   assert.equal(requests[0].options.credentials, 'same-origin');
   assert.match(requests[0].options.body.toString(), /&h=test-token$/);
   window.document.querySelector(`#${PANEL_ID} [data-action="sort"]`).click();
-  assert.equal(JSON.parse(window.localStorage.getItem('incomings-dashboard:v1:en158')).sorted, true, 'settings are kept per world');
+  assert.equal(JSON.parse(window.localStorage.getItem('incoming-tagger:v1:en158')).sorted, true, 'settings are kept per world');
 });
 
 test('opens the incoming attacks from other pages, keeping the village and sitter context', () => {
   const window = page('https://en158.example/game.php?village=1814&t=99&screen=overview', { screen: 'overview' });
   let destination = null;
   window.location.assign = (url) => { destination = url; };
-  assert.equal(runIncomingsDashboard(window), null);
+  assert.equal(runIncomingTagger(window), null);
   assert.equal(destination, 'https://en158.example/game.php?village=1814&t=99&mode=incomings&subtype=attacks&screen=overview_villages');
   assert.equal(window.document.getElementById(PANEL_ID), null);
 });
 
 test('needs the game data of the current village', () => {
   const window = page('https://en158.example/game.php?village=1814&screen=overview_villages&mode=incomings', undefined);
-  assert.throws(() => runIncomingsDashboard(window), /game data is unavailable/);
+  assert.throws(() => runIncomingTagger(window), /game data is unavailable/);
 });

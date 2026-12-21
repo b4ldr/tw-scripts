@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
 import { readIncomingCommands } from '../../../src/shared/incomings.mjs';
-import { NIGHT_CATEGORY, matchAll, normalizeCategory } from '../../../src/scripts/incomings-dashboard/categories.mjs';
-import { CATEGORY_ATTRIBUTE, GAP_CLASS, VILLAGE_ROW_CLASS, clearTableView, formatArrival, formatGap, renderTable, writeCategoryStyles } from '../../../src/scripts/incomings-dashboard/table-view.mjs';
+import { NIGHT_CATEGORY, matchAll, normalizeCategory } from '../../../src/scripts/incoming-tagger/categories.mjs';
+import { CATEGORY_ATTRIBUTE, GAP_CLASS, VILLAGE_ROW_CLASS, clearTableView, formatArrival, formatGap, renderTable, writeCategoryStyles } from '../../../src/scripts/incoming-tagger/table-view.mjs';
 import { addExampleNobleTrain } from '../../../test-site/incomings-examples.mjs';
 
 const fixtureHtml = await readFile(new URL('../../fixtures/watchtower-highlight/incomings.html', import.meta.url), 'utf8');
@@ -68,7 +68,7 @@ test('sorts by village, then arrival, with a header per village and gaps, then r
   assert.ok(document.body.innerHTML.length > 0);
 });
 
-test('clearing removes every change the dashboard made to the table', () => {
+test('clearing removes every change the tagger made to the table', () => {
   const { table, draw } = setup();
   draw({ sorted: true });
   clearTableView(table);
@@ -79,7 +79,7 @@ test('category styles are replaced on each draw and skip categories without a co
   const { document } = setup();
   writeCategoryStyles(document, [normalizeCategory({ id: 'a', color: '#123456' })]);
   writeCategoryStyles(document, [normalizeCategory({ id: 'b', color: '#abcdef' })]);
-  const styles = document.querySelectorAll('#incomings-dashboard-rows-style');
+  const styles = document.querySelectorAll('#incoming-tagger-rows-style');
   assert.equal(styles.length, 1);
   assert.match(styles[0].textContent, /tr\[data-incomings-category="b"\] > td \{ background-color: #abcdef !important; \}/);
   assert.doesNotMatch(styles[0].textContent, /"a"/);

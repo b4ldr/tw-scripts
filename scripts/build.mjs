@@ -11,7 +11,7 @@ export const SCRIPT_ENTRIES = {
   'farm-shaper': 'src/scripts/farm-shaper/entry.mjs',
   'support-distance': 'src/scripts/support-distance/entry.mjs',
   'watchtower-highlight': 'src/scripts/watchtower-highlight/entry.mjs',
-  'incomings-dashboard': 'src/scripts/incomings-dashboard/entry.mjs',
+  'incoming-tagger': 'src/scripts/incoming-tagger/entry.mjs',
   'village-renamer': 'src/scripts/village-renamer/entry.mjs',
 };
 

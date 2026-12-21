@@ -1,5 +1,5 @@
 // Whole-row colours for incoming attacks by watchtower size: green small, orange medium, red large, with a
-// purple bar for a nobleman. Used by Watchtower Highlight and Incomings Dashboard.
+// purple bar for a nobleman. Used by Watchtower Highlight.
 export const WATCHTOWER_STYLE_ID = 'tw-watchtower-colours-style';
 export const SIZE_ATTRIBUTE = 'data-watchtower-size';
 export const NOBLE_ATTRIBUTE = 'data-watchtower-noble';

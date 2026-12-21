@@ -5,7 +5,7 @@ import { parseWorldXml } from '../../src/shared/world-config.mjs';
 import { readFile } from 'node:fs/promises';
 import { createNightBonusLoader, formatNightBonus, inNightBonus, parseNightBonusSettings, readNightBonus } from '../../src/shared/night-bonus.mjs';
 
-const settingsHtml = await readFile(new URL('../fixtures/incomings-dashboard/settings-night-bonus.html', import.meta.url), 'utf8');
+const settingsHtml = await readFile(new URL('../fixtures/incoming-tagger/settings-night-bonus.html', import.meta.url), 'utf8');
 const { DOMParser } = new Window();
 const html = (body) => new DOMParser().parseFromString(`<html><body>${body}</body></html>`, 'text/html');
 
