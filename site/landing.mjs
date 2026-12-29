@@ -3,8 +3,8 @@
 // Landing page: lists each script with its quickbar code (built from this page's own URL, so forks and local
 // builds point at themselves), a link to its stable release, a link to the latest build with its version, and a
 // link to its mock test page. A toggle above the list picks the channel of every quickbar code: Stable (the
-// default: the approved version, or the newest release while none is approved, read from stable/index.json; see
-// APPROVAL.md) or Bleeding edge (the latest build of main). The choice is kept in localStorage.
+// default: the fixed URL stable/<id>/<id>.js, which serves the approved version, or the newest release while none
+// is approved; read from stable/index.json, see APPROVAL.md) or Bleeding edge (the latest build of main). The choice is kept in localStorage.
 export const SCRIPTS = [
   {
     id: 'farm-shaper',
@@ -187,11 +187,12 @@ export async function readStableIndex(fetcher, url) {
   }
 }
 
-// The header link to a script's stable release: the approved version, else the newest release.
+// The fixed URL of a script's stable release (stable/<id>/<id>.js: the approved version, or the newest release
+// while none is approved), so a stable quickbar code never has to change. Null when the script has no release.
 export function stableLink(id, entry, base) {
-  if (entry?.approved) return { href: new URL(`stable/${id}/${id}.js`, base).href, text: `Approved ${entry.approved}` };
-  if (entry?.latest) return { href: new URL(`stable/${id}/${id}-${entry.latest}.js`, base).href, text: `Released ${entry.latest}, not approved yet` };
-  return null;
+  if (!entry?.stable) return null;
+  const note = entry.stable === entry.approved ? 'approved' : 'not approved yet';
+  return { href: new URL(`stable/${id}/${id}.js`, base).href, text: `Stable ${entry.stable}, ${note}`, version: entry.stable, note };
 }
 
 export const CHANNELS = ['stable', 'latest'];
@@ -221,7 +222,7 @@ export function quickbarTarget(script, channel, entry, base) {
   if (channel === 'latest') return { url: latest, label: 'Quickbar code: bleeding edge (latest code, not approved)' };
   const stable = stableLink(script.id, entry, base);
   if (!stable) return { url: latest, label: 'Quickbar code: latest code (no stable release yet)' };
-  return { url: stable.href, label: entry.approved ? `Quickbar code: stable, approved ${entry.approved}` : `Quickbar code: stable ${entry.latest}, not approved yet` };
+  return { url: stable.href, label: `Quickbar code: stable (now ${stable.version}, ${stable.note})` };
 }
 
 export function renderLanding(window, { scripts = SCRIPTS, fetcher = window.fetch?.bind(window) } = {}) {

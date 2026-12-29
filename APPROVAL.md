@@ -3,7 +3,7 @@
 Tribal Wars only allows scripts that the game has approved, and each new version needs approval again. So there are two channels:
 
 - **Latest:** GitHub Pages publishes `main` on every merge at `js/scripts/<id>/<id>.js`. This is bleeding edge: it is never submitted for approval.
-- **Stable:** a release freezes one version of one script at `stable/<id>/<id>-<version>.js`, a URL whose content never changes. That file is what you submit. Once it is approved, `stable/<id>/<id>.js` serves it, and it is the URL to give players.
+- **Stable:** a release freezes one version of one script at `stable/<id>/<id>-<version>.js`, a URL whose content never changes. That file is what you submit. The fixed URL `stable/<id>/<id>.js` is the one to give players: it serves the approved version, or the newest release while none is approved, so a player's quickbar link never has to change.
 
 Each script is released and approved on its own, under its own version from `versions.json`. Only the scripts in `js/scripts/` are released. Each one bundles the shared code it uses, so the optional `js/shared/tribal-wars.js` is never submitted. `approvals.json` records the last approved version of each script.
 
@@ -19,9 +19,9 @@ javascript:$.getScript('https://b4ldr.github.io/tw-scripts/<path>');
 | --- | --- | --- |
 | `js/scripts/<id>/<id>.js` | the latest build of `main`, changes on every merge | testing |
 | `stable/<id>/<id>-<version>.js` | one release, never changes | the approval submission |
-| `stable/<id>/<id>.js` | the approved version (only once one is approved) | players |
+| `stable/<id>/<id>.js` | the approved version, or the newest release while none is approved; the URL never changes | players |
 
-For example, Nukes to Clear 0.1.7: `javascript:$.getScript('https://b4ldr.github.io/tw-scripts/stable/nukes-to-clear/nukes-to-clear-0.1.7.js');`. The landing page's **Copy** button gives the stable one by default (the approved version, or the newest release while none is approved); the **Bleeding edge** toggle above the list switches every code to the latest one. The link in each card's header opens the stable one: the approved version, or the newest release while none is approved. Each approval issue holds the full quickbar code of its release.
+For example, for players: `javascript:$.getScript('https://b4ldr.github.io/tw-scripts/stable/nukes-to-clear/nukes-to-clear.js');`. For the submission of 0.1.7: `javascript:$.getScript('https://b4ldr.github.io/tw-scripts/stable/nukes-to-clear/nukes-to-clear-0.1.7.js');`. The landing page's **Copy** button gives the fixed stable URL by default, and its label shows which version it serves now; the **Bleeding edge** toggle above the list switches every code to the latest one. Each approval issue holds the versioned quickbar code of its release.
 
 ## Making a release
 
@@ -47,7 +47,7 @@ According to [InnoGames support](https://support.innogames.com/kb/TribalWars/en_
 
 1. Add the **`approved`** label to the script's issue.
 2. The **Script approval** workflow opens a pull request, `Record approval of <id> <version>`, that adds that version, its commit and today's date to `approvals.json`.
-3. Merge it. Pages redeploys, so `stable/<id>/<id>.js` now serves that version, and the workflow closes the issue.
+3. Merge it. Pages redeploys, so `stable/<id>/<id>.js` serves that version (and keeps serving it until a newer version is approved, even if newer ones are released), and the workflow closes the issue.
 
 ## One-time repository setup
 
