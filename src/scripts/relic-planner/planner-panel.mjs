@@ -26,6 +26,8 @@ const STYLES = `
   #${PANEL_ID} .rp-warnings { color: #8d2418; }
   #${PANEL_ID} .rp-note { font-size: 90%; color: #6b5a3a; }
   #${PANEL_ID}:not(.rp-debug) .rp-detail, #${PANEL_ID}.rp-debug .rp-simple { display: none; }
+  #${PANEL_ID} table.rp-compare td { text-align: right; }
+  #${PANEL_ID} table.rp-compare td:first-child { text-align: left; }
   #${PANEL_ID} table.rp-plan td, #${PANEL_ID} table.rp-villages td { vertical-align: top; }
 `;
 

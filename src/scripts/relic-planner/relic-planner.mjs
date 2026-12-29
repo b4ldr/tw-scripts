@@ -7,11 +7,12 @@ import { createRequestThrottle } from '../../shared/request-throttle.mjs';
 import { notifyTribalWarsUI } from '../../shared/tribal-wars-ui.mjs';
 import { activeGroupId, ALL_GROUP_ID } from '../../shared/village-groups.mjs';
 import { applyRelicChange } from './apply-change.mjs';
+import { renderComparison } from './compare.mjs';
 import { createVillageLoader, fetchRelicsPage, readRelicsPage, targetsFromCoordinates, targetsFromGroup } from './load-data.mjs';
 import { resolveGoal } from './goals.mjs';
 import { drawMarks, mapMarks, renderMapLegend } from './map-view.mjs';
 import { createSettingsStore, mountPlannerPanel } from './planner-panel.mjs';
-import { planRelics } from './placement.mjs';
+import { STRATEGIES, planRelics } from './placement.mjs';
 import { renderPlan } from './table-view.mjs';
 
 // The planner panel and its Plan run, shared by both views. `loadRelics` gives { relics, catalogue }
@@ -50,8 +51,11 @@ function mountPlanner({ window, document, send, storage, gameData, now, anchor, 
         targets = result.targets;
         if (result.notYours.length) extraWarnings.push(`Not your villages, ignored: ${result.notYours.join(', ')}.`);
       }
-      const plan = planRelics({ relics, catalogue: stats, villages, targets, items, strategy: settings.strategy, scoring: settings.scoring, keepEquipped: settings.keepEquipped });
-      return show(plan, extraWarnings);
+      const planWith = (strategy) => planRelics({ relics, catalogue: stats, villages, targets, items, strategy, scoring: settings.scoring, keepEquipped: settings.keepEquipped });
+      const plan = planWith(settings.strategy);
+      // For Debug (hidden until ticked): every strategy with the same settings. Calculation only, no requests.
+      const plans = STRATEGIES.map(({ id }) => ({ strategy: id, plan: id === settings.strategy ? plan : planWith(id) }));
+      return show(plan, extraWarnings) + renderComparison(plans, settings.strategy);
     },
   });
 }
