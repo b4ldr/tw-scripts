@@ -77,7 +77,7 @@ On `screen=map`, inline script lines set:
 
 Fixture: `test/fixtures/relic-planner/map_config.html` (config lines as served; made-up villages). `TWMap.focus(x, y)` centres the map (the page calls it).
 
-**Drawing on the map** (`src/shared/map-overlay.mjs`). **Unverified:** the game's `map.js` was not available to check; these are the calls community map scripts use:
+**Drawing on the map** (`src/shared/map-overlay.mjs`). The game's `map.js` was not available to check; these are the calls community map scripts use, and Relic Planner's overlay drew correctly with them on a live map (0.1.14). The game's own relic range outlines cover every field within `fieldDistance <= range` (13, 29 and 49 fields for ranges 2, 3 and 4), confirmed on a live map:
 
 - `TWMap.mapHandler.spawnSector(data, sector)`: called for each sector as it is drawn. Wrap it to add your own drawing.
 - `sector.x`, `sector.y`: the sector's top-left field; `sector.appendElement(element, 0, 0)` adds an element at that field.
