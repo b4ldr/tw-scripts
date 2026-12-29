@@ -96,17 +96,21 @@ export function mountRelicPlannerMock(window, { fixture }) {
   const villages = mockVillages(relics);
   const requests = [];
   const rawRelics = JSON.parse(extractJsonArrayAfter(fixture, INIT_MARKER));
-  window.game_data = { world: MOCK_WORLD, screen: 'relic_system', mode: 'inventory', player: { id: 1000001 }, village: { id: 1234 }, group_id: '0', units: ['spear', 'sword', 'axe', 'spy', 'light', 'heavy', 'ram', 'catapult', 'knight', 'snob', 'militia'] };
+  window.game_data = { world: MOCK_WORLD, screen: 'relic_system', mode: 'inventory', player: { id: 1000001 }, village: { id: 1234 }, group_id: '26642', units: ['spear', 'sword', 'axe', 'spy', 'light', 'heavy', 'ram', 'catapult', 'knight', 'snob', 'militia'] };
   const send = async (url, options = {}) => {
     requests.push({ url: String(url), method: options.method ?? 'GET', body: String(options.body ?? '') });
-    if (String(url).includes('ajax=load_villages_from_group')) return { ok: true, status: 200, json: async () => groupResponse(villages, new URLSearchParams(String(options.body ?? '')).get('group_id') ?? '0') };
+    if (String(url).includes('ajax=load_villages_from_group')) {
+      // Group 0 is every village; the mock's active group (26642) holds every third one.
+      const groupId = new URLSearchParams(String(options.body ?? '')).get('group_id') ?? '0';
+      return { ok: true, status: 200, json: async () => groupResponse(groupId === '0' ? villages : villages.filter((village, index) => index % 3 === 0), groupId) };
+    }
     return { ok: false, status: 404, json: async () => ({}) };
   };
   const root = document.getElementById('mock-page');
   root.innerHTML = `
     <section class="mock-tools">
       <h2>Relics: Inventory</h2>
-      <p>A saved inventory of ${relics.length} relics, and ${villages.length} made-up villages (every village holding a relic, plus more around them). <strong>Run Relic Planner</strong> stands in for your quickbar link.</p>
+      <p>A saved inventory of ${relics.length} relics, and ${villages.length} made-up villages (every village holding a relic, plus more around them). The active group holds every third village, for <strong>Active group</strong>. <strong>Run Relic Planner</strong> stands in for your quickbar link.</p>
       <p>An <strong>Open ↗</strong> link switches this page to that village (in the game it opens a new tab). Then <strong>Run Relic Planner</strong> again opens the confirmation for the change.</p>
       <p><button type="button" class="mock-run" id="mock-run">Run Relic Planner</button> Current village: <strong id="mock-village"></strong></p>
       <p id="mock-message" role="status"></p>

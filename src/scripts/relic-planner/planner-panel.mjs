@@ -8,6 +8,7 @@ export const PANEL_ID = 'relic-planner';
 const STYLE_ID = 'relic-planner-style';
 export const MODES = [
   { id: 'all', label: 'All villages' },
+  { id: 'group', label: 'Active group' },
   { id: 'coordinates', label: 'Coordinates' },
 ];
 
