@@ -18,7 +18,7 @@ test('reads wall effectiveness and skips other effects', () => {
   assert.equal(parseBuffLine('Dragon: +5% defense power'), null);
 });
 
-test('multiplies separate defence lines for one unit', () => {
+test('adds up separate defence lines for one unit', () => {
   const buffs = defenceBuffs([
     parseBuffLine('Spear fighter: +10% offense and defense power'),
     parseBuffLine('Spear fighter: +30% defense power'),
@@ -27,5 +27,6 @@ test('multiplies separate defence lines for one unit', () => {
     parseBuffLine('+9% Wall effectiveness'),
     null,
   ]);
-  assert.deepEqual(buffs, { units: { spear: 43, sword: 30 }, wallEffectiveness: 9 });
+  assert.deepEqual(buffs, { units: { spear: 40, sword: 30 }, wallEffectiveness: 9 });
+  assert.deepEqual(defenceBuffs([parseBuffLine('Swordsman: +15% offense and defense power'), parseBuffLine('Swordsman: +30% defense power')]).units, { sword: 45 });
 });

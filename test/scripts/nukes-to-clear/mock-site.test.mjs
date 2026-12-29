@@ -31,7 +31,7 @@ test('counts the nukes for the saved village overview without contacting the gam
   const counter = await mock.run();
   assert.match(counter.element.querySelector('h2').textContent, /Your village: Village 2116/);
   assert.equal(counter.count.result, 'cleared');
-  assert.equal(counter.element.querySelector('form').elements['buff-spear'].value, '43', 'buffs from Active effects');
+  assert.equal(counter.element.querySelector('form').elements['buff-spear'].value, '40', 'buffs from Active effects');
 });
 
 test('switches to the saved scout report and counts the enemy village', async () => {

@@ -9,6 +9,7 @@ import { readSource } from '../../../src/scripts/nukes-to-clear/sources.mjs';
 
 const overview = await readFile(new URL('../../fixtures/shared/village-overview.html', import.meta.url), 'utf8');
 const scoutReport = await readFile(new URL('../../fixtures/shared/scout-report.html', import.meta.url), 'utf8');
+const battleReport = await readFile(new URL('../../fixtures/shared/battle-report.html', import.meta.url), 'utf8');
 
 const stat = (attack, defense, defense_cavalry, defense_archer) => ({ attack, defense, defense_cavalry, defense_archer });
 const unitStats = {
@@ -39,7 +40,7 @@ test('on the village overview it counts the troops in the village and the wall f
   assert.equal(source.units.heavy, 7775);
   assert.equal(source.wall, 20);
   assert.equal(source.morale, 100);
-  assert.deepEqual(source.buffs, { units: { spear: 43, sword: 30 }, wallEffectiveness: 9 });
+  assert.deepEqual(source.buffs, { units: { spear: 40, sword: 30 }, wallEffectiveness: 9 });
 });
 
 test('on a report it counts the defending troops left after the losses and the scouted wall', () => {
@@ -212,10 +213,10 @@ test('with Night bonus the defence is multiplied by the world\'s factor, so more
 
 test('fills in the defence buffs from the page; each one makes the village take more nukes', () => {
   const window = new Window();
-  const buffs = { units: { spear: 43, sword: 30 }, wallEffectiveness: 9 };
+  const buffs = { units: { spear: 40, sword: 30 }, wallEffectiveness: 9 };
   const counter = mountNukesToClear(window.document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: 20, buffs }, unitStats, settings: memorySettings() });
   const form = counter.element.querySelector('form');
-  assert.equal(form.elements['buff-spear'].value, '43');
+  assert.equal(form.elements['buff-spear'].value, '40');
   assert.equal(form.elements['buff-sword'].value, '30');
   assert.equal(form.elements['buff-heavy'].value, '0');
   assert.equal(form.elements.wallEffectiveness.value, '9');
@@ -229,4 +230,16 @@ test('fills in the defence buffs from the page; each one makes the village take 
   form.elements.flag.value = '-150';
   assert.equal(counter.update(), null);
   assert.match(counter.element.querySelector('[data-headline]').textContent, /Enter each buff as a percent/);
+});
+
+test('on a battle report it counts the survivors against the wall the rams left', () => {
+  const window = gamePage({ screen: 'report', search: '&view=3000002', html: battleReport });
+  const source = readSource(window);
+  assert.deepEqual(Object.fromEntries(Object.entries(source.units).filter(([, count]) => count > 0)), { spear: 2412, sword: 2251, spy: 65, heavy: 27, ram: 18 });
+  assert.equal(source.wall, 0, 'downgraded from level 5 to level 0');
+  assert.equal(source.morale, 38);
+  const counter = mountNukesToClear(window.document, { source, unitStats, settings: memorySettings() });
+  assert.equal(counter.element.querySelector('form').elements['buff-sword'].value, '45');
+  assert.equal(counter.element.querySelector('[data-wall-missing]'), null);
+  assert.equal(counter.count.result, 'cleared');
 });

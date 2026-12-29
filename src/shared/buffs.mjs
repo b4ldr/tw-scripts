@@ -27,17 +27,17 @@ export function parseBuffLine(text, unit = null) {
   return { unit: id, defence: kind === 'offense and defense' || kind === 'defense' ? value : 0, attack: kind === 'defense' ? 0 : value };
 }
 
-// The defender's buffs from parsed lines, in the shape battle-sim takes: { units: { spear: 43 }, wallEffectiveness }.
-// Separate lines for one unit multiply (+10% and +30% make +43%, as the game's unit page shows); the game has
-// already added up the sources of a single line.
+// The defender's buffs from parsed lines, in the shape battle-sim takes: { units: { sword: 45 }, wallEffectiveness }.
+// Separate lines for one unit add up ("+15% offense and defense" and "+30% defense" make +45%): a real battle
+// (test/fixtures/shared/battle-report.html) fits adding and not multiplying. The game has already added up the
+// sources of a single line.
 export function defenceBuffs(lines) {
-  const factors = {};
+  const units = {};
   let wallEffectiveness = 0;
   for (const line of lines) {
     if (!line) continue;
     if ('wallEffectiveness' in line) wallEffectiveness += line.wallEffectiveness;
-    else if (line.defence) factors[line.unit] = (factors[line.unit] ?? 1) * (1 + line.defence / 100);
+    else if (line.defence) units[line.unit] = Math.round(((units[line.unit] ?? 0) + line.defence) * 100) / 100;
   }
-  const units = Object.fromEntries(Object.entries(factors).map(([unit, factor]) => [unit, Math.round((factor - 1) * 10000) / 100]));
   return { units, wallEffectiveness };
 }

@@ -40,6 +40,10 @@ GET `/interface.php?func=<name>`, XML, no login needed. Loaded and cached for 7 
 
 `#attack_info_att_units` and `#attack_info_def_units` have a Quantity row and a Losses row of `td.unit-item.unit-item-<unit>` cells (`data-unit-count`; `hidden` when 0). `parseUnitTable` reads the first row, `parseUnitLosses` the second. A scout report also has the defender's scouted buildings (`#attack_spy_building_data`, JSON, read by `parseSpyBuildings`), the units outside the village (`#attack_spy_away`) and a **Buffs** row with the defender's buffs as text. The attacker's morale is the `<h4>` after `#attack_luck` ("Morale: 48%"; `parseReportMorale` reads the number by position, so other languages should work, but only English has been seen). Fixture: `test/fixtures/shared/scout-report.html` (the report part of an en158 scout report). **Unverified:** how the game shows troops the scouts didn't see.
 
+## Reports: ram damage
+
+A battle report's `#attack_results` table has a "Damage by rams:" row (`th`) whose cell reads "The Wall has been damaged and downgraded from level <b>5</b> to level <b>0</b>". `parseRamDamage` reads the two levels. Fixture: `test/fixtures/shared/battle-report.html`. Catapult damage has rows of its own in the same table (not in the fixture). The label is English; other languages are unverified.
+
 ## Reports: Buffs row
 
 Each side's info table (`#attack_info_att`, `#attack_info_def`) can have a row whose first cell reads "Buffs:" and whose second cell lists that side's buffs, one per line separated by `<br>` ("Spear fighter: +5% defense power", "Heavy cavalry: +10% offense and defense power"). `parseReportBuffs(root, tableId)` reads it. The scout report fixture shows no wall effectiveness or flag there; whether a report ever shows them is unverified. The label and wording are English; other languages are unverified.

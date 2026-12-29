@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
-import { parseReport, parseReportBuffs, parseSpyBuildings, parseUnitLosses, parseUnitTable } from '../../src/shared/report.mjs';
+import { parseRamDamage, parseReport, parseReportBuffs, parseSpyBuildings, parseUnitLosses, parseUnitTable } from '../../src/shared/report.mjs';
 
 const fixture = await readFile(new URL('../fixtures/farm-shaper/scout-report.html', import.meta.url), 'utf8');
 
@@ -56,4 +56,17 @@ test('returns null for losses when the table has only a Quantity row', () => {
   const document = reportPage('<table id="attack_info_def_units"><tr><td>Quantity:</td><td class="unit-item unit-item-spear">5</td></tr></table>');
   assert.deepEqual(parseUnitTable(document, 'attack_info_def_units'), { spear: 5 });
   assert.equal(parseUnitLosses(document, 'attack_info_def_units'), null);
+});
+
+const battleFixture = await readFile(new URL('../fixtures/shared/battle-report.html', import.meta.url), 'utf8');
+
+test('reads a battle report: survivors, buffs added up per unit and the wall the rams left', () => {
+  const report = parseReport(reportPage(battleFixture));
+  assert.deepEqual(Object.fromEntries(Object.entries(report.defenderUnits).filter(([, count]) => count > 0)), { spear: 5073, sword: 4735, spy: 137, heavy: 56, ram: 37, knight: 1 });
+  assert.equal(report.defenderLosses.spear, 2661);
+  assert.deepEqual(report.defenderBuffs, { units: { sword: 45, heavy: 10, spear: 30 }, wallEffectiveness: 0 });
+  assert.deepEqual(report.ramDamage, { from: 5, to: 0 });
+  assert.equal(report.buildings, null, 'no building intel');
+  assert.equal(report.morale, 38);
+  assert.equal(parseRamDamage(reportPage(liveFixture)), null, 'a scout report has no ram damage');
 });
