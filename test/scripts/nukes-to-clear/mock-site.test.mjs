@@ -7,6 +7,8 @@ import { mountNukesToClearMock } from '../../../test-site/nukes-to-clear-mock.mj
 const fixtures = {
   overview: await readFile(new URL('../../fixtures/shared/village-overview.html', import.meta.url), 'utf8'),
   report: await readFile(new URL('../../fixtures/shared/scout-report.html', import.meta.url), 'utf8'),
+  reportNoBuildings: await readFile(new URL('../../fixtures/shared/scout-report-no-buildings.html', import.meta.url), 'utf8'),
+  battleReport: await readFile(new URL('../../fixtures/shared/battle-report.html', import.meta.url), 'utf8'),
 };
 const base = 'http://127.0.0.1:8000/test-site/nukes-to-clear-test.html';
 
@@ -45,6 +47,30 @@ test('switches to the saved scout report and counts the enemy village', async ()
   const dialog = window.document.getElementById('nukes-to-clear');
   assert.match(dialog.querySelector('h2').textContent, /Enemy: Enemy village \(505\|497\)/);
   assert.match(dialog.querySelector('[data-headline]').textContent, /Cleared by nuke 1/);
+});
+
+async function runOn(page) {
+  const window = open();
+  mountNukesToClearMock(window, { fixtures, page });
+  assert.equal(window.game_data.screen, 'report');
+  window.document.getElementById('mock-run').click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return window.document.getElementById('nukes-to-clear');
+}
+
+test('on the scout report without buildings the wall starts at 20 with a warning', async () => {
+  const dialog = await runOn('reportNoBuildings');
+  assert.match(dialog.querySelector('h2').textContent, /Enemy: Enemy outpost \(503\|501\)/);
+  assert.equal(dialog.querySelector('form').elements.wall.value, '20');
+  assert.match(dialog.querySelector('[data-wall-missing]').textContent, /20 is an estimate/);
+  assert.equal(dialog.querySelector('form').elements.morale.value, '41');
+  assert.match(dialog.querySelector('[data-headline]').textContent, /Cleared by nuke 4/);
+});
+
+test('on the battle report it takes off the losses and uses the wall the rams left', async () => {
+  const dialog = await runOn('battleReport');
+  assert.equal(dialog.querySelector('form').elements.wall.value, '0');
+  assert.equal(dialog.querySelector('[data-wall-missing]'), null);
 });
 
 test('refuses to run off the test hosts', () => {
