@@ -1,6 +1,6 @@
-// Mock of the two pages Nuke Counter runs on: a saved village overview (your village) and a saved scout report
+// Mock of the two pages Nukes to Clear runs on: a saved village overview (your village) and a saved scout report
 // (an enemy village). Nothing here talks to Tribal Wars: the unit stats are en158's, fixed below.
-import { runNukeCounter } from '../src/scripts/nuke-counter/nuke-counter.mjs';
+import { runNukesToClear } from '../src/scripts/nukes-to-clear/nukes-to-clear.mjs';
 import { isTestHost } from './test-host.mjs';
 
 export const MOCK_WORLD = 'mock-world';
@@ -31,8 +31,8 @@ export function pagePart(window, html, selector) {
 }
 
 // Shows one of the saved pages and stands in for game_data and the game's success message.
-export function mountNukeCounterMock(window, { fixtures, page = 'overview' }) {
-  if (!isTestHost(window.location)) throw new Error('The Nuke Counter mock runs only on localhost or the published test site.');
+export function mountNukesToClearMock(window, { fixtures, page = 'overview' }) {
+  if (!isTestHost(window.location)) throw new Error('The Nukes to Clear mock runs only on localhost or the published test site.');
   const document = window.document;
   const choice = MOCK_PAGES[page] ? page : 'overview';
   const { screen, search, part } = MOCK_PAGES[choice];
@@ -42,22 +42,22 @@ export function mountNukeCounterMock(window, { fixtures, page = 'overview' }) {
     SuccessMessage: (message) => { document.getElementById('mock-status').textContent = message; },
     ErrorMessage: (message) => { document.getElementById('mock-status').textContent = message; },
   };
-  document.getElementById('nuke-counter')?.remove();
+  document.getElementById('nukes-to-clear')?.remove();
 
   const root = document.getElementById('mock-page');
   root.innerHTML = `
     <section class="mock-tools">
       <h2>${MOCK_PAGES[choice].label}</h2>
       <p>${Object.entries(MOCK_PAGES).map(([id, { label }]) => `<button type="button" data-mock-page="${id}"${id === choice ? ' disabled' : ''}>${label}</button>`).join(' ')}</p>
-      <p><button type="button" class="mock-run" id="mock-run">Run Nuke Counter</button> stands in for your quickbar link.</p>
+      <p><button type="button" class="mock-run" id="mock-run">Run Nukes to Clear</button> stands in for your quickbar link.</p>
       <p id="mock-status" role="status"></p>
     </section>
     <section class="mock-game" id="mock-content">${part === 'body' ? pagePart(window, fixtures[choice], 'body').replace(/^<body[^>]*>|<\/body>$/g, '') : pagePart(window, fixtures[choice], part)}</section>
   `;
-  const run = () => runNukeCounter(window, { loadUnits: async () => MOCK_UNIT_STATS });
+  const run = () => runNukesToClear(window, { loadUnits: async () => MOCK_UNIT_STATS });
   root.querySelector('#mock-run').addEventListener('click', () => run().catch((error) => { document.getElementById('mock-status').textContent = error.message; }));
   for (const button of root.querySelectorAll('[data-mock-page]')) {
-    button.addEventListener('click', () => mountNukeCounterMock(window, { fixtures, page: button.getAttribute('data-mock-page') }));
+    button.addEventListener('click', () => mountNukesToClearMock(window, { fixtures, page: button.getAttribute('data-mock-page') }));
   }
   return { page: choice, run };
 }

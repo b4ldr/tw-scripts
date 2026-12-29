@@ -3,23 +3,23 @@ import { LUCK_RANGE, MORALE_RANGE, nukesToClear } from '../../shared/battle-sim.
 import { formatUnits, unitLabel } from '../../shared/units.mjs';
 import { normaliseNuke, nukeUnits } from './settings.mjs';
 
-export const DIALOG_ID = 'nuke-counter';
+export const DIALOG_ID = 'nukes-to-clear';
 export const NUKE_LIMIT = 50;
 
 const STYLES = `
-  <style>${dialogStyles('nuke-counter', 'nuke-counter', { width: 900 })}
-    #nuke-counter h2 { margin: 0 0 6px; padding-right: 40px; font-size: 17px; }
-    #nuke-counter p { margin: 6px 0; }
-    #nuke-counter [data-close] { position: sticky; top: 0; z-index: 1; float: right; width: 32px; height: 32px; padding: 0; border: 1px solid #9d8b69; border-radius: 2px; background: #f4e4bc; color: #281e14; font-size: 22px; line-height: 1; cursor: pointer; }
-    #nuke-counter fieldset { margin: 8px 0; padding: 6px 10px; border: 1px solid #c1a264; }
-    #nuke-counter label { display: inline-block; margin: 4px 12px 4px 0; white-space: nowrap; }
-    #nuke-counter input[type=number] { box-sizing: border-box; width: 6em; padding: 2px 4px; }
-    #nuke-counter table { border-collapse: collapse; width: 100%; margin-top: 6px; }
-    #nuke-counter th, #nuke-counter td { padding: 4px 6px; border: 1px solid #c5b18a; text-align: left; vertical-align: top; }
-    #nuke-counter th { background: #e6d3aa; white-space: nowrap; }
-    #nuke-counter td:nth-child(-n+3), #nuke-counter td:last-child { white-space: nowrap; }
-    #nuke-counter [data-headline] { font-weight: bold; font-size: 15px; }
-    #nuke-counter .nuke-counter-note { color: #6b5a3c; font-size: 12px; }
+  <style>${dialogStyles('nukes-to-clear', 'nukes-to-clear', { width: 900 })}
+    #nukes-to-clear h2 { margin: 0 0 6px; padding-right: 40px; font-size: 17px; }
+    #nukes-to-clear p { margin: 6px 0; }
+    #nukes-to-clear [data-close] { position: sticky; top: 0; z-index: 1; float: right; width: 32px; height: 32px; padding: 0; border: 1px solid #9d8b69; border-radius: 2px; background: #f4e4bc; color: #281e14; font-size: 22px; line-height: 1; cursor: pointer; }
+    #nukes-to-clear fieldset { margin: 8px 0; padding: 6px 10px; border: 1px solid #c1a264; }
+    #nukes-to-clear label { display: inline-block; margin: 4px 12px 4px 0; white-space: nowrap; }
+    #nukes-to-clear input[type=number] { box-sizing: border-box; width: 6em; padding: 2px 4px; }
+    #nukes-to-clear table { border-collapse: collapse; width: 100%; margin-top: 6px; }
+    #nukes-to-clear th, #nukes-to-clear td { padding: 4px 6px; border: 1px solid #c5b18a; text-align: left; vertical-align: top; }
+    #nukes-to-clear th { background: #e6d3aa; white-space: nowrap; }
+    #nukes-to-clear td:nth-child(-n+3), #nukes-to-clear td:last-child { white-space: nowrap; }
+    #nukes-to-clear [data-headline] { font-weight: bold; font-size: 15px; }
+    #nukes-to-clear .nukes-to-clear-note { color: #6b5a3c; font-size: 12px; }
   </style>
 `;
 
@@ -43,20 +43,20 @@ function roundCells(round) {
 
 // The dialog: the defence it read, the wall and the nuke (both editable), and one row per nuke until it is cleared.
 // With Boost wall every nuke meets a level 20 wall, as if the defender rebuilt it at once after each attack.
-export function mountNukeCounter(document, { source, unitStats, settings }) {
-  if (document.getElementById(DIALOG_ID)) throw new Error('Nuke Counter is already open.');
+export function mountNukesToClear(document, { source, unitStats, settings }) {
+  if (document.getElementById(DIALOG_ID)) throw new Error('Nukes to Clear is already open.');
   const units = nukeUnits(unitStats);
   const nuke = settings.load(unitStats);
   const nukeInputs = units.map((unit) => `<label>${escapeHtml(unitLabel(unit))} <input type="number" min="0" step="1" name="nuke-${escapeHtml(unit)}" value="${nuke[unit] ?? 0}"></label>`).join('');
 
   const dialog = mountTribalWarsDialog(document, {
     id: DIALOG_ID,
-    title: 'Nuke Counter',
-    labelledBy: 'nuke-counter-title',
-    classPrefix: 'nuke-counter',
+    title: 'Nukes to Clear',
+    labelledBy: 'nukes-to-clear-title',
+    classPrefix: 'nukes-to-clear',
     content: `${STYLES}
       <button type="button" class="btn" data-close aria-label="Close" title="Close">&times;</button>
-      <h2 id="nuke-counter-title">Nuke Counter: ${escapeHtml(source.title)}</h2>
+      <h2 id="nukes-to-clear-title">Nukes to Clear: ${escapeHtml(source.title)}</h2>
       <p>${escapeHtml(source.note)} <strong data-defence>${escapeHtml(formatUnits(source.units) || 'No troops')}</strong></p>
       <form>
         <label>Wall <input type="number" min="0" max="20" step="1" name="wall" value="${source.wall ?? ''}"></label>
@@ -72,7 +72,7 @@ export function mountNukeCounter(document, { source, unitStats, settings }) {
         <thead><tr><th>Nuke</th><th>Result</th><th>Wall</th><th>Nuke losses</th><th>Defence left</th><th>Wall after</th></tr></thead>
         <tbody data-rounds></tbody>
       </table>
-      <p class="nuke-counter-note">Base unit stats only: no night bonus, flags, paladin, items or relics. The same luck and morale are used for every nuke. The wall after a lost nuke uses that nuke's rams.</p>`,
+      <p class="nukes-to-clear-note">Base unit stats only: no night bonus, flags, paladin, items or relics. The same luck and morale are used for every nuke. The wall after a lost nuke uses that nuke's rams.</p>`,
   });
   const root = dialog.element;
   const form = root.querySelector('form');

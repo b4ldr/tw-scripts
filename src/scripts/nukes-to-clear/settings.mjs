@@ -19,7 +19,7 @@ export function normaliseNuke(nuke, unitStats) {
 
 // The nuke is saved per world in this browser.
 export function createNukeSettings(storage, world) {
-  const store = createJsonStore(storage, 'tw-scripts:nuke-counter');
+  const store = createJsonStore(storage, 'tw-scripts:nukes-to-clear');
   const key = `${world}:nuke`;
   return {
     load(unitStats) {

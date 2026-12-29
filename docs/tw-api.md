@@ -16,7 +16,7 @@ Present on every game page. Read it through `src/shared/game-data.mjs`.
 | `village.id`, `village.x`, `village.y` | The current village. |
 | `group_id` | The village group active in the game (`'0'` = all villages). |
 | `units` | The world's units, for example `['spear', 'sword', 'axe', 'archer', …]`. `archer` and `marcher` appear only on archer worlds, so this replaces a `get_unit_info` request when you only need to know which units exist. |
-| `village.buildings` | Building levels of the current village as strings, for example `"wall": "20"`. Nuke Counter reads the wall here. |
+| `village.buildings` | Building levels of the current village as strings, for example `"wall": "20"`. Nukes to Clear reads the wall here. |
 
 ## `interface.php` (public world settings)
 

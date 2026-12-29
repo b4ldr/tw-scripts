@@ -28,8 +28,8 @@ test('lists every script with a quickbar code pointing at this site', async () =
   assert.equal(renamer.querySelector('.badge-stage').textContent, 'Alpha');
   assert.match(renamer.querySelector('.badge-changes').textContent, /Changes the game/);
   assert.equal(renamer.querySelector('[data-version]').textContent, 'Version unavailable');
-  assert.deepEqual(SCRIPTS.map((script) => script.id), ['farm-shaper', 'support-distance', 'watchtower-highlight', 'incoming-tagger', 'relic-planner', 'village-renamer', 'nuke-counter']);
-  const nukes = window.document.getElementById('nuke-counter');
+  assert.deepEqual(SCRIPTS.map((script) => script.id), ['farm-shaper', 'support-distance', 'watchtower-highlight', 'incoming-tagger', 'relic-planner', 'village-renamer', 'nukes-to-clear']);
+  const nukes = window.document.getElementById('nukes-to-clear');
   assert.match(nukes.querySelector('.badge-safe').textContent, /Does not change/);
   for (const label of ['Units', 'Wall', 'Nuke', 'Save nuke', 'Boost wall (level 20 for every nuke)']) assert.ok(nukes.querySelector('.steps').textContent.includes(label), label);
   const support = window.document.getElementById('support-distance');

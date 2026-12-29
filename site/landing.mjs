@@ -121,10 +121,10 @@ export const SCRIPTS = [
     tests: [{ label: 'Try the mock overview', href: 'test-site/village-renamer-test.html' }],
   },
   {
-    id: 'nuke-counter',
-    name: 'Nuke Counter',
-    path: 'js/scripts/nuke-counter/nuke-counter.js',
-    summary: 'Counts how many nukes a village can take before it is cleared: your own village from its troops (own and support), or an enemy village from a scout report. It repeats the same nuke against the survivors, with the wall its rams leave, using a battle formula fitted to the game\'s simulator.',
+    id: 'nukes-to-clear',
+    name: 'Nukes to Clear',
+    path: 'js/scripts/nukes-to-clear/nukes-to-clear.js',
+    summary: 'Counts how many nukes a village can withstand before it is cleared: your own village from its troops (own and support), or an enemy village from a scout report. It repeats the same nuke against the survivors, with the wall its rams leave, using a battle formula fitted to the game\'s simulator.',
     where: 'Village overview (your village), or a scout or battle report (enemy village).',
     effect: 'Only reads the page and the world\'s unit stats (one cached request) and shows the count.',
     risk: 'safe',
@@ -137,7 +137,7 @@ export const SCRIPTS = [
       'Change any number and the count updates. Choose <strong>Save nuke</strong> to keep your nuke for this world in this browser.',
       'The count uses base unit stats only: no night bonus, flags, paladin skills, items or relics.',
     ],
-    tests: [{ label: 'Try the mock pages', href: 'test-site/nuke-counter-test.html' }],
+    tests: [{ label: 'Try the mock pages', href: 'test-site/nukes-to-clear-test.html' }],
   },
 ];
 
