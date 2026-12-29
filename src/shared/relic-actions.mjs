@@ -1,3 +1,4 @@
+import { gameRelicSystem } from './game-globals.mjs';
 import { normaliseRelic } from './relics.mjs';
 
 // Equipping and removing relics through the game's own controls on the relics page (Inventory tab).
@@ -29,7 +30,7 @@ export function clearRelicActionHash(window) {
 
 // The live inventory as the game holds it: it stays current after an equip or a removal.
 export function readGameRelics(window) {
-  const inventory = window.RelicSystem?.Inventory;
+  const inventory = gameRelicSystem(window)?.Inventory;
   if (!inventory || !Array.isArray(inventory.all_relics)) throw new Error('The game\'s relic inventory was not found. Open the relics page, Inventory tab.');
   const relics = inventory.all_relics.map(normaliseRelic);
   const villageId = inventory.village_id === null || inventory.village_id === undefined ? null : String(inventory.village_id);
@@ -38,13 +39,13 @@ export function readGameRelics(window) {
 }
 
 export function confirmEquipRelic(window, relicId) {
-  const panel = window.RelicSystem?.Inventory?.RelicDetailsPanel;
+  const panel = gameRelicSystem(window)?.Inventory?.RelicDetailsPanel;
   if (typeof panel?.equipRelicClick !== 'function') throw new Error('The game\'s Equip control was not found.');
   panel.equipRelicClick(Number(relicId));
 }
 
 export function confirmRemoveRelic(window) {
-  const send = window.RelicSystem?.Inventory?.VillagePanel?.sendRemoveRelic;
+  const send = gameRelicSystem(window)?.Inventory?.VillagePanel?.sendRemoveRelic;
   if (typeof window.RelicSelect?.confirmRemoveRelic !== 'function' || typeof send !== 'function') throw new Error('The game\'s Remove relic control was not found.');
   window.RelicSelect.confirmRemoveRelic(send);
 }

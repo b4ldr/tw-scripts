@@ -134,3 +134,27 @@ test('assembles the published site with the landing page, scripts and mock pages
     for (const link of script.tests) await access(join(site, link.href));
   }
 });
+
+test('the built Relic Planner finds the game\'s RelicSystem, which the game declares with a top-level let', async (context) => {
+  const projectDirectory = await mkdtemp(join(tmpdir(), 'tw-scripts-relics-'));
+  const outputDirectory = join(projectDirectory, 'js');
+  context.after(() => rm(projectDirectory, { recursive: true, force: true }));
+  await buildProject({ outputDirectory, logLevel: 'silent' });
+  const script = await readFile(join(outputDirectory, 'scripts', 'relic-planner', 'relic-planner.js'), 'utf8');
+  // Plain V8 scripts share top-level let names, as browser scripts do (happy-dom's eval does not).
+  const page = createContext({ URLSearchParams, URL });
+  const log = [];
+  page.record = (entry) => log.push(entry);
+  runInContext(`
+    globalThis.window = globalThis;
+    globalThis.location = { href: 'https://world.example/game.php?village=9&screen=relic_system#tw-relic=equip:1:9', pathname: '/game.php', search: '?village=9&screen=relic_system', hash: '#tw-relic=equip:1:9' };
+    globalThis.history = { state: null, replaceState() {} };
+    globalThis.document = { defaultView: globalThis };
+    globalThis.UI = { SuccessMessage: (message) => record(message), ErrorMessage: (message) => record('error: ' + message) };
+    globalThis.alert = (message) => record('alert: ' + message);
+  `, page);
+  runInContext(`let RelicSystem; RelicSystem = { Inventory: { village_id: 9, can_equip: true, village_relic: null, all_relics: [{ id: 1, name: 'Relic 1', quality: 'polished', range: 2, village_id: null, main_stat: { name: '+5% wood production' }, sub_stats: [] }], RelicDetailsPanel: { equipRelicClick: (id) => record('equip ' + id) } } };`, page);
+  assert.equal(runInContext('typeof window.RelicSystem', page), 'undefined');
+  runInContext(script, page);
+  assert.deepEqual(log, ['equip 1', 'Relic Planner: Confirm in the game\'s box to equip Relic 1.']);
+});

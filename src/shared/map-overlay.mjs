@@ -1,3 +1,4 @@
+import { gameMap } from './game-globals.mjs';
 import { fieldDistance } from './coordinates.mjs';
 
 // Drawing on the game map (screen=map). The map is built from sectors; this wraps the game's
@@ -23,8 +24,9 @@ export function fieldsInRange(center, range) {
 
 // Centres the map on a field (TWMap.focus, confirmed).
 export function focusMap(window, x, y) {
-  if (typeof window.TWMap?.focus !== 'function') return false;
-  window.TWMap.focus(x, y);
+  const map = gameMap(window);
+  if (typeof map?.focus !== 'function') return false;
+  map.focus(x, y);
   return true;
 }
 
@@ -33,7 +35,7 @@ export function focusMap(window, x, y) {
 // top-left corner on this sector's canvas). `id` names the overlay: adding one with the same id replaces it.
 // Returns { redraw(), remove() }.
 export function addMapOverlay(window, { id, draw }) {
-  const map = window.TWMap;
+  const map = gameMap(window);
   const handler = map?.mapHandler;
   if (typeof handler?.spawnSector !== 'function' || typeof map.map?.pixelByCoord !== 'function') throw new Error('The game map was not found on this page.');
   const document = window.document;
@@ -86,7 +88,7 @@ export function addMapOverlay(window, { id, draw }) {
 
 // Takes the overlay's wrapper off spawnSector (wherever it sits among other wrappers) and its canvases away.
 function removeOverlay(window, id) {
-  const handler = window.TWMap.mapHandler;
+  const handler = gameMap(window).mapHandler;
   let holder = handler;
   let key = 'spawnSector';
   while (holder[key]?.twOverlay) {
