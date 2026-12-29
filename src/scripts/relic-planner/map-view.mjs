@@ -1,6 +1,6 @@
 import { fieldsInRange } from '../../shared/map-overlay.mjs';
 import { escapeHtml } from '../../shared/tribal-wars-ui.mjs';
-import { actionCell, relicsPageLink, villageLabel } from './table-view.mjs';
+import { actionCell, relicsPageLink, villageLabel, villageLink } from './table-view.mjs';
 
 const GREY = [110, 110, 110];
 const FALLBACK = [200, 60, 40];
@@ -49,23 +49,26 @@ export function drawMarks(context, marks, { sector, field, toPixel }) {
   }
 }
 
-// The legend under the panel: each numbered change with a button that centres the map on it and the
-// Open ↗ link (relics page of that village; the quickbar link there opens the game's confirmation).
+// A small link after a village that centres the map on it.
+const centreLink = (village) => (village?.x === undefined ? '' : ` <a href="#" class="rp-centre" data-focus="${village.x}|${village.y}" title="Centre the map on ${escapeHtml(villageLabel(village))}">⌖</a>`);
+
+// The legend under the panel: each numbered change with its village (a link to the village, and ⌖ to centre
+// the map on it) and the Open ↗ link (relics page of that village; the quickbar link there opens the game's confirmation).
 export function renderMapLegend(plan, marks, { location, extraWarnings = [] }) {
   const warnings = [...extraWarnings, ...plan.warnings];
   const planned = marks.filter((mark) => mark.planned);
   const items = planned.map(({ number, row, colour }) => `<li data-relic="${escapeHtml(row.relic.id)}">
       <span class="rp-swatch" style="background: ${rgba(colour, 1)}">${number}</span>
       <strong class="relic-quality-${escapeHtml(row.relic.quality)}">${escapeHtml(row.relic.name)}</strong> in
-      <button type="button" class="rp-link" data-focus="${row.host.x}|${row.host.y}" title="Centre the map here">${escapeHtml(villageLabel(row.host))}</button>:
+      ${villageLink(location, row.host)}${centreLink(row.host)}:
       ${actionCell(location, row)}${row.action === 'keep' ? '' : ` ${relicsPageLink(location, row.host, 'Open ↗', `Open the relics page in ${villageLabel(row.host)}, then click the quickbar link there to equip ${row.relic.name}`, { type: 'equip', relicId: row.relic.id })}`}
     </li>`).join('');
-  const removed = plan.removed.map(({ relic, host }) => `<li>${escapeHtml(relic.name)} from ${host?.x === undefined ? escapeHtml(villageLabel(host)) : `<button type="button" class="rp-link" data-focus="${host.x}|${host.y}">${escapeHtml(villageLabel(host))}</button>`}${host?.id ? ` ${relicsPageLink(location, host, 'Open ↗', `Open the relics page in ${villageLabel(host)}, then click the quickbar link there to remove ${relic.name}`, { type: 'remove', relicId: relic.id })}` : ''}</li>`).join('');
+  const removed = plan.removed.map(({ relic, host }) => `<li>${escapeHtml(relic.name)} from ${villageLink(location, host)}${centreLink(host)}${host?.id ? ` ${relicsPageLink(location, host, 'Open ↗', `Open the relics page in ${villageLabel(host)}, then click the quickbar link there to remove ${relic.name}`, { type: 'remove', relicId: relic.id })}` : ''}</li>`).join('');
   const greys = marks.length - planned.length;
   return `
     ${warnings.length ? `<ul class="rp-warnings" data-warnings>${warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join('')}</ul>` : ''}
     <p data-summary>Target villages: <strong>${plan.summary.targets}</strong>. With a buff for this goal: <strong>${plan.summary.before.covered}</strong> now, <strong>${plan.summary.after.covered}</strong> with this plan.</p>
     ${removed ? `<h4>Remove first</h4><ul data-removed>${removed}</ul>` : ''}
     ${items ? `<h4>On the map</h4><ol class="rp-legend" data-legend>${items}</ol>` : '<p data-empty>No relic placement improves this goal.</p>'}
-    <p class="rp-note">Shaded fields are each relic's range; darker where ranges overlap.${greys ? ` Grey: ${greys} relics staying put.` : ''} Click a village to centre the map on it. For the full tables, run the script on the relics page.</p>`;
+    <p class="rp-note">Shaded fields are each relic's range; darker where ranges overlap.${greys ? ` Grey: ${greys} relics staying put.` : ''} ⌖ centres the map on a village. For the full tables, run the script on the relics page.</p>`;
 }

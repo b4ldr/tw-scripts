@@ -24,7 +24,7 @@
     "hash": "sha256:2116c57edb816cc9f2d0850d352241de4ea47ffcedc03b89585a6b13ea65ea88"
   },
   "scripts/relic-planner": {
-    "version": "0.1.10",
-    "hash": "sha256:17817445030b08e79029b546843d6a528dee16d6f386f9ad2b305ad2fe8ad252"
+    "version": "0.1.11",
+    "hash": "sha256:0d1e244217a96aab5da8d87f18fdb04bc3035120335f52c028e30c78633ae4a0"
   }
 }

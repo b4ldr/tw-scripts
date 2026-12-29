@@ -103,6 +103,7 @@ export function mountRelicPlannerOnMap({ window, send, ...options }) {
   mounted.panel.addEventListener('click', (event) => {
     const button = event.target.closest?.('[data-focus]');
     if (!button) return;
+    event.preventDefault();
     const [x, y] = button.dataset.focus.split('|').map(Number);
     focusMap(window, x, y);
   });

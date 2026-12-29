@@ -47,7 +47,11 @@ test('the legend lists each change with a button to centre the map and an Open ‚
   window.document.body.innerHTML = renderMapLegend(plan, marks, { location: window.location });
   const items = [...window.document.querySelectorAll('[data-legend] li')];
   assert.equal(items.length, 2);
-  assert.equal(items[0].querySelector('[data-focus]').dataset.focus, '500|500');
+  const village = items[0].querySelector('a[href*="screen=info_village"]');
+  assert.equal(new URL(village.href).searchParams.get('id'), '10', 'the village name links to the village');
+  assert.equal(village.textContent, 'Village 10 (500|500)');
+  assert.equal(items[0].querySelector('a[data-focus]').dataset.focus, '500|500', '‚åñ centres the map');
+  assert.equal(window.document.querySelector('button'), null, 'no buttons in the list');
   assert.equal(new URL(items[0].querySelector('a[data-open-relics]').href).hash, '#tw-relic=equip:1:10');
   assert.equal(items[1].querySelector('a[data-open-relics]'), null, 'nothing to do for Keep');
   assert.equal(new URL(window.document.querySelector('[data-removed] a[data-open-relics]').href).hash, '#tw-relic=remove:5:14');

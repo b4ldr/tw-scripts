@@ -11,7 +11,7 @@ export function villageLabel(village) {
   return `${village.name} (${village.x}|${village.y})`;
 }
 
-function villageLink(location, village) {
+export function villageLink(location, village) {
   if (!village?.id) return escapeHtml(villageLabel(village));
   return `<a href="${escapeHtml(getGameScreenUrl(location, 'info_village', { id: village.id }))}">${escapeHtml(villageLabel(village))}</a>`;
 }
