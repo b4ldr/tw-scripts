@@ -260,6 +260,7 @@ test('on the map it fetches the relics page once, draws the plan and centres the
   assert.ok(drawn.length > 0, 'numbers are drawn on the map');
   await panel.plan();
   assert.equal(requests.length, 2, 'the relics page and the village list are loaded once per run');
+  assert.equal(window.document.querySelectorAll('[data-compare] tr').length, 5, 'Debug compares now and the three strategies');
 });
 
 test('the quickbar link on the map shows the map view', () => {
