@@ -97,7 +97,7 @@ To add a script, add its entry point to `SCRIPT_ENTRIES` in `scripts/build.mjs` 
 
 ## Versions
 
-Each script and the shared bundle (`js/shared/tribal-wars.js`) has its own version. Each built file starts with a `// Version:` comment, which the landing page shows on each script's **Latest code** link. A toggle above the list sets every quickbar code to **Stable** (the default) or **Bleeding edge** (the latest build of `main`), and the browser remembers the choice. A stable code loads the approved version or, while none is approved, the newest release; a script with no release falls back to its latest build. The link in the card's header goes to the stable release: **Approved x.y.z** (`stable/<id>/<id>.js`) or, while none is approved, **Released x.y.z, not approved yet** (`stable/<id>/<id>-<version>.js`). It reads `stable/index.json`, which the Pages workflow writes; a local build has none and shows **No release yet**.
+Each script and the shared bundle (`js/shared/tribal-wars.js`) has its own version. Each built file starts with a `// Version:` comment, which the landing page shows on each script's **Latest code** link. A toggle above the list sets every quickbar code to **Stable** (the default) or **Bleeding edge** (the latest build of `main`), and the browser remembers the choice. A stable code loads the fixed URL `stable/<id>/<id>.js`, which serves the approved version or, while none is approved, the newest release, so players never have to update the link; a script with no release falls back to its latest build. The link in the card's header goes to the same URL: **Stable x.y.z, approved** or **Stable x.y.z, not approved yet**. It reads `stable/index.json`, which the Pages workflow writes; a local build has none and shows **No release yet**.
 
 Versions are kept in `versions.json`, with a fingerprint of every source file bundled into each file. After changing code, run:
 
@@ -111,7 +111,7 @@ It bumps only what changed. A script's fingerprint covers the `src/shared/` modu
 
 ## Releases and script approval
 
-Each script version has to be approved by the game before it may be used. `js/` on the site follows `main` (bleeding edge). The **Release** workflow (run by hand) freezes a script's current version as the GitHub Release `<id>-v<version>`, served at `stable/<id>/<id>-<version>.js`, and opens an issue with the text to submit in the game. Once it is approved, `stable/<id>/<id>.js` serves it. [APPROVAL.md](APPROVAL.md) describes the whole process.
+Each script version has to be approved by the game before it may be used. `js/` on the site follows `main` (bleeding edge). The **Release** workflow (run by hand) freezes a script's current version as the GitHub Release `<id>-v<version>`, served at `stable/<id>/<id>-<version>.js`, and opens an issue with the text to submit in the game. The fixed URL `stable/<id>/<id>.js` serves the approved version, or the newest release while none is approved, so players never have to change their quickbar link. [APPROVAL.md](APPROVAL.md) describes the whole process.
 
 ## Nukes to Clear
 

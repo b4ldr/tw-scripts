@@ -5,8 +5,9 @@
 //                                                     file and the release notes / submission text
 //   node scripts/approval.mjs --list                  prints `<id> <version> <tag>` for every script
 //   node scripts/approval.mjs --stable-index <dir>    in <dir> (the site's stable/ folder, holding the released
-//                                                     <id>/<id>-<version>.js files): copies each approved version
-//                                                     to <id>/<id>.js and writes index.json for the landing page
+//                                                     <id>/<id>-<version>.js files): copies each script's stable
+//                                                     version to <id>/<id>.js and writes index.json for the
+//                                                     landing page
 //   node scripts/approval.mjs --mark <id>[@<version>[@<commit>]][,...]
 //                                                     records that version (default: the current one, at HEAD)
 //                                                     as approved in approvals.json
@@ -67,8 +68,9 @@ export function compareVersions(a, b) {
 }
 
 // From the released files (`<id>/<id>-<version>.js`, relative to the stable folder) and approvals.json:
-// `{ <id>: { latest, approved } }`, the newest released version and the approved one (null if none, or if
-// that version was never released). Files that do not match the pattern are ignored.
+// `{ <id>: { latest, approved, stable } }`: the newest released version, the approved one (null if none, or if
+// that version was never released), and the one served at the fixed URL <id>/<id>.js: the approved version,
+// or the newest release while none is approved. Files that do not match the pattern are ignored.
 export function stableIndex(files, approvals) {
   const released = {};
   for (const file of files) {
@@ -79,12 +81,14 @@ export function stableIndex(files, approvals) {
   for (const id of Object.keys(released).sort()) {
     const versions = released[id].sort(compareVersions);
     const approved = approvals[id]?.version;
-    index[id] = { latest: versions.at(-1), approved: versions.includes(approved) ? approved : null };
+    const latest = versions.at(-1);
+    const approvedVersion = versions.includes(approved) ? approved : null;
+    index[id] = { latest, approved: approvedVersion, stable: approvedVersion ?? latest };
   }
   return index;
 }
 
-// Writes `index.json` in the stable folder and copies each approved version to `<id>/<id>.js`.
+// Writes `index.json` in the stable folder and copies each script's stable version to `<id>/<id>.js`.
 export async function writeStableIndex(root, stableDirectory) {
   const directory = resolve(root, stableDirectory);
   await mkdir(directory, { recursive: true });
@@ -93,9 +97,7 @@ export async function writeStableIndex(root, stableDirectory) {
     if (entry.isDirectory()) for (const file of await readdir(join(directory, entry.name))) files.push(`${entry.name}/${file}`);
   }
   const index = stableIndex(files, await readApprovals(root));
-  for (const [id, { approved }] of Object.entries(index)) {
-    if (approved) await copyFile(join(directory, id, `${id}-${approved}.js`), join(directory, id, `${id}.js`));
-  }
+  for (const [id, { stable }] of Object.entries(index)) await copyFile(join(directory, id, `${id}-${stable}.js`), join(directory, id, `${id}.js`));
   await writeFile(join(directory, 'index.json'), `${JSON.stringify(index, null, 2)}\n`);
   return index;
 }
@@ -248,7 +250,7 @@ async function main() {
   }
   if (args[0] === '--stable-index') {
     if (args.length !== 2) throw new Error('Usage: node scripts/approval.mjs --stable-index <dir>');
-    for (const [id, { latest, approved }] of Object.entries(await writeStableIndex(root, args[1]))) console.log(`${id}: latest ${latest}, approved ${approved ?? 'none'}`);
+    for (const [id, { latest, approved, stable }] of Object.entries(await writeStableIndex(root, args[1]))) console.log(`${id}: stable ${stable} (latest ${latest}, approved ${approved ?? 'none'})`);
     return;
   }
   if (args[0] === '--list') {

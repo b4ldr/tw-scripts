@@ -104,18 +104,28 @@ test('indexes the released files: newest release and approved version', () => {
   assert.equal(compareVersions('1.0.0', '1.0.0'), 0);
   const files = ['x/x-0.1.9.js', 'x/x-0.1.10.js', 'x/x.js', 'y/y-1.0.0.js', 'z/other.js', 'index.json'];
   assert.deepEqual(stableIndex(files, { x: { version: '0.1.9' }, y: { version: '2.0.0' } }), {
-    x: { latest: '0.1.10', approved: '0.1.9' },
-    y: { latest: '1.0.0', approved: null },
+    x: { latest: '0.1.10', approved: '0.1.9', stable: '0.1.9' },
+    y: { latest: '1.0.0', approved: null, stable: '1.0.0' },
   });
 });
 
-test('writes the stable index and the approved copy', async (context) => {
+test('writes the stable index and the fixed-URL copy', async (context) => {
   const path = await directory(context);
   await mkdir(join(path, 'stable', 'x'), { recursive: true });
   await writeFile(join(path, 'stable', 'x', 'x-1.0.0.js'), '// Version: 1.0.0\n');
   await writeFile(join(path, 'stable', 'x', 'x-1.0.1.js'), '// Version: 1.0.1\n');
   await writeFile(join(path, APPROVALS_FILE), JSON.stringify({ x: { version: '1.0.0' } }));
-  assert.deepEqual(await writeStableIndex(path, 'stable'), { x: { latest: '1.0.1', approved: '1.0.0' } });
+  assert.deepEqual(await writeStableIndex(path, 'stable'), { x: { latest: '1.0.1', approved: '1.0.0', stable: '1.0.0' } });
   assert.equal(await readFile(join(path, 'stable', 'x', 'x.js'), 'utf8'), '// Version: 1.0.0\n');
-  assert.deepEqual(JSON.parse(await readFile(join(path, 'stable', 'index.json'), 'utf8')), { x: { latest: '1.0.1', approved: '1.0.0' } });
+  assert.deepEqual(JSON.parse(await readFile(join(path, 'stable', 'index.json'), 'utf8')), { x: { latest: '1.0.1', approved: '1.0.0', stable: '1.0.0' } });
+});
+
+test('the fixed URL serves the newest release while none is approved', async (context) => {
+  const path = await directory(context);
+  await mkdir(join(path, 'stable', 'x'), { recursive: true });
+  await writeFile(join(path, 'stable', 'x', 'x-1.0.0.js'), '// Version: 1.0.0\n');
+  await writeFile(join(path, 'stable', 'x', 'x-1.0.1.js'), '// Version: 1.0.1\n');
+  await writeFile(join(path, APPROVALS_FILE), '{}');
+  assert.deepEqual(await writeStableIndex(path, 'stable'), { x: { latest: '1.0.1', approved: null, stable: '1.0.1' } });
+  assert.equal(await readFile(join(path, 'stable', 'x', 'x.js'), 'utf8'), '// Version: 1.0.1\n');
 });

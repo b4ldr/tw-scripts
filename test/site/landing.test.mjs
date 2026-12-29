@@ -9,7 +9,7 @@ function page(url = 'https://b4ldr.github.io/tw-scripts/') {
   return window;
 }
 
-const stableIndex = { 'farm-shaper': { latest: '1.2.2', approved: '1.2.1' }, 'support-distance': { latest: '0.5.3', approved: null } };
+const stableIndex = { 'farm-shaper': { latest: '1.2.2', approved: '1.2.1', stable: '1.2.1' }, 'support-distance': { latest: '0.5.3', approved: null, stable: '0.5.3' } };
 const versionFetcher = async (url) => (String(url).endsWith('stable/index.json')
   ? { ok: true, json: async () => stableIndex }
   : { ok: true, text: async () => (String(url).includes('farm-shaper') ? '// Version: 1.2.3\n(() => {})();' : 'no banner') });
@@ -21,10 +21,10 @@ test('lists every script with a quickbar code pointing at this site', async () =
   assert.equal(cards.length, SCRIPTS.length);
   const farm = window.document.getElementById('farm-shaper');
   assert.equal(farm.querySelector('input').value, "javascript:$.getScript('https://b4ldr.github.io/tw-scripts/stable/farm-shaper/farm-shaper.js');", 'stable (approved) by default');
-  assert.equal(farm.querySelector('.code-label').textContent, 'Quickbar code: stable, approved 1.2.1');
+  assert.equal(farm.querySelector('.code-label').textContent, 'Quickbar code: stable (now 1.2.1, approved)');
   assert.equal(farm.querySelector('[data-latest]').textContent, 'Latest code (1.2.3)');
   assert.equal(farm.querySelector('[data-latest]').getAttribute('href'), 'https://b4ldr.github.io/tw-scripts/js/scripts/farm-shaper/farm-shaper.js');
-  assert.equal(farm.querySelector('[data-stable] a').textContent, 'Approved 1.2.1');
+  assert.equal(farm.querySelector('[data-stable] a').textContent, 'Stable 1.2.1, approved');
   assert.equal(farm.querySelector('[data-stable] a').getAttribute('href'), 'https://b4ldr.github.io/tw-scripts/stable/farm-shaper/farm-shaper.js');
   assert.equal(farm.querySelector('.links a').getAttribute('href'), 'https://b4ldr.github.io/tw-scripts/test-site/farm-shaper-test.html');
   assert.equal(farm.querySelector('.badge-stage').textContent, 'Alpha');
@@ -41,13 +41,13 @@ test('lists every script with a quickbar code pointing at this site', async () =
   assert.match(nukes.querySelector('.badge-safe').textContent, /Does not change/);
   for (const label of ['Units', 'Wall', 'Nuke', 'Save nuke', 'Boost wall', 'Night bonus', 'Defence buffs', 'Wall effectiveness', 'Flag', 'Verbose']) assert.ok(nukes.querySelector('.steps').textContent.includes(label), label);
   const support = window.document.getElementById('support-distance');
-  assert.match(support.querySelector('input').value, /stable\/support-distance\/support-distance-0\.5\.3\.js/);
-  assert.equal(support.querySelector('.code-label').textContent, 'Quickbar code: stable 0.5.3, not approved yet');
+  assert.equal(support.querySelector('input').value, "javascript:$.getScript('https://b4ldr.github.io/tw-scripts/stable/support-distance/support-distance.js');", 'no version in the stable code');
+  assert.equal(support.querySelector('.code-label').textContent, 'Quickbar code: stable (now 0.5.3, not approved yet)');
   assert.equal(renamer.querySelector('.code-label').textContent, 'Quickbar code: latest code (no stable release yet)');
   assert.match(support.querySelector('.badge-safe').textContent, /Does not change/);
   assert.equal(support.querySelector('.links a').getAttribute('href'), 'https://b4ldr.github.io/tw-scripts/test-site/support-distance-test.html');
-  assert.equal(support.querySelector('[data-stable] a').textContent, 'Released 0.5.3, not approved yet');
-  assert.equal(support.querySelector('[data-stable] a').getAttribute('href'), 'https://b4ldr.github.io/tw-scripts/stable/support-distance/support-distance-0.5.3.js');
+  assert.equal(support.querySelector('[data-stable] a').textContent, 'Stable 0.5.3, not approved yet');
+  assert.equal(support.querySelector('[data-stable] a').getAttribute('href'), 'https://b4ldr.github.io/tw-scripts/stable/support-distance/support-distance.js');
   assert.match(support.querySelector('.steps').textContent, /Red above \(fields\)/);
   assert.match(support.querySelector('.steps').textContent, /Relative to this village/);
   const watchtower = window.document.getElementById('watchtower-highlight');
@@ -92,9 +92,9 @@ test('the toggle switches every code to bleeding edge and back, and is remembere
 test('picks the quickbar target per channel', () => {
   const base = 'https://example.test/';
   const script = { id: 'x', path: 'js/scripts/x/x.js' };
-  assert.deepEqual(quickbarTarget(script, 'latest', { latest: '1.0.0', approved: '1.0.0' }, base).url, 'https://example.test/js/scripts/x/x.js');
-  assert.equal(quickbarTarget(script, 'stable', { latest: '1.0.1', approved: '1.0.0' }, base).url, 'https://example.test/stable/x/x.js');
-  assert.equal(quickbarTarget(script, 'stable', { latest: '1.0.1', approved: null }, base).url, 'https://example.test/stable/x/x-1.0.1.js');
+  assert.deepEqual(quickbarTarget(script, 'latest', { latest: '1.0.0', approved: '1.0.0', stable: '1.0.0' }, base).url, 'https://example.test/js/scripts/x/x.js');
+  assert.equal(quickbarTarget(script, 'stable', { latest: '1.0.1', approved: '1.0.0', stable: '1.0.0' }, base).url, 'https://example.test/stable/x/x.js');
+  assert.equal(quickbarTarget(script, 'stable', { latest: '1.0.1', approved: null, stable: '1.0.1' }, base).url, 'https://example.test/stable/x/x.js');
   assert.equal(quickbarTarget(script, 'stable', undefined, base).url, 'https://example.test/js/scripts/x/x.js');
 });
 
@@ -124,8 +124,8 @@ test('copies the code with the clipboard API and reports the result', async () =
 
 test('links the stable release, and copes without releases', async () => {
   const base = 'https://example.test/site/';
-  assert.deepEqual(stableLink('x', { latest: '2.0.0', approved: '1.0.0' }, base), { href: 'https://example.test/site/stable/x/x.js', text: 'Approved 1.0.0' });
-  assert.deepEqual(stableLink('x', { latest: '2.0.0', approved: null }, base), { href: 'https://example.test/site/stable/x/x-2.0.0.js', text: 'Released 2.0.0, not approved yet' });
+  assert.deepEqual(stableLink('x', { latest: '2.0.0', approved: '1.0.0', stable: '1.0.0' }, base), { href: 'https://example.test/site/stable/x/x.js', text: 'Stable 1.0.0, approved', version: '1.0.0', note: 'approved' });
+  assert.deepEqual(stableLink('x', { latest: '2.0.0', approved: null, stable: '2.0.0' }, base), { href: 'https://example.test/site/stable/x/x.js', text: 'Stable 2.0.0, not approved yet', version: '2.0.0', note: 'not approved yet' });
   assert.equal(stableLink('x', undefined, base), null);
   assert.equal(await readStableIndex(async () => ({ ok: false }), 'x'), null);
   assert.equal(await readStableIndex(async () => { throw new Error('offline'); }, 'x'), null);
