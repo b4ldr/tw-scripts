@@ -1,0 +1,116 @@
+name: Script approval
+
+# See APPROVAL.md. On main, keeps one open issue (label `script-approval`) per script whose current version
+# is not recorded as approved in approvals.json, with the text to submit and the built file as an artifact.
+# Adding the `approved` label to such an issue opens a pull request that records that version as approved.
+on:
+  push:
+    branches: [main]
+    paths: [versions.json, approvals.json, site/landing.mjs, scripts/approval.mjs, .github/workflows/approval.yml]
+  workflow_dispatch:
+  issues:
+    types: [labeled]
+
+concurrency:
+  group: script-approval
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.event_name != 'issues' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # for the commits since each approved version
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Prepare submissions
+        run: npm run approval
+      - name: Upload submissions
+        uses: actions/upload-artifact@v4
+        with:
+          name: script-approval
+          path: _approval
+      - name: Summary
+        run: cat _approval/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Sync issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh label create script-approval --color 1D76DB --description 'A script version awaiting approval' 2>/dev/null || true
+          gh label create approved --color 0E8A16 --description 'This script version was approved in-game' 2>/dev/null || true
+          gh issue list --label script-approval --state open --limit 200 --json number,body > open.json
+
+          # One issue per pending script: create it, or update it when its version changed.
+          for id in $(jq -r '.[].id' _approval/pending.json); do
+            name=$(jq -r --arg id "$id" '.[] | select(.id == $id) | .name' _approval/pending.json)
+            version=$(jq -r --arg id "$id" '.[] | select(.id == $id) | .version' _approval/pending.json)
+            body="_approval/$id/submission.md"
+            number=$(jq -r --arg m "<!-- approval: $id@" 'first(.[] | select(.body | contains($m)) | .number) // empty' open.json)
+            if [ -z "$number" ]; then
+              gh issue create --title "Approve $name $version" --label script-approval --body-file "$body"
+            elif ! jq -e --argjson n "$number" --arg m "<!-- approval: $id@$version@" '.[] | select(.number == $n) | .body | contains($m)' open.json > /dev/null; then
+              gh issue edit "$number" --title "Approve $name $version" --body-file "$body" --remove-label approved
+              gh issue comment "$number" --body "Updated to version $version: submit this version instead."
+            fi
+          done
+
+          # Close the issues of scripts that are no longer pending.
+          for number in $(jq -r '.[].number' open.json); do
+            id=$(jq -r --argjson n "$number" '.[] | select(.number == $n) | .body' open.json | sed -nE 's/^<!-- approval: ([a-z0-9-]+)@.*/\1/p' | head -1)
+            if [ -n "$id" ] && ! jq -e --arg id "$id" 'any(.[]; .id == $id)' _approval/pending.json > /dev/null; then
+              gh issue close "$number" --comment "Recorded as approved in approvals.json."
+            fi
+          done
+
+  record:
+    if: >-
+      github.event_name == 'issues' && github.event.label.name == 'approved'
+      && contains(github.event.issue.labels.*.name, 'script-approval')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Open a pull request recording the approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODY: ${{ github.event.issue.body }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          ref=$(printf '%s\n' "$BODY" | sed -nE 's/^<!-- approval: ([a-z0-9-]+@[0-9]+\.[0-9]+\.[0-9]+@[0-9a-f]{7,40}) -->.*/\1/p' | head -1)
+          if [ -z "$ref" ]; then echo "Issue #$ISSUE has no approval marker." >&2; exit 1; fi
+          node scripts/approval.mjs --mark "$ref"
+          id=${ref%%@*}
+          version=$(echo "$ref" | cut -d@ -f2)
+          branch="approval/$id-$version"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add approvals.json
+          git commit -m "Record approval of $id $version"
+          git push --force -u origin "$branch"
+          if ! gh pr view "$branch" > /dev/null 2>&1; then
+            gh pr create --base main --head "$branch" --title "Record approval of $id $version" \
+              --body "Records $id $version as approved in approvals.json (from #$ISSUE). Once merged, the Script approval workflow closes #$ISSUE."
+          fi

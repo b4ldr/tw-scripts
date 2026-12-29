@@ -4,6 +4,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "bump": "node scripts/bump-versions.mjs",
+    "approval": "node scripts/approval.mjs",
     "serve": "node scripts/serve.mjs",
     "test": "node --test"
   },
