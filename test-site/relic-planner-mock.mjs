@@ -207,7 +207,12 @@ export function mountRelicPlannerMapMock(window, { fixture }) {
       map.focus(x + dx, y + dy);
     });
   }
-  const run = () => mountRelicPlannerOnMap({ window, send, gameData: window.game_data });
+  // Open ↗ (a new tab in the game): here it goes to the mock relics page of that village, change included.
+  const openRelicsPage = (href) => {
+    const url = new URL(href);
+    window.location.assign(`${window.location.pathname}?village=${url.searchParams.get('village')}${url.hash}`);
+  };
+  const run = () => mountRelicPlannerOnMap({ window, send, gameData: window.game_data, open: openRelicsPage });
   document.getElementById('mock-run').addEventListener('click', run);
   return { run, requests, villages, relics, map };
 }
@@ -247,17 +252,16 @@ export function mountRelicPlannerMock(window, { fixture }) {
     game.setVillage(id);
     document.getElementById('mock-village').textContent = villageName(id);
   };
-  setVillage(window.game_data.village.id);
-  document.addEventListener('click', (event) => {
-    const link = event.target.closest?.('a[data-open-relics]');
-    if (!link) return;
-    event.preventDefault();
-    const url = new URL(link.href);
+  // Opened from the mock map's Open ↗: start in that village, with the change in the link.
+  setVillage(new URLSearchParams(window.location.search).get('village') ?? window.game_data.village.id);
+  // Open ↗ (window.open in the game, a new tab): here the page switches to that village instead.
+  const openRelicsPage = (href) => {
+    const url = new URL(href);
     setVillage(url.searchParams.get('village'));
     window.history.replaceState(null, '', `${window.location.pathname}?village=${url.searchParams.get('village')}${url.hash}`);
     message(`Now in ${villageName(url.searchParams.get('village'))}. Choose Run Relic Planner to make the change.`);
-  });
-  const run = () => startRelicPlanner({ window, send, gameData: window.game_data });
+  };
+  const run = () => startRelicPlanner({ window, send, gameData: window.game_data, open: openRelicsPage });
   document.getElementById('mock-run').addEventListener('click', run);
   return { run, requests, villages, relics, rawRelics };
 }

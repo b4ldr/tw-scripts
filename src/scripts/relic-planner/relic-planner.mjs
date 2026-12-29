@@ -21,11 +21,11 @@ import { renderPlan } from './table-view.mjs';
 // Requests: your village list (POST load_villages_from_group, group 0) on the first Plan, and the group
 // active in the game (game_data.group_id) in Active group mode; each once per run. Hosts can be any of
 // your villages.
-function mountPlanner({ window, document, send, storage, gameData, now, anchor, catalogue, loadRelics, show }) {
+function mountPlanner({ window, document, send, storage, gameData, now, open, anchor, catalogue, loadRelics, show }) {
   const waitForSlot = createRequestThrottle({ intervalMs: 300, wait: (ms) => new Promise((resolve) => window.setTimeout(resolve, ms)), now });
   const villageLoader = createVillageLoader({ send, document, villageId: gameData.village?.id, waitForSlot });
   const units = Array.isArray(gameData.units) ? gameData.units : [];
-  return mountPlannerPanel({
+  const mounted = mountPlannerPanel({
     document,
     anchor,
     catalogue,
@@ -59,22 +59,32 @@ function mountPlanner({ window, document, send, storage, gameData, now, anchor, 
       return show(plan, extraWarnings) + renderComparison(plans, settings.strategy);
     },
   });
+  // Open ↗ opens the change's relics page in a new tab from here, so a click handler of the game's page
+  // can't swallow the link.
+  mounted.panel.addEventListener('click', (event) => {
+    const link = event.target.closest?.('a[data-open-relics]');
+    if (!link) return;
+    event.preventDefault();
+    event.stopPropagation();
+    open(link.href);
+  });
+  return mounted;
 }
 
 // Injected dependencies, with the page's own as defaults (an `undefined` option keeps the default).
 function dependencies(window, options) {
   const given = Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined));
-  return { document: window.document, storage: window.localStorage, gameData: getGameData(window), now: () => window.performance?.now?.() ?? Date.now(), ...given };
+  return { document: window.document, storage: window.localStorage, gameData: getGameData(window), now: () => window.performance?.now?.() ?? Date.now(), open: (url) => window.open(url, '_blank'), ...given };
 }
 
 // The relics page (Inventory tab): relics from the page itself, results as tables.
 export function mountRelicPlanner({ window, send, ...options }) {
-  const { document, storage, gameData, now } = dependencies(window, options);
+  const { document, storage, gameData, now, open } = dependencies(window, options);
   const { relics, catalogue } = readRelicsPage(document);
   const anchor = document.getElementById('page_inventory') ?? document.getElementById('relics_container');
   if (!anchor) throw new Error('The relic inventory was not found on this page.');
   return mountPlanner({
-    window, document, send, storage, gameData, now, anchor, catalogue,
+    window, document, send, storage, gameData, now, open, anchor, catalogue,
     loadRelics: async () => ({ relics, catalogue }),
     show: (plan, extraWarnings) => renderPlan(plan, { location: window.location, extraWarnings }),
   });
@@ -85,13 +95,13 @@ export function mountRelicPlanner({ window, send, ...options }) {
 // against the world's stat list, so it lists them all.
 // Unverified in a live game: the map page's layout (#map_whole) and the drawing hooks (map-overlay.mjs).
 export function mountRelicPlannerOnMap({ window, send, ...options }) {
-  const { document, storage, gameData, now } = dependencies(window, options);
+  const { document, storage, gameData, now, open } = dependencies(window, options);
   const anchor = document.getElementById('map_whole') ?? document.getElementById('map')?.parentElement ?? document.getElementById('content_value');
   if (!anchor || !gameMap(window)) throw new Error('The game map was not found on this page.');
   let loaded = null;
   let overlay = null;
   const mounted = mountPlanner({
-    window, document, send, storage, gameData, now, anchor, catalogue: new Map(),
+    window, document, send, storage, gameData, now, open, anchor, catalogue: new Map(),
     loadRelics: (waitForSlot) => {
       loaded ??= fetchRelicsPage({ send, document, location: window.location, waitForSlot }).catch((error) => {
         loaded = null;
@@ -117,9 +127,9 @@ export function mountRelicPlannerOnMap({ window, send, ...options }) {
 
 // On a relics page opened from a planner link (#tw-relic=…), a click makes that change through the game's
 // own confirmation box; otherwise it shows the planner.
-export function startRelicPlanner({ window, send, gameData }) {
+export function startRelicPlanner({ window, send, gameData, open }) {
   const action = readRelicActionHash(window.location);
-  if (!action) return mountRelicPlanner({ window, send, gameData });
+  if (!action) return mountRelicPlanner({ window, send, gameData, open });
   const result = applyRelicChange({ window, action });
   const message = `Relic Planner: ${result.message}`;
   if (!notifyTribalWarsUI(window.document, result.status === 'error' ? 'error' : 'success', message)) window.alert?.(message);

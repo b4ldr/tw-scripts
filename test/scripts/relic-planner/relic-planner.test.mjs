@@ -61,6 +61,13 @@ test('plans from the relics page and shows the table, with one request for your 
   assert.equal(linkUrl.searchParams.get('mode'), 'inventory');
   assert.notEqual(linkUrl.searchParams.get('village'), '1234', 'the target village is selected, not the current one');
   assert.equal(linkUrl.hash, `#tw-relic=equip:${changed.dataset.relic}:${linkUrl.searchParams.get('village')}`, 'the hash names the change for the second click');
+  const opened = [];
+  window.open = (...args) => opened.push(args);
+  let reachedPage = false;
+  document.body.addEventListener('click', () => { reachedPage = true; });
+  link.click();
+  assert.deepEqual(opened, [[link.href, '_blank']], 'Open ↗ opens the relics page in a new tab');
+  assert.equal(reachedPage, false, 'the game page\'s own click handlers never see it');
   for (const row of rows) if (row.dataset.action === 'keep') assert.equal(row.querySelector('a[data-open-relics]'), null, 'nothing to do for Keep');
   const adds = rows[0].lastElementChild;
   assert.doesNotMatch(adds.querySelector('.rp-simple').textContent, /villages?/, 'plainly, only the buffs');

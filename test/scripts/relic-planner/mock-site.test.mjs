@@ -110,3 +110,26 @@ test('the mock map fetches the saved relics page from the fake game and draws th
   assert.equal(document.getElementById('mock-center').textContent, '505|500');
   assert.ok(document.querySelectorAll('#map canvas.tw-overlay-relic-planner').length > 0, 'the overlay is redrawn as the map moves');
 });
+
+test('Open ↗ on the mock map goes to the mock relics page of that village, with the change', async () => {
+  const { mountRelicPlannerMapMock } = await import('../../../test-site/relic-planner-mock.mjs');
+  const window = open('http://127.0.0.1:8000/test-site/relic-planner-test.html?view=map');
+  window.HTMLCanvasElement.prototype.getContext = () => null;
+  const destinations = [];
+  window.location.assign = (url) => destinations.push(url);
+  mountRelicPlannerMapMock(window, { fixture });
+  const document = window.document;
+  document.getElementById('mock-run').click();
+  document.querySelector('[data-plan]').click();
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  const link = document.querySelector('a[data-open-relics]');
+  link.click();
+  const url = new URL(link.href);
+  assert.deepEqual(destinations, [`/test-site/relic-planner-test.html?village=${url.searchParams.get('village')}${url.hash}`]);
+});
+
+test('the mock relics page opened that way starts in that village', () => {
+  const window = open('http://127.0.0.1:8000/test-site/relic-planner-test.html?village=3001#tw-relic=equip:2:3001');
+  mountRelicPlannerMock(window, { fixture });
+  assert.equal(String(window.game_data.village.id), '3001');
+});
