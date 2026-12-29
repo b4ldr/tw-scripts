@@ -60,6 +60,7 @@ test('plans from the relics page and shows the table, with one request for your 
   assert.equal(linkUrl.searchParams.get('screen'), 'relic_system');
   assert.equal(linkUrl.searchParams.get('mode'), 'inventory');
   assert.notEqual(linkUrl.searchParams.get('village'), '1234', 'the target village is selected, not the current one');
+  assert.equal(linkUrl.hash, `#tw-relic=equip:${changed.dataset.relic}:${linkUrl.searchParams.get('village')}`, 'the hash names the change for the second click');
   for (const row of rows) if (row.dataset.action === 'keep') assert.equal(row.querySelector('a[data-open-relics]'), null, 'nothing to do for Keep');
   const adds = rows[0].lastElementChild;
   assert.doesNotMatch(adds.querySelector('.rp-simple').textContent, /villages?/, 'plainly, only the buffs');

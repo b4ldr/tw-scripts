@@ -79,4 +79,8 @@ Fixture: `test/fixtures/relic-planner/map_config.html` (config lines as served; 
 
 ## Game actions (change state: one click each)
 
+- **Equip a relic** in the current village: POST `game.php?village=<id>&screen=relic_system&ajaxaction=equip_relic` with `relic_id`. The game's code (`RelicSystem.js`, en158) sends it from `RelicSystem.Inventory.RelicDetailsPanel.equipRelicClick(relicId)` after its own confirmation box, then reloads the page. Its Equip button appears only when the village has no relic and `RelicSystem.Inventory.can_equip` is true. Used by `src/shared/relic-actions.mjs`, which calls the game's function rather than sending the request itself. **Unverified:** calling it from a script, and whether it moves a relic that is equipped elsewhere.
+- **Remove the relic** from the current village: POST `…&screen=relic_system&ajaxaction=remove_relic` (no body fields), sent by `RelicSystem.Inventory.VillagePanel.sendRemoveRelic` after `RelicSelect.confirmRemoveRelic`'s confirmation.
+- The live inventory stays in `RelicSystem.Inventory`: `all_relics` (same JSON as the page), `village_id`, `village_relic`, `can_equip`. It is updated after each change.
+
 - POST `game.php?village=<id>&screen=info_command&ajaxaction=edit_other_comment&id=<command>`: rename an incoming command (`src/shared/command-rename.mjs`).

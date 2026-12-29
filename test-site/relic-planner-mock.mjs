@@ -1,8 +1,8 @@
 // Mock of the relics page (Inventory tab) Relic Planner runs on. Nothing here talks to Tribal Wars: the
 // relics come from a saved page (test/fixtures/relic-planner/relic_inventory.html), and the village list
 // the script asks for is made up here, with every village that holds a relic in the saved page.
-import { parseRelicInventory } from '../src/shared/relics.mjs';
-import { mountRelicPlanner } from '../src/scripts/relic-planner/relic-planner.mjs';
+import { extractJsonArrayAfter, parseRelicInventory } from '../src/shared/relics.mjs';
+import { startRelicPlanner } from '../src/scripts/relic-planner/relic-planner.mjs';
 import { isTestHost } from './test-host.mjs';
 
 export const MOCK_WORLD = 'mock-world';
@@ -45,12 +45,57 @@ export function inventoryMarkup(fixture, DOMParser) {
   return `${inventory.outerHTML}<script type="text/plain" data-relic-inventory>${data}</script>`;
 }
 
+// A stand-in for the game's relic controls (RelicSystem.Inventory, RelicSelect) that the second click
+// uses. Its confirmation boxes are the browser's confirm(); a confirmed change is recorded as a request
+// and applied to the mock inventory, and the page's inventory data is rewritten to match.
+function mockGameRelics(window, rawRelics, { requests, onChange }) {
+  const inventory = {
+    village_id: null,
+    all_relics: rawRelics,
+    village_relic: null,
+    can_equip: false,
+    RelicDetailsPanel: {
+      equipRelicClick(id) {
+        const relic = rawRelics.find((entry) => String(entry.id) === String(id));
+        if (!relic || !window.confirm(`Equip ${relic.name} in this village?\n\nIt can't be removed for 24 hours.`)) return;
+        requests.push({ method: 'POST', url: 'game.php?screen=relic_system&ajaxaction=equip_relic', body: `relic_id=${id}` });
+        Object.assign(relic, { village_id: Number(inventory.village_id), equipped_at: '2026-12-29 12:00:00', remaining_removal_cooldown: 86400000 });
+        refresh(`Equipped ${relic.name}.`);
+      },
+    },
+    VillagePanel: {
+      sendRemoveRelic() {
+        const relic = inventory.village_relic;
+        if (!relic) return;
+        requests.push({ method: 'POST', url: 'game.php?screen=relic_system&ajaxaction=remove_relic', body: '' });
+        Object.assign(relic, { village_id: null, equipped_at: null, remaining_removal_cooldown: null });
+        refresh(`Removed ${relic.name}.`);
+      },
+    },
+  };
+  function refresh(message) {
+    inventory.village_relic = rawRelics.find((relic) => relic.village_id !== null && String(relic.village_id) === String(inventory.village_id)) ?? null;
+    const active = rawRelics.filter((relic) => relic.village_id !== null && !relic.inactive_until).length;
+    inventory.can_equip = !inventory.village_relic && active < 10;
+    if (message) onChange(message);
+  }
+  window.RelicSystem = { Inventory: inventory };
+  window.RelicSelect = { confirmRemoveRelic: (send) => { if (window.confirm('Remove the relic from this village?')) send(); } };
+  return {
+    setVillage(id) {
+      inventory.village_id = String(id);
+      refresh();
+    },
+  };
+}
+
 export function mountRelicPlannerMock(window, { fixture }) {
   if (!isTestHost(window.location)) throw new Error('The relic planner mock runs only on localhost or the published test site.');
   const document = window.document;
   const relics = parseRelicInventory(fixture);
   const villages = mockVillages(relics);
   const requests = [];
+  const rawRelics = JSON.parse(extractJsonArrayAfter(fixture, INIT_MARKER));
   window.game_data = { world: MOCK_WORLD, screen: 'relic_system', mode: 'inventory', player: { id: 1000001 }, village: { id: 1234 }, group_id: '0', units: ['spear', 'sword', 'axe', 'spy', 'light', 'heavy', 'ram', 'catapult', 'knight', 'snob', 'militia'] };
   const send = async (url, options = {}) => {
     requests.push({ url: String(url), method: options.method ?? 'GET', body: String(options.body ?? '') });
@@ -62,10 +107,38 @@ export function mountRelicPlannerMock(window, { fixture }) {
     <section class="mock-tools">
       <h2>Relics: Inventory</h2>
       <p>A saved inventory of ${relics.length} relics, and ${villages.length} made-up villages (every village holding a relic, plus more around them). <strong>Run Relic Planner</strong> stands in for your quickbar link.</p>
-      <p><button type="button" class="mock-run" id="mock-run">Run Relic Planner</button></p>
+      <p>An <strong>Open ↗</strong> link switches this page to that village (in the game it opens a new tab). Then <strong>Run Relic Planner</strong> again opens the confirmation for the change.</p>
+      <p><button type="button" class="mock-run" id="mock-run">Run Relic Planner</button> Current village: <strong id="mock-village"></strong></p>
+      <p id="mock-message" role="status"></p>
     </section>
     <section class="mock-game" id="mock-content">${inventoryMarkup(fixture, window.DOMParser)}</section>`;
-  const run = () => mountRelicPlanner({ window, send, gameData: window.game_data });
+  const message = (text) => { document.getElementById('mock-message').textContent = text; };
+  const villageName = (id) => villages.find((village) => village.id === String(id))?.name ?? `village ${id}`;
+  const game = mockGameRelics(window, rawRelics, {
+    requests,
+    onChange(text) {
+      // The game reloads the page after a change; here the saved inventory data is rewritten instead.
+      document.querySelector('[data-relic-inventory]').textContent = `${INIT_MARKER}${JSON.stringify(rawRelics)});`;
+      message(`${text} (sent to the fake game)`);
+    },
+  });
+  window.UI = { SuccessMessage: message, ErrorMessage: message };
+  const setVillage = (id) => {
+    window.game_data.village.id = Number(id);
+    game.setVillage(id);
+    document.getElementById('mock-village').textContent = villageName(id);
+  };
+  setVillage(window.game_data.village.id);
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest?.('a[data-open-relics]');
+    if (!link) return;
+    event.preventDefault();
+    const url = new URL(link.href);
+    setVillage(url.searchParams.get('village'));
+    window.history.replaceState(null, '', `${window.location.pathname}?village=${url.searchParams.get('village')}${url.hash}`);
+    message(`Now in ${villageName(url.searchParams.get('village'))}. Choose Run Relic Planner to make the change.`);
+  });
+  const run = () => startRelicPlanner({ window, send, gameData: window.game_data });
   document.getElementById('mock-run').addEventListener('click', run);
-  return { run, requests, villages, relics };
+  return { run, requests, villages, relics, rawRelics };
 }

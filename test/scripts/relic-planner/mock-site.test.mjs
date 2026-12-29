@@ -37,3 +37,57 @@ test('every village holding a relic in the saved page is in the made-up village 
 test('refuses to run off test hosts', () => {
   assert.throws(() => mountRelicPlannerMock(open('https://en158.tribalwars.net/test-site/relic-planner-test.html'), { fixture }), /only on localhost/);
 });
+
+test('Open ↗ then Run Relic Planner makes the change through confirmation boxes, one per click', async () => {
+  const window = open();
+  const confirms = [];
+  window.confirm = (text) => {
+    confirms.push(text);
+    return true;
+  };
+  const mock = mountRelicPlannerMock(window, { fixture });
+  const document = window.document;
+  document.getElementById('mock-run').click();
+  document.querySelector('[data-plan]').click();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  // All 10 slots are in use: the relics under Remove first come off first, one click and one confirmation each.
+  const removals = [...document.querySelectorAll('[data-removed] a[data-open-relics]')];
+  assert.ok(removals.length > 0);
+  for (const link of removals) {
+    link.click();
+    document.getElementById('mock-run').click();
+  }
+  assert.equal(mock.requests.filter((request) => request.url.includes('remove_relic')).length, removals.length);
+  assert.equal(confirms.length, removals.length);
+  confirms.length = 0;
+
+  const row = [...document.querySelectorAll('[data-plan-table] tr[data-relic]')].find((entry) => entry.dataset.action === 'equip');
+  const relicId = row.dataset.relic;
+  row.querySelector('a[data-open-relics]').click();
+  assert.match(window.location.hash, new RegExp(`^#tw-relic=equip:${relicId}:\\d+$`));
+  const villageId = new URL(row.querySelector('a[data-open-relics]').href).searchParams.get('village');
+  assert.equal(String(window.game_data.village.id), villageId);
+
+  // Each click opens at most one confirmation; the village may need a Remove before the Equip.
+  for (let click = 0; click < 3 && !mock.requests.some((request) => request.body === `relic_id=${relicId}`); click += 1) document.getElementById('mock-run').click();
+  assert.ok(confirms.length >= 1 && confirms.length <= 2);
+  const equipped = mock.rawRelics.find((relic) => String(relic.id) === relicId);
+  assert.equal(String(equipped.village_id), villageId);
+  document.getElementById('mock-run').click();
+  assert.match(document.getElementById('mock-message').textContent, /is equipped in this village\. Done\./);
+  assert.equal(window.location.hash, '', 'the link is cleared once the change is made');
+});
+
+test('without confirming, nothing is sent', () => {
+  const window = open('http://127.0.0.1:8000/test-site/relic-planner-test.html');
+  window.confirm = () => false;
+  const mock = mountRelicPlannerMock(window, { fixture });
+  const free = mock.rawRelics.find((relic) => relic.village_id === null && !relic.trade_offer_id);
+  const host = mock.villages.find((village) => !mock.rawRelics.some((relic) => String(relic.village_id) === village.id));
+  window.history.replaceState(null, '', `?village=${host.id}#tw-relic=equip:${free.id}:${host.id}`);
+  window.game_data.village.id = Number(host.id);
+  window.RelicSystem.Inventory.village_id = host.id;
+  window.RelicSystem.Inventory.can_equip = true;
+  window.document.getElementById('mock-run').click();
+  assert.deepEqual(mock.requests, []);
+});
