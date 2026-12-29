@@ -1,4 +1,5 @@
 import { getGameScreenUrl } from '../../shared/game-page.mjs';
+import { RELICS_MODE, RELICS_SCREEN } from '../../shared/relics.mjs';
 import { escapeHtml } from '../../shared/tribal-wars-ui.mjs';
 
 const percent = (value) => `${Math.round(value * 10) / 10}%`;
@@ -26,6 +27,18 @@ function statHtml(text) {
 
 function relicCell(relic, buffs) {
   return `<strong class="relic-quality-${escapeHtml(relic.quality)}">${escapeHtml(relic.name)}</strong><br><small>${buffs.map((buff) => statHtml(buff.name)).join('<br>')}</small>`;
+}
+
+// The relics Inventory tab with `village` selected, in a new tab, so you equip or remove the relic there
+// yourself. Unverified in a live game: that equipping from the inventory acts on the selected village.
+function relicsPageLink(location, village, text, title) {
+  const url = getGameScreenUrl(location, RELICS_SCREEN, { village: village.id, mode: RELICS_MODE });
+  return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" title="${escapeHtml(title)}" data-open-relics>${escapeHtml(text)}</a>`;
+}
+
+function linkCell(location, row) {
+  if (row.action === 'keep' || !row.host?.id) return '';
+  return relicsPageLink(location, row.host, 'Open ↗', `Open the relics page in ${villageLabel(row.host)} to equip ${row.relic.name}`);
 }
 
 function actionCell(location, row) {
@@ -98,15 +111,16 @@ export function renderPlan(plan, { location, extraWarnings = [] }) {
       <td>${relicCell(row.relic, row.buffs)}</td>
       <td>${villageLink(location, row.host)}</td>
       <td>${actionCell(location, row)}</td>
+      <td>${linkCell(location, row)}</td>
       <td>${row.covered}</td>
       <td>${addsCell(row.adds)}</td>
     </tr>`).join('');
   const fixed = plan.fixed.map(({ relic, state, captured, host }) => `<li>${escapeHtml(relic.name)} in ${villageLink(location, host)}: ${escapeHtml(state === 'inactive' && captured ? 'captured, inactive for 24h' : STATE_LABELS[state] ?? state)}</li>`).join('');
-  const removed = plan.removed.map(({ relic, host }) => `<li>${escapeHtml(relic.name)} from ${villageLink(location, host)}</li>`).join('');
+  const removed = plan.removed.map(({ relic, host }) => `<li>${escapeHtml(relic.name)} from ${villageLink(location, host)}${host?.id ? ` ${relicsPageLink(location, host, 'Open ↗', `Open the relics page in ${villageLabel(host)} to remove ${relic.name}`)}` : ''}</li>`).join('');
   return `
     ${warnings.length ? `<ul class="rp-warnings" data-warnings>${warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join('')}</ul>` : ''}
     <p data-summary>Target villages: <strong>${summary.targets}</strong>. With a buff for this goal: <strong>${summary.before.covered}</strong> now, <strong>${summary.after.covered}</strong> with this plan. Relic slots: ${plan.slots.fixed} staying put, ${plan.slots.planned} planned, ${plan.slots.max} in all.</p>
-    ${plan.rows.length ? `<h4>Changes</h4><table class="vis rp-plan" data-plan-table><tr><th>#</th><th>Relic</th><th>Village</th><th>Action</th><th>Targets covered</th><th>Adds</th></tr>${rows}</table>` : '<p data-empty>No relic placement improves this goal.</p>'}
+    ${plan.rows.length ? `<h4>Changes</h4><table class="vis rp-plan" data-plan-table><tr><th>#</th><th>Relic</th><th>Village</th><th>Action</th><th>Make the change</th><th>Targets covered</th><th>Adds</th></tr>${rows}</table>` : '<p data-empty>No relic placement improves this goal.</p>'}
     ${removed ? `<p>Remove (to free their slot):</p><ul data-removed>${removed}</ul>` : ''}
     ${plan.villages.length ? `<h4>Villages</h4><table class="vis rp-villages" data-village-table><tr><th>Village</th><th>Relic</th><th>Bonuses with this plan</th></tr>${villageRowsHtml(location, plan.villages)}</table>
     <p class="rp-note">Each stat is capped at 20% per village. Stats for this goal come first.${unbuffed > 0 ? ` ${unbuffed} of the ${summary.targets} target villages get no buff with this plan.` : ''}</p>` : ''}

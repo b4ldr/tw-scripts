@@ -52,6 +52,15 @@ test('plans from the relics page and shows the table, with one request for your 
   const unit = document.querySelector('[data-village-table] td:last-child strong');
   assert.doesNotMatch(unit.textContent, /%|:/, 'only the unit is bold, not the buff');
   assert.doesNotMatch(document.querySelector('[data-village-table]').textContent, /inactive/i, 'inactive relics are left out');
+  const changed = [...rows].find((row) => row.dataset.action !== 'keep');
+  const link = changed.querySelector('a[data-open-relics]');
+  assert.equal(link.target, '_blank', 'opens in a new tab');
+  assert.equal(link.rel, 'noopener');
+  const linkUrl = new URL(link.href);
+  assert.equal(linkUrl.searchParams.get('screen'), 'relic_system');
+  assert.equal(linkUrl.searchParams.get('mode'), 'inventory');
+  assert.notEqual(linkUrl.searchParams.get('village'), '1234', 'the target village is selected, not the current one');
+  for (const row of rows) if (row.dataset.action === 'keep') assert.equal(row.querySelector('a[data-open-relics]'), null, 'nothing to do for Keep');
   const adds = rows[0].lastElementChild;
   assert.doesNotMatch(adds.querySelector('.rp-simple').textContent, /villages?/, 'plainly, only the buffs');
   assert.match(adds.querySelector('.rp-detail').textContent, /\d+ villages?/, 'Debug adds the villages each buff raises');
