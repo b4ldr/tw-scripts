@@ -1,0 +1,186 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { Window } from 'happy-dom';
+import { mountRelicPlanner, runRelicPlanner } from '../../../src/scripts/relic-planner/relic-planner.mjs';
+import { targetsFromCoordinates } from '../../../src/scripts/relic-planner/load-data.mjs';
+import { parseRelicInventory } from '../../../src/shared/relics.mjs';
+import { groupResponse, mockVillages } from '../../../test-site/relic-planner-mock.mjs';
+
+const fixture = await readFile(new URL('../../fixtures/relic-planner/relic_inventory.html', import.meta.url), 'utf8');
+const relics = parseRelicInventory(fixture);
+const villages = mockVillages(relics);
+const URL_RELICS = 'https://en158.example/game.php?village=1234&screen=relic_system&mode=inventory';
+
+function open({ url = URL_RELICS, storage = null } = {}) {
+  const window = new Window({ url });
+  window.document.write(fixture);
+  if (storage) for (const [key, value] of Object.entries(storage)) window.localStorage.setItem(key, value);
+  window.game_data = { world: 'en158', player: { id: 1000001 }, village: { id: 1234 }, group_id: '0', units: ['spear', 'axe', 'light', 'ram', 'catapult'] };
+  const requests = [];
+  const send = async (requestUrl, options) => {
+    requests.push({ url: requestUrl, method: options.method, body: String(options.body) });
+    return { ok: true, json: async () => groupResponse(villages) };
+  };
+  return { window, requests, send };
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+test('plans from the relics page and shows the table, with one request for your villages', async () => {
+  const { window, requests, send } = open();
+  const panel = mountRelicPlanner({ window, send });
+  const document = window.document;
+  assert.ok(document.getElementById('relic-planner'));
+  assert.deepEqual([...document.querySelectorAll('[data-priority] li')].map((li) => li.dataset.item), ['axe', 'light', 'ram', 'catapult']);
+  await panel.plan();
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].method, 'POST');
+  assert.equal(requests[0].url, '/game.php?village=1234&screen=groups&ajax=load_villages_from_group');
+  assert.equal(requests[0].body, 'group_id=0');
+  assert.match(document.querySelector('[data-status]').textContent, /Nothing was changed in the game/);
+  assert.equal(document.querySelector('[data-keep]').checked, false, 'Keep equipped relics is off by default');
+  const rows = document.querySelectorAll('[data-plan-table] tr[data-relic]');
+  assert.ok(rows.length > 0 && rows.length <= 10);
+  assert.match(document.querySelector('[data-summary]').textContent, /Target villages: \d+/);
+  const villageRows = [...document.querySelectorAll('[data-village-table] tr[data-village]')];
+  assert.ok(villageRows.length > 0);
+  const [coordinates, relicCell, bonuses] = villageRows[0].children;
+  assert.match(coordinates.querySelector('a').textContent, /^\d+\|\d+$/);
+  assert.match(relicCell.textContent, /keep|move here|equip|stays put|None/);
+  assert.doesNotMatch(document.querySelector('[data-village-table]').textContent, /\+x%/, 'values replace the x in each label');
+  const unit = document.querySelector('[data-village-table] td:last-child strong');
+  assert.doesNotMatch(unit.textContent, /%|:/, 'only the unit is bold, not the buff');
+  assert.doesNotMatch(document.querySelector('[data-village-table]').textContent, /inactive/i, 'inactive relics are left out');
+  const adds = rows[0].lastElementChild;
+  assert.doesNotMatch(adds.querySelector('.rp-simple').textContent, /villages?/, 'plainly, only the buffs');
+  assert.match(adds.querySelector('.rp-detail').textContent, /\d+ villages?/, 'Debug adds the villages each buff raises');
+  assert.ok(adds.querySelector('.rp-detail'), 'debug details are in the page, hidden by CSS until asked for');
+  assert.doesNotMatch(adds.textContent, /\+x%/);
+  const panelElement = document.getElementById('relic-planner');
+  assert.equal(panelElement.classList.contains('rp-debug'), false, 'Debug is off by default');
+  const debug = document.querySelector('[data-debug]');
+  debug.checked = true;
+  debug.dispatchEvent(new window.Event('change'));
+  assert.equal(panelElement.classList.contains('rp-debug'), true);
+  assert.equal(panel.settings.debug, true, 'saved with the other settings');
+
+  // With Keep equipped relics on, the 10 active relics fill every slot.
+  const keep = document.querySelector('[data-keep]');
+  keep.checked = true;
+  keep.dispatchEvent(new window.Event('change'));
+  await panel.plan();
+  assert.ok(document.querySelector('[data-empty]'));
+  assert.ok(document.querySelector('[data-fixed] summary').textContent.includes('Staying put: 24'), '10 kept and 14 inactive');
+  assert.equal(requests.length, 1, 'the village list is loaded once per run');
+});
+
+test('reorders, switches off and weights items, and saves the choices per world', async () => {
+  const first = open();
+  mountRelicPlanner({ window: first.window, send: first.send });
+  const document = first.window.document;
+  document.querySelector('[data-item="ram"] [data-up]').click();
+  const box = document.querySelector('[data-item="light"] [data-on]');
+  box.checked = false;
+  box.dispatchEvent(new first.window.Event('change', { bubbles: true }));
+  const scoring = document.querySelector('[data-scoring]');
+  scoring.value = 'weights';
+  scoring.dispatchEvent(new first.window.Event('change'));
+  const weight = document.querySelector('[data-item="axe"] [data-weight]');
+  weight.value = '7';
+  weight.dispatchEvent(new first.window.Event('change', { bubbles: true }));
+
+  const second = open({ storage: { ...first.window.localStorage } });
+  const panel = mountRelicPlanner({ window: second.window, send: second.send });
+  const again = second.window.document;
+  assert.deepEqual([...again.querySelectorAll('[data-priority] li')].map((li) => li.dataset.item), ['axe', 'ram', 'light', 'catapult']);
+  assert.equal(again.querySelector('[data-item="light"] [data-on]').checked, false);
+  assert.equal(again.querySelector('[data-scoring]').value, 'weights');
+  assert.equal(again.querySelector('[data-item="axe"] [data-weight]').value, '7');
+  assert.equal(panel.settings.scoring, 'weights');
+});
+
+test('Coordinates mode plans only for your villages at those coordinates and warns about the rest', async () => {
+  const { window, send } = open();
+  const panel = mountRelicPlanner({ window, send });
+  const document = window.document;
+  const mode = document.querySelector('[data-mode]');
+  mode.value = 'coordinates';
+  mode.dispatchEvent(new window.Event('change'));
+  assert.equal(document.querySelector('[data-coordinates-box]').hidden, false);
+  const [a, b] = villages;
+  document.querySelector('[data-coordinates]').value = `${a.x}|${a.y} ${b.x}|${b.y} 100|100`;
+  await panel.plan();
+  assert.match(document.querySelector('[data-summary]').textContent, /Target villages: 2\./);
+  assert.match(document.querySelector('[data-warnings]').textContent, /Not your villages, ignored: 100\|100/);
+});
+
+test('switching goal shows that goal\'s items', () => {
+  const { window, send } = open();
+  mountRelicPlanner({ window, send });
+  const goal = window.document.querySelector('[data-goal]');
+  goal.value = 'noble';
+  goal.dispatchEvent(new window.Event('change'));
+  assert.deepEqual([...window.document.querySelectorAll('[data-priority] li')].map((li) => li.dataset.item), ['noble']);
+});
+
+test('shows a failed village request instead of a plan', async () => {
+  const { window } = open();
+  const messages = [];
+  window.UI = { ErrorMessage: (message) => messages.push(message), SuccessMessage: () => {} };
+  const panel = mountRelicPlanner({ window, send: async () => ({ ok: false, status: 503 }) });
+  await panel.plan();
+  assert.match(window.document.querySelector('[data-status]').textContent, /HTTP 503/);
+  assert.match(messages[0], /Relic Planner: .*HTTP 503/);
+  assert.equal(window.document.querySelector('[data-plan]').disabled, false);
+});
+
+test('from any other page it opens the relics page; on it, it mounts', async () => {
+  const elsewhere = new Window({ url: 'https://en158.example/game.php?village=7&screen=overview' });
+  const destinations = [];
+  elsewhere.location.assign = (url) => destinations.push(url);
+  assert.equal(runRelicPlanner(elsewhere), null);
+  assert.deepEqual(destinations, ['https://en158.example/game.php?village=7&mode=inventory&screen=relic_system']);
+  const { window } = open();
+  window.fetch = async () => ({ ok: true, json: async () => groupResponse(villages) });
+  assert.ok(runRelicPlanner(window).panel);
+  await settle();
+});
+
+test('coordinates that are not yours are split off', () => {
+  const own = [{ id: '1', x: 500, y: 500 }, { id: '2', x: 501, y: 501 }];
+  assert.deepEqual(targetsFromCoordinates('500|500, 600|600 500|500', own), { targets: [own[0]], notYours: ['600|600'] });
+});
+
+test('Debug shows how much each village gains when the cap cuts a stat short', async () => {
+  const { renderPlan } = await import('../../../src/scripts/relic-planner/table-view.mjs');
+  const row = {
+    relic: { id: '1', name: 'Relic 1', quality: 'polished' }, buffs: [], hostId: '1', host: { id: '1', name: 'A', x: 500, y: 500 }, action: 'equip', covered: 4, gains: [],
+    adds: [
+      { id: '3', label: 'Axeman: +x% offense and defense power', value: 10, goal: true, reach: [{ added: 10, villages: 1 }, { added: 5, villages: 2 }], capped: 1 },
+      { id: '15', label: '+x% wood production', value: 4, goal: false, reach: [], capped: 4 },
+    ],
+  };
+  const plan = { warnings: [], items: [], rows: [row], removed: [], fixed: [], noGoal: [], trade: [], villages: [], slots: { max: 10, fixed: 0, planned: 1 }, summary: { targets: 4, before: { covered: 0 }, after: { covered: 3 } } };
+  const window = new Window();
+  window.document.body.innerHTML = renderPlan(plan, { location: new URL('https://en158.example/game.php?village=1&screen=relic_system') });
+  const [simple, wood] = [...window.document.querySelectorAll('.rp-simple')].map((element) => element.textContent);
+  const [detail, woodDetail] = [...window.document.querySelectorAll('.rp-detail')].map((element) => element.textContent);
+  assert.equal(simple, 'Axeman: +10% offense and defense power');
+  assert.equal(wood, '+4% wood production');
+  assert.equal(detail, 'Axeman: +10% offense and defense power: +10% in 1 village, +5% in 2 villages (capped at 20% per village) (1 village already at 20%: nothing added there)');
+  assert.match(woodDetail, /adds nothing: every village in range is already at 20%/);
+});
+
+test('buffs show the unit in bold and the buff plain', async () => {
+  const { renderPlan } = await import('../../../src/scripts/relic-planner/table-view.mjs');
+  const stats = [
+    { id: '3', label: 'Axeman: +x% offense and defense power', value: 12, before: 12, goal: true },
+    { id: '15', label: '+x% wood production', value: 4, before: 4, goal: false },
+  ];
+  const plan = { warnings: [], items: [], rows: [], removed: [], fixed: [], noGoal: [], trade: [], villages: [{ village: { id: '1', name: 'A', x: 500, y: 500 }, relic: null, action: null, removed: null, stats }], slots: { max: 10, fixed: 0, planned: 0 }, summary: { targets: 1, before: { covered: 1 }, after: { covered: 1 } } };
+  const window = new Window();
+  window.document.body.innerHTML = renderPlan(plan, { location: new URL('https://en158.example/game.php?village=1&screen=relic_system') });
+  const cell = window.document.querySelector('[data-village] td:last-child');
+  assert.equal(cell.innerHTML, '<strong>Axeman</strong>: +12% offense and defense power<br>+4% wood production');
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequestThrottle } from '../../../src/scripts/village-renamer/request-throttle.mjs';
+import { createRequestThrottle } from '../../src/shared/request-throttle.mjs';
 
 test('enforces a minimum interval between request starts', async () => {
   let time = 0;

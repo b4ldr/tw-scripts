@@ -5,7 +5,7 @@ import { applyRenames } from './rename-workflow.mjs';
 import { createBackupStore } from './backup-store.mjs';
 import { prepareRestore } from './restore-preview.mjs';
 import { notifyTribalWarsUI } from './tribal-wars-ui.mjs';
-import { createRequestThrottle } from './request-throttle.mjs';
+import { createRequestThrottle } from '../../shared/request-throttle.mjs';
 
 export function mountBulk(document, panel, { confirm, confirmDelete = (record) => document.defaultView.confirm(`Delete backup “${record.name || record.createdAt}”?`), getToken, send, getStorage = () => document.defaultView.localStorage, wait = (delay) => new Promise((resolve) => setTimeout(resolve, delay)), now = () => document.defaultView.performance.now() }) {
   const villages = extractVillages(document);

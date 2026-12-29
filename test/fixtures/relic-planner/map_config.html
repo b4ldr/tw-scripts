@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head><title>Map - synthetic fixture</title></head>
+<body>
+<!-- Built from a live map page (en158, 2026-12-29): the TWMap config lines are copied as served;
+     the sector keeps the real terrain tiles and data layout, with made-up villages, players and tribes.
+     Sector data: villages[xOffset][yOffset] = [id, image, name|0, points, ownerId, ?, bonus, ...]. -->
+<div id="map"></div>
+<script>
+	TWMap.tileSize = [53, 38];
+	TWMap.con.CON_COUNT = 10;
+	TWMap.con.SEC_COUNT = 20;
+	TWMap.size = [20, 20];
+	TWMap.sectorPrefech = [{"x":500,"y":500,"tiles":[[0,1,0,1,3,1,1,48,2,0,2,0,2,2,1,2,3,0,1,2],[1,33,0,41,35,1,2,1,0,40,34,3,3,3,0,1,1,3,48,2],[1,45,42,46,46,43,34,3,1,2,3,40,34,3,32,1,0,1,1,1],[3,36,1,1,48,36,0,3,3,2,1,0,2,2,2,2,33,3,0,1],[3,3,1,3,2,1,2,2,1,0,3,32,3,1,1,3,36,2,1,3],[30,31,1,2,1,3,1,2,1,1,33,1,3,2,3,1,1,1,0,3],[29,28,0,3,3,0,2,33,0,3,45,42,42,34,1,1,3,0,1,3],[0,0,30,31,2,1,1,45,35,1,36,3,0,2,3,1,3,2,3,32],[0,2,29,28,0,2,0,45,39,3,0,3,2,3,3,0,33,1,32,1],[40,34,2,1,0,1,1,44,38,3,0,1,3,40,34,1,37,1,1,0],[0,3,1,2,0,2,3,2,0,0,3,2,0,0,0,3,37,1,1,0],[32,1,2,3,1,3,3,48,1,3,0,1,48,1,2,1,36,3,1,3],[2,3,3,1,3,1,0,1,3,3,1,0,0,32,0,0,0,0,2,2],[1,2,0,1,32,2,0,33,0,3,0,2,2,2,3,2,0,0,32,2],[1,2,2,0,3,3,1,36,0,0,1,3,1,1,2,1,1,2,0,3],[0,1,2,3,3,0,2,2,3,1,3,0,3,3,1,32,2,3,32,3],[1,1,2,0,33,2,0,1,2,2,0,48,48,33,3,2,0,32,2,2],[1,2,0,1,44,43,35,2,0,0,1,3,2,36,48,3,2,1,1,3],[1,0,0,2,1,44,38,2,2,1,32,0,2,1,2,3,1,1,2,1],[2,1,2,3,2,0,1,2,2,1,1,1,1,0,1,3,2,1,3,2]],"data":{"x":500,"y":500,"villages":{"0":{"0":["1234",9,"VillageName","9.500","1000001",42,null,"0",null,null,"standard","0",9]},"2":{"0":["2001",9,"Village 2001","8.000","1000001",42,null,"0",null,null,"standard","0",9],"3":["2002",5,"Village 2002","3.000","1000001",42,null,"0",null,null,"standard","0",5]},"5":{"5":["2003",4,0,"120","0",42,null,"0",null,null,"standard",null,4],"6":["2004",9,"Other village","7.000","1000002",42,null,"0",null,null,"standard","0",9]}},"players":{"1000001":["PlayerName","30.500","1",0,false,"0","3 Villages"],"1000002":["OtherPlayer1","7.000","2",0,false,"0","1 Village"]},"allies":{"1":["Tribe One","30.500","T1","0"],"2":["Tribe Two","7.000","T2","0"]}}}];
+	TWMap.relics.displayed = false;
+	TWMap.relics.is_new_system = true;
+	TWMap.relics.quality_info = {"shoddy":{"range":2,"color":[65,65,65]},"polished":{"range":2,"color":[51,154,63]},"refined":{"range":3,"color":[22,116,204]},"superior":{"range":3,"color":[106,59,180]},"renowned":{"range":4,"color":[180,87,59]}};
+	TWMap.relics.options = {"enabled":false,"current_village":false,"all":false,"possible":false,"qualities":[]};
+	TWMap.init();
+	TWMap.focus(500, 500);
+</script>
+</body>
+</html>

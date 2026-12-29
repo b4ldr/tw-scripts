@@ -27,3 +27,16 @@ export function formatDuration(minutes) {
   const remainder = totalSeconds % 3600;
   return `${hours}:${String(Math.floor(remainder / 60)).padStart(2, '0')}:${String(remainder % 60).padStart(2, '0')}`;
 }
+
+// Every x|y in a text, in order and without repeats (for pasted lists).
+export function parseCoordinateList(text) {
+  const seen = new Set();
+  const list = [];
+  for (const match of String(text ?? '').matchAll(new RegExp(COORDINATE_PATTERN, 'g'))) {
+    const coord = `${Number(match[1])}|${Number(match[2])}`;
+    if (seen.has(coord)) continue;
+    seen.add(coord);
+    list.push({ x: Number(match[1]), y: Number(match[2]), coord });
+  }
+  return list;
+}

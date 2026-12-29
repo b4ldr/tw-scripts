@@ -60,6 +60,14 @@ test('builds one standalone, versioned script per entry plus the shared bundle',
   taggerWindow.eval(tagger);
   assert.equal(destinations.at(-1), 'https://world.example/game.php?village=8&mode=incomings&subtype=attacks&screen=overview_villages');
 
+  // Off the relics page, Relic Planner opens its Inventory tab.
+  const relics = await readFile(join(outputDirectory, 'scripts', 'relic-planner', 'relic-planner.js'), 'utf8');
+  const relicsWindow = new Window({ url: 'https://world.example/game.php?village=9&screen=overview' });
+  relicsWindow.location.assign = (url) => destinations.push(url);
+  relicsWindow.alert = (message) => assert.fail(`Unexpected alert: ${message}`);
+  relicsWindow.eval(relics);
+  assert.equal(destinations.at(-1), 'https://world.example/game.php?village=9&mode=inventory&screen=relic_system');
+
   const shared = await readFile(join(outputDirectory, 'shared', 'tribal-wars.js'), 'utf8');
   assert.ok(shared.startsWith(`// Version: ${versions.shared.version}\n`), 'the shared bundle carries its own version');
   const scope = createContext({ URLSearchParams });
@@ -114,6 +122,7 @@ test('assembles the published site with the landing page, scripts and mock pages
     'test-site/support-distance-test.html', 'test-site/support-distance-mock.mjs',
     'js/scripts/watchtower-highlight/watchtower-highlight.js', 'test-site/watchtower-highlight-test.html', 'test-site/watchtower-highlight-mock.mjs', 'test-site/incomings-examples.mjs',
     'js/scripts/incoming-tagger/incoming-tagger.js', 'test-site/incoming-tagger-test.html', 'test-site/incoming-tagger-mock.mjs', 'test/fixtures/watchtower-highlight/incomings.html', 'test/fixtures/support-distance/units-home.html', 'test/fixtures/support-distance/support-overview.html',
+    'js/scripts/relic-planner/relic-planner.js', 'test-site/relic-planner-test.html', 'test-site/relic-planner-mock.mjs', 'test/fixtures/relic-planner/relic_inventory.html',
     'src/scripts/farm-shaper/report-ui.mjs', 'src/shared/report.mjs',
     'test/fixtures/farm-shaper/scout-report.html', 'test/fixtures/village-renamer/village_names.txt',
   ]) await access(join(site, path));
