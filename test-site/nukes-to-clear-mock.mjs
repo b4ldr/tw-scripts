@@ -1,5 +1,6 @@
-// Mock of the two pages Nukes to Clear runs on: a saved village overview (your village) and a saved scout report
-// (an enemy village). Nothing here talks to Tribal Wars: the unit stats are en158's, fixed below.
+// Mock of the pages Nukes to Clear runs on: a saved village overview (your village) and saved reports on an enemy
+// village: a scout report, a scout report that didn't see the buildings (no wall) and a battle report whose rams
+// flattened the wall. Nothing here talks to Tribal Wars: the unit stats are en158's, fixed below.
 import { runNukesToClear } from '../src/scripts/nukes-to-clear/nukes-to-clear.mjs';
 import { isTestHost } from './test-host.mjs';
 
@@ -18,6 +19,8 @@ export const MOCK_CONFIG = { night: { active: '1', start_hour: '0', end_hour: '8
 export const MOCK_PAGES = {
   overview: { label: 'Village overview (your village)', screen: 'overview', search: '', part: '#show_units, #show_effects' },
   report: { label: 'Scout report (enemy village)', screen: 'report', search: '&view=3000001', part: 'body' },
+  reportNoBuildings: { label: 'Scout report, buildings not seen (wall estimated)', screen: 'report', search: '&view=3000003', part: 'body' },
+  battleReport: { label: 'Battle report (losses, wall rammed)', screen: 'report', search: '&view=3000002', part: 'body' },
 };
 
 // Only the part of a saved page the script reads: the game's stylesheets, scripts and fixed bars would cover the mock.

@@ -7,7 +7,7 @@ Tribal Wars quickbar scripts, built with esbuild and published to GitHub Pages (
 - `npm test`: runs every `test/**/*.test.mjs` with `node --test`. To run some files, pass them or a glob (`node --test test/shared/*.test.mjs`); a bare directory is not accepted.
 - `npm run build`: builds the site into `_site/` (gitignored). That includes the scripts in `_site/js/`, the landing page, the mock pages, `src/` and the test fixtures.
 - `npm run bump`: bumps the patch version of the shared bundle and of every script whose bundled sources changed (`-- --minor` or `-- --major` for bigger bumps). Versions and source fingerprints live in `versions.json`.
-- `npm run serve`: serves `_site/` at http://127.0.0.1:8000 so you can try the mock pages in a browser.
+- `npm run serve`: serves `_site/` at http://127.0.0.1:8000 so you can try the mock pages in a browser (`scripts/serve.mjs`, Node only; it sends `Cache-Control: no-store`, so a reload shows the latest build). `node scripts/serve.mjs .` serves the repository root instead.
 
 Node 20+. Tests use happy-dom; there is no real browser in CI. happy-dom runs each `eval` in its own scope, so a top-level `let` in one script is invisible to the next, unlike a browser. Test code that reaches the game's top-level `let`s (see *Game globals*) with `node:vm` instead (`test/shared/game-globals.test.mjs`, `test/build.test.mjs`).
 

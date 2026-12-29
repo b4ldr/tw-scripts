@@ -34,6 +34,8 @@
       const fixtures = {
         overview: await load('../test/fixtures/shared/village-overview.html'),
         report: await load('../test/fixtures/shared/scout-report.html'),
+        reportNoBuildings: await load('../test/fixtures/shared/scout-report-no-buildings.html'),
+        battleReport: await load('../test/fixtures/shared/battle-report.html'),
       };
       mountNukesToClearMock(window, { fixtures });
       // Links and forms on the saved pages point at the game; on the mock page they must not go anywhere.

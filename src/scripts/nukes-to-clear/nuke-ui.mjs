@@ -61,6 +61,9 @@ function roundCells(round) {
   ];
 }
 
+// When the page doesn't show the wall (a report without scouted buildings), count with a full wall and say so.
+const ESTIMATED_WALL = 20;
+
 // The dialog: the defence it read, the wall and the nuke (both editable), and one row per nuke until it is cleared.
 // With Boost wall every nuke meets a level 20 wall, as if the defender rebuilt it at once after each attack.
 // night is the world's night bonus (readNightBonus): the Night bonus box shows only when the world has one.
@@ -89,8 +92,8 @@ export function mountNukesToClear(document, { source, unitStats, settings, night
       <h2 id="nukes-to-clear-title">Nukes to Clear: ${escapeHtml(source.title)}</h2>
       <p>${escapeHtml(source.note)} <strong data-defence>${escapeHtml(listUnits(source.units) || 'No troops')}</strong></p>
       <form>
-        <label>Wall <input type="number" class="nukes-to-clear-short" min="0" max="20" step="1" name="wall" value="${source.wall ?? ''}"></label>
-        ${source.wall === null ? '<span data-wall-missing>The wall level is not on this page: enter it.</span>' : ''}
+        <label>Wall <input type="number" class="nukes-to-clear-short" min="0" max="20" step="1" name="wall" value="${source.wall ?? ESTIMATED_WALL}"></label>
+        ${source.wall === null ? `<strong data-wall-missing>Wall not on this page: ${ESTIMATED_WALL} is an estimate. Enter the real level if you know it.</strong>` : ''}
         <label title="Wall level 20 for every nuke"><input type="checkbox" name="boostWall"> Boost wall</label>
         ${nightFactor ? `<label title="Defence ×${escapeHtml(String(nightFactor))} for every nuke"><input type="checkbox" name="night"> Night bonus</label>` : ''}
         <label>Luck <input type="number" class="nukes-to-clear-short" min="${LUCK_RANGE.min}" max="${LUCK_RANGE.max}" step="1" name="luck" value="0">%</label>

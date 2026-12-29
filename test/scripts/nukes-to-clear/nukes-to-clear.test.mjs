@@ -105,12 +105,15 @@ test('gives the share of troops lost as a whole percent', () => {
   assert.equal(percentLost({ spear: 300, sword: 100 }, { spear: 100, sword: 34 }), '34%');
 });
 
-test('recounts when the wall or the nuke changes, and asks for missing values', () => {
+test('estimates a missing wall as 20, recounts when the wall or the nuke changes, and asks for missing values', () => {
   const window = new Window();
   const counter = mountNukesToClear(window.document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: null }, unitStats, settings: memorySettings() });
   const form = counter.element.querySelector('form');
-  assert.ok(counter.element.querySelector('[data-wall-missing]'));
-  assert.equal(counter.count, null);
+  assert.match(counter.element.querySelector('[data-wall-missing]').textContent, /20 is an estimate/);
+  assert.equal(form.elements.wall.value, '20', 'a missing wall counts as level 20');
+  assert.equal(counter.count.clearedBy, 6);
+  form.elements.wall.value = '';
+  assert.equal(counter.update(), null);
   assert.match(counter.element.querySelector('[data-headline]').textContent, /Enter a wall level/);
   form.elements.wall.value = '0';
   assert.equal(counter.update().clearedBy, 5);
