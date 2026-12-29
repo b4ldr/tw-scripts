@@ -108,6 +108,14 @@ export function parseReportBuffs(root, tableId = 'attack_info_def') {
   return defenceBuffs(lines);
 }
 
+// The rams' damage to the wall in a battle report: the "Damage by rams:" row of #attack_results, "downgraded from level
+// <b>5</b> to level <b>0</b>". Null without that row. The label is English (en158); other languages are unverified.
+export function parseRamDamage(root) {
+  const row = [...root.querySelectorAll('#attack_results tr')].find((candidate) => /rams/i.test(candidate.querySelector('th')?.textContent ?? ''));
+  const levels = [...(row?.querySelectorAll('td b') ?? [])].map((element) => Number(element.textContent.trim()));
+  return levels.length === 2 && levels.every(Number.isInteger) ? { from: levels[0], to: levels[1] } : null;
+}
+
 export function getReportId(location) {
   if (!location?.search) return null;
   const id = new URLSearchParams(location.search).get('view');
@@ -125,5 +133,6 @@ export function parseReport(root) {
     defenderLosses: parseUnitLosses(root, 'attack_info_def_units'),
     morale: parseReportMorale(root),
     defenderBuffs: parseReportBuffs(root, 'attack_info_def'),
+    ramDamage: parseRamDamage(root),
   };
 }

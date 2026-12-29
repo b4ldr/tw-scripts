@@ -36,7 +36,8 @@ export function readReportSource(document) {
     title: `Enemy: ${target?.name ?? 'village'}${target?.coord ? ` (${target.coord})` : ''}`,
     note: 'Troops in the village when the report was made, after its losses.',
     units,
-    wall: wallLevel(report.buildings?.wall),
+    // After a ram attack, the wall the rams left; otherwise the scouted wall.
+    wall: wallLevel(report.ramDamage?.to ?? report.buildings?.wall),
     morale: report.morale ?? 100,
     // The report shows unit buffs but not wall effectiveness or the flag (unverified).
     buffs: report.defenderBuffs,

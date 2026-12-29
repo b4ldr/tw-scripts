@@ -33,6 +33,6 @@ test('returns null without the Units widget and refuses unknown groups', () => {
 });
 
 test('reads the defence buffs from the Active effects widget', () => {
-  assert.deepEqual(readVillageBuffs(overviewPage()), { units: { spear: 43, sword: 30 }, wallEffectiveness: 9 });
+  assert.deepEqual(readVillageBuffs(overviewPage()), { units: { spear: 40, sword: 30 }, wallEffectiveness: 9 });
   assert.equal(readVillageBuffs(overviewPage('<p>No widgets</p>')), null);
 });

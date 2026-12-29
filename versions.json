@@ -1,11 +1,11 @@
 {
   "shared": {
-    "version": "0.5.18",
-    "hash": "sha256:006eb6df50e4b8eae4427eb0fbd7fcbb9fc6f4e9a2b202861ed37f54bcb55c72"
+    "version": "0.5.19",
+    "hash": "sha256:6fec19c83ae44d2aef26b14ebcb07d7c5343f94a4166da2fce19ac3f45c03449"
   },
   "scripts/farm-shaper": {
-    "version": "0.5.4",
-    "hash": "sha256:8f21002ac337ea10584384f1b165863b1b85cd0d4b6ac3581e064d4a4e34d069"
+    "version": "0.5.5",
+    "hash": "sha256:08103edaaea1831ca55ef3d6e431c47995b24cfb1d38bab1223b539c8218e1ec"
   },
   "scripts/support-distance": {
     "version": "0.5.3",
@@ -28,7 +28,7 @@
     "hash": "sha256:4beb030337d359524a06d01c3dc1068f48c998d8af7577caf5436911ef2adbd5"
   },
   "scripts/nukes-to-clear": {
-    "version": "0.1.4",
-    "hash": "sha256:d2982cbc7e71e69dc72925cf3551239007db5c5805f79df4c50796cdcacbbec8"
+    "version": "0.1.5",
+    "hash": "sha256:2adb5d45c2923097cd49e053e76686f578786145a3e93d33759e09e39e0b53a0"
   }
 }
