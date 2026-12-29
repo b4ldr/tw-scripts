@@ -1,14 +1,16 @@
 name: Test and publish site
 
-# Tests and builds every push and pull request. Only a release tag (release-*) on a commit in main is
-# deployed to GitHub Pages, so merging to main never changes what users run (see APPROVAL.md).
+# Publishes main (the latest, bleeding-edge scripts in js/) and, in stable/, the file of every stable release
+# (see APPROVAL.md): stable/<id>/<id>-<version>.js for each release, and stable/<id>/<id>.js for the approved
+# version in approvals.json. The Release workflow runs this after each release.
+
 on:
   push:
     branches: [main]
-    tags: ['release-*']
   pull_request:
   workflow_dispatch:
 
+# Only one deployment at a time; a newer push does not cancel a deployment already in progress.
 concurrency:
   group: pages-${{ github.ref }}
   cancel-in-progress: false
@@ -19,12 +21,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    outputs:
-      release: ${{ steps.release.outputs.release }}
     steps:
       - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0 # to check that a release tag is on main
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -33,30 +31,31 @@ jobs:
       - run: npm test
       - name: Build site
         run: npm run build
-      - name: Is this a release?
-        id: release
-        if: startsWith(github.ref, 'refs/tags/release-')
+      - name: Add stable releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::$GITHUB_REF_NAME is not on main: not deploying."
-            exit 1
-          fi
+          set -euo pipefail
+          for tag in $(gh release list --limit 1000 --json tagName --jq '.[].tagName'); do
+            [[ $tag =~ ^([a-z0-9-]+)-v([0-9]+\.[0-9]+\.[0-9]+)$ ]] || continue
+            id=${BASH_REMATCH[1]}; version=${BASH_REMATCH[2]}
+            gh release download "$tag" --pattern "$id-$version.js" --dir "_site/stable/$id"
+          done
+          for id in $(jq -r 'keys[]' approvals.json); do
+            file="_site/stable/$id/$id-$(jq -r --arg id "$id" '.[$id].version' approvals.json).js"
+            if [ -f "$file" ]; then cp "$file" "_site/stable/$id/$id.js"; else echo "::warning::$file is not released: no stable/$id/$id.js"; fi
+          done
       - name: Upload site
-        if: steps.release.outputs.release == 'true'
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
   deploy:
-    if: needs.build.outputs.release == 'true'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
-    # One deployment at a time across all tags; a newer one does not cancel one in progress.
-    concurrency:
-      group: pages-deploy
-      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write

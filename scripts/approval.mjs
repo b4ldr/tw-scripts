@@ -1,7 +1,9 @@
-// Prepares script-approval submissions (see APPROVAL.md).
+// Prepares stable releases and their approval submissions (see APPROVAL.md).
 //
-//   node scripts/approval.mjs                         writes _approval/: one folder per script whose current
-//                                                     version is not the approved one in approvals.json
+//   node scripts/approval.mjs [<id>,...]              writes _approval/: for each script named (default: each
+//                                                     whose current version is not the approved one), its built
+//                                                     file and the release notes / submission text
+//   node scripts/approval.mjs --list                  prints `<id> <version> <tag>` for every script
 //   node scripts/approval.mjs --mark <id>[@<version>[@<commit>]][,...]
 //                                                     records that version (default: the current one, at HEAD)
 //                                                     as approved in approvals.json
@@ -45,6 +47,16 @@ export function pendingScripts(scripts, versions, approvals) {
     .filter(({ version, approved }) => version && approved?.version !== version);
 }
 
+// The tag and GitHub Release of one script version, for example farm-shaper-v0.5.5.
+export function releaseTag(id, version) {
+  return `${id}-v${version}`;
+}
+
+// Where GitHub Pages serves a released version (never changes) and the approved version of a script.
+export function stablePath(id, version = null) {
+  return version ? `stable/${id}/${id}-${version}.js` : `stable/${id}/${id}.js`;
+}
+
 // The hidden line that ties an issue to one script version: <!-- approval: <id>@<version>@<commit> -->.
 export function approvalMarker(id, version, commit) {
   return `<!-- approval: ${id}@${version}@${commit} -->`;
@@ -70,8 +82,9 @@ export function htmlToText(html) {
 
 // The submission for one script, in Markdown: what to paste into the form, then the changes since the
 // approved version. `changes` is a list of `<hash> <subject>` lines, or null when unknown.
-export function submissionText({ script, version, approved, commit, changes, siteUrl = SITE_URL, repoUrl = REPO_URL, runUrl = null }) {
-  const scriptUrl = new URL(script.path, siteUrl).href;
+export function submissionText({ script, version, approved, commit, changes, siteUrl = SITE_URL, repoUrl = REPO_URL }) {
+  const scriptUrl = new URL(stablePath(script.id, version), siteUrl).href;
+  const tag = releaseTag(script.id, version);
   const file = `${script.id}-${version}.js`;
   const lines = [
     approvalMarker(script.id, version, commit),
@@ -83,7 +96,8 @@ export function submissionText({ script, version, approved, commit, changes, sit
     `- **Version:** ${version}`,
     `- **Script URL:** ${scriptUrl}`,
     `- **Quickbar code:** \`${quickbarCode(scriptUrl)}\``,
-    `- **Source code:** ${repoUrl}/tree/${commit}/src/scripts/${script.id} (the built file is \`${file}\`${runUrl ? ` in the [workflow run](${runUrl})'s \`script-approval\` artifact` : ''})`,
+    `- **Source code:** ${repoUrl}/tree/${tag}/src/scripts/${script.id}`,
+    `- **Release:** ${repoUrl}/releases/tag/${tag} (the built file is \`${file}\`, not minified)`,
     '',
     `**Description:** ${script.summary}`,
     '',
@@ -105,7 +119,7 @@ export function submissionText({ script, version, approved, commit, changes, sit
     ...(approved ? [''] : []),
     '## Steps',
     '',
-    `- [ ] Download \`${file}\`${runUrl ? ` from the [workflow run](${runUrl})` : ''} and check its first line reads \`// Version: ${version}\`.`,
+    `- [ ] Check the script URL serves \`// Version: ${version}\` on its first line (Pages may take a few minutes).`,
     '- [ ] Submit it in-game as described in APPROVAL.md.',
     '- [ ] When it is approved, add the `approved` label to this issue: a pull request then records the approval in `approvals.json`.',
   ];
@@ -128,15 +142,21 @@ export async function changesSince(root, commit, inputs) {
   }
 }
 
-// Builds the scripts and writes, for each pending one, `<id>/<id>-<version>.js` and `<id>/submission.md`,
-// plus `pending.json` (for the workflow) and `summary.md`. Returns the pending list.
-export async function prepareSubmissions(root, { outputDirectory = OUTPUT_DIRECTORY, scripts = SCRIPTS, repoUrl = REPO_URL, runUrl = null } = {}) {
+// Builds the scripts and writes, for each one named in `ids` (default: each pending one), `<id>/<id>-<version>.js`
+// and `<id>/submission.md`, plus `pending.json` (for the workflow) and `summary.md`. Returns the list.
+export async function prepareSubmissions(root, { ids = null, outputDirectory = OUTPUT_DIRECTORY, scripts = SCRIPTS, repoUrl = REPO_URL } = {}) {
   const output = resolve(root, outputDirectory);
   await rm(output, { recursive: true, force: true });
   const built = join(output, '.build');
   await buildProject({ outputDirectory: built, logLevel: 'warning' });
   const commit = await git(root, 'rev-parse', 'HEAD');
-  const pending = pendingScripts(scripts, await readVersions(root), await readApprovals(root));
+  const known = scripts.map((script) => script.id);
+  for (const id of ids ?? []) if (!known.includes(id)) throw new Error(`Unknown script: ${id}. Use one of: ${known.join(', ')}.`);
+  const versions = await readVersions(root);
+  const approvals = await readApprovals(root);
+  const pending = ids
+    ? scripts.filter((script) => ids.includes(script.id)).map((script) => ({ script, version: versions[`scripts/${script.id}`].version, approved: approvals[script.id] ?? null }))
+    : pendingScripts(scripts, versions, approvals);
   const list = [];
   for (const { script, version, approved } of pending) {
     const directory = join(output, script.id);
@@ -144,14 +164,14 @@ export async function prepareSubmissions(root, { outputDirectory = OUTPUT_DIRECT
     const file = `${script.id}-${version}.js`;
     await copyFile(join(built, 'scripts', script.id, `${script.id}.js`), join(directory, file));
     const changes = await changesSince(root, approved?.commit, await bundleInputs(root, SCRIPT_ENTRIES[script.id]));
-    await writeFile(join(directory, 'submission.md'), submissionText({ script, version, approved, commit, changes, repoUrl, runUrl }));
-    list.push({ id: script.id, name: script.name, version, approvedVersion: approved?.version ?? null, commit, file: `${script.id}/${file}`, submission: `${script.id}/submission.md` });
+    await writeFile(join(directory, 'submission.md'), submissionText({ script, version, approved, commit, changes, repoUrl }));
+    list.push({ id: script.id, name: script.name, version, tag: releaseTag(script.id, version), approvedVersion: approved?.version ?? null, commit, file: `${script.id}/${file}`, submission: `${script.id}/submission.md` });
   }
   await rm(built, { recursive: true, force: true });
   await writeFile(join(output, 'pending.json'), `${JSON.stringify(list, null, 2)}\n`);
   const summary = list.length
-    ? ['# Scripts awaiting approval', '', '| Script | Version | Approved |', '| --- | --- | --- |', ...list.map((item) => `| ${item.name} | ${item.version} | ${item.approvedVersion ?? 'never'} |`)]
-    : ['# Scripts awaiting approval', '', 'None: every script\'s current version is approved.'];
+    ? ['# Scripts', '', '| Script | Version | Approved |', '| --- | --- | --- |', ...list.map((item) => `| ${item.name} | ${item.version} | ${item.approvedVersion ?? 'never'} |`)]
+    : ['# Scripts', '', 'None.'];
   await writeFile(join(output, 'summary.md'), `${summary.join('\n')}\n`);
   return list;
 }
@@ -183,12 +203,20 @@ async function main() {
     for (const { id, version, commit } of await markApproved(root, refs)) console.log(`${id}: ${version} approved (${commit.slice(0, 7)})`);
     return;
   }
-  if (args.length) throw new Error(`Unknown option: ${args.join(' ')}`);
+  if (args[0] === '--list') {
+    const versions = await readVersions(root);
+    for (const { id } of SCRIPTS) {
+      const version = versions[`scripts/${id}`].version;
+      console.log(`${id} ${version} ${releaseTag(id, version)}`);
+    }
+    return;
+  }
+  if (args.length > 1 || args[0]?.startsWith('-')) throw new Error(`Unknown option: ${args.join(' ')}`);
+  const ids = args[0] ? args[0].split(',').filter(Boolean) : null;
   const env = process.env;
   const repoUrl = env.GITHUB_REPOSITORY ? `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}` : REPO_URL;
-  const runUrl = env.GITHUB_RUN_ID ? `${repoUrl}/actions/runs/${env.GITHUB_RUN_ID}` : null;
-  const list = await prepareSubmissions(root, { repoUrl, runUrl });
-  if (!list.length) console.log('Every script\'s current version is approved.');
+  const list = await prepareSubmissions(root, { ids, repoUrl });
+  if (!list.length) console.log('Nothing to prepare: every script\'s current version is approved.');
   for (const item of list) console.log(`${item.name} ${item.version} (approved: ${item.approvedVersion ?? 'never'}): ${OUTPUT_DIRECTORY}/${item.submission}`);
 }
 

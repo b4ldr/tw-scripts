@@ -1,0 +1,71 @@
+name: Release
+
+# Run by hand (Actions → Release → Run workflow). For each script whose current version on main has no
+# release yet (or only those named), creates the tag and GitHub Release <id>-v<version> with the built file,
+# opens its approval issue (closing the issue of an older release of that script), then redeploys Pages so
+# the file is served at stable/<id>/<id>-<version>.js. See APPROVAL.md.
+on:
+  workflow_dispatch:
+    inputs:
+      scripts:
+        description: 'Script ids, comma-separated (empty: every script with an unreleased version)'
+        required: false
+        default: ''
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # tags and releases
+      issues: write
+      actions: write # to start the Pages workflow
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # for the commits since each approved version
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCRIPTS: ${{ inputs.scripts }}
+        run: |
+          set -euo pipefail
+          gh label create script-approval --color 1D76DB --description 'A released script version awaiting approval' 2>/dev/null || true
+          gh label create approved --color 0E8A16 --description 'This script version was approved in-game' 2>/dev/null || true
+
+          wanted=",$(echo "$SCRIPTS" | tr -d ' '),"
+          ids=()
+          while read -r id version tag; do
+            if [ "$wanted" != ",," ] && [[ $wanted != *",$id,"* ]]; then continue; fi
+            if gh release view "$tag" > /dev/null 2>&1; then echo "$tag: already released"; continue; fi
+            ids+=("$id")
+          done < <(node scripts/approval.mjs --list)
+          if [ ${#ids[@]} -eq 0 ]; then echo 'Nothing to release.' | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+
+          node scripts/approval.mjs "$(IFS=,; echo "${ids[*]}")"
+          cat _approval/summary.md >> "$GITHUB_STEP_SUMMARY"
+          for id in "${ids[@]}"; do
+            name=$(jq -r --arg id "$id" '.[] | select(.id == $id) | .name' _approval/pending.json)
+            version=$(jq -r --arg id "$id" '.[] | select(.id == $id) | .version' _approval/pending.json)
+            tag="$id-v$version"
+            gh release create "$tag" "_approval/$id/$id-$version.js" --target "$GITHUB_SHA" --title "$name $version" --notes-file "_approval/$id/submission.md"
+            for number in $(gh issue list --label script-approval --state open --limit 200 --json number,body \
+                --jq ".[] | select(.body | contains(\"<!-- approval: $id@\")) | .number"); do
+              gh issue close "$number" --comment "Superseded by $tag." --reason 'not planned'
+            done
+            gh issue create --title "Approve $name $version" --label script-approval --body-file "_approval/$id/submission.md"
+          done
+          gh workflow run pages.yml --ref main

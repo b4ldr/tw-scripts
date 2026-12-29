@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SCRIPTS } from '../site/landing.mjs';
-import { APPROVALS_FILE, approvalMarker, htmlToText, markApproved, parseApprovalRef, pendingScripts, prepareSubmissions, readApprovals, submissionText } from '../scripts/approval.mjs';
+import { APPROVALS_FILE, approvalMarker, htmlToText, markApproved, parseApprovalRef, pendingScripts, prepareSubmissions, readApprovals, releaseTag, stablePath, submissionText } from '../scripts/approval.mjs';
 import { readVersions } from '../scripts/versions.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -52,14 +52,21 @@ test('turns step HTML into plain text', () => {
   assert.equal(htmlToText('Click <strong>Run</strong> &amp; <code>1/13</code>&#39;s<br>next'), "Click Run & 1/13's\nnext");
 });
 
+test('names releases and their stable paths', () => {
+  assert.equal(releaseTag('farm-shaper', '0.5.5'), 'farm-shaper-v0.5.5');
+  assert.equal(stablePath('farm-shaper', '0.5.5'), 'stable/farm-shaper/farm-shaper-0.5.5.js');
+  assert.equal(stablePath('farm-shaper'), 'stable/farm-shaper/farm-shaper.js');
+});
+
 test('the submission starts with the approval marker and lists the steps and changes', () => {
-  const text = submissionText({ script, version: '1.0.1', approved: { version: '1.0.0', commit: '0123456789abcdef', date: '2026-12-01' }, commit: 'fedcba9', changes: ['abc1234 Fix X'], runUrl: 'https://example.test/run/1' });
+  const text = submissionText({ script, version: '1.0.1', approved: { version: '1.0.0', commit: '0123456789abcdef', date: '2026-12-01' }, commit: 'fedcba9', changes: ['abc1234 Fix X'] });
   assert.ok(text.startsWith(`${approvalMarker('x', '1.0.1', 'fedcba9')}\n# Script X 1.0.1\n`));
-  assert.match(text, /javascript:\$\.getScript\('https:\/\/b4ldr\.github\.io\/tw-scripts\/js\/scripts\/x\/x\.js'\);/);
+  assert.ok(text.includes("javascript:$.getScript('https://b4ldr.github.io/tw-scripts/stable/x/x-1.0.1.js');"), 'the quickbar code loads the released file');
+  assert.ok(text.includes('https://github.com/b4ldr/tw-scripts/tree/x-v1.0.1/src/scripts/x'));
+  assert.ok(text.includes('https://github.com/b4ldr/tw-scripts/releases/tag/x-v1.0.1'));
   assert.match(text, /\n1\. Click Run & wait\.\n2\. Done\.\n/);
   assert.match(text, /Last approved: 1\.0\.0 on 2026-12-01 \(0123456\)\.\n\n- abc1234 Fix X\n/);
   assert.match(text, /\*\*Changes game state:\*\* No\./);
-  assert.match(text, /\[workflow run\]\(https:\/\/example\.test\/run\/1\)/);
   assert.match(submissionText({ script, version: '1.0.0', approved: null, commit: 'fedcba9', changes: null }), /Not approved yet\.\n\n## Steps/);
 });
 
@@ -82,5 +89,12 @@ test('writes the built file and the submission for each pending script', async (
     assert.ok((await readFile(join(output, item.file), 'utf8')).startsWith(`// Version: ${item.version}\n`));
     assert.match(await readFile(join(output, item.submission), 'utf8'), new RegExp(`^<!-- approval: ${item.id}@${item.version.replace(/\./g, '\\.')}@[0-9a-f]{40} -->`));
   }
-  assert.match(await readFile(join(output, 'summary.md'), 'utf8'), /^# Scripts awaiting approval/);
+  assert.match(await readFile(join(output, 'summary.md'), 'utf8'), /^# Scripts\n/);
+});
+
+test('writes only the scripts asked for, approved or not', async (context) => {
+  const output = await directory(context);
+  const list = await prepareSubmissions(root, { ids: ['relic-planner'], outputDirectory: output });
+  assert.deepEqual(list.map((item) => [item.id, item.tag]), [['relic-planner', releaseTag('relic-planner', (await readVersions(root))['scripts/relic-planner'].version)]]);
+  await assert.rejects(prepareSubmissions(root, { ids: ['nope'], outputDirectory: output }), /Unknown script: nope/);
 });
