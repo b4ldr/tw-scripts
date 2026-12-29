@@ -7,7 +7,7 @@ export const DIALOG_ID = 'nukes-to-clear';
 export const NUKE_LIMIT = 50;
 
 const STYLES = `
-  <style>${dialogStyles('nukes-to-clear', 'nukes-to-clear', { width: 900 })}
+  <style>${dialogStyles('nukes-to-clear', 'nukes-to-clear', { width: 1020 })}
     #nukes-to-clear h2 { margin: 0 0 6px; padding-right: 40px; font-size: 17px; }
     #nukes-to-clear p { margin: 6px 0; }
     #nukes-to-clear [data-close] { position: sticky; top: 0; z-index: 1; float: right; width: 32px; height: 32px; padding: 0; border: 1px solid #9d8b69; border-radius: 2px; background: #f4e4bc; color: #281e14; font-size: 22px; line-height: 1; cursor: pointer; }
