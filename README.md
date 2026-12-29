@@ -1,6 +1,6 @@
 # Tribal Wars Scripts
 
-Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance, Watchtower Highlight, Incoming Tagger, Relic Planner, Village Renamer and Nukes to Clear. The published site at https://b4ldr.github.io/tw-scripts/ lists each script with a **Copy** button for its quickbar code and links to mock test pages that never contact the game.
+Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance, Watchtower Highlight, Incoming Tagger, Relic Planner, Village Renamer and Nukes to Clear. The published site at https://b4ldr.github.io/tw-scripts/ lists each script with a **Copy** button for its quickbar code, a link to its stable release (in the card's header) and to its latest code, and links to mock test pages that never contact the game.
 
 ## Project layout
 
@@ -97,7 +97,7 @@ To add a script, add its entry point to `SCRIPT_ENTRIES` in `scripts/build.mjs` 
 
 ## Versions
 
-Each script and the shared bundle (`js/shared/tribal-wars.js`) has its own version. Each built file starts with a `// Version:` comment, which the landing page shows for each script.
+Each script and the shared bundle (`js/shared/tribal-wars.js`) has its own version. Each built file starts with a `// Version:` comment, which the landing page shows on each script's **Latest code** link. A toggle above the list sets every quickbar code to **Stable** (the default) or **Bleeding edge** (the latest build of `main`), and the browser remembers the choice. A stable code loads the approved version or, while none is approved, the newest release; a script with no release falls back to its latest build. The link in the card's header goes to the stable release: **Approved x.y.z** (`stable/<id>/<id>.js`) or, while none is approved, **Released x.y.z, not approved yet** (`stable/<id>/<id>-<version>.js`). It reads `stable/index.json`, which the Pages workflow writes; a local build has none and shows **No release yet**.
 
 Versions are kept in `versions.json`, with a fingerprint of every source file bundled into each file. After changing code, run:
 

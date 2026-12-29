@@ -4,13 +4,16 @@
 //                                                     whose current version is not the approved one), its built
 //                                                     file and the release notes / submission text
 //   node scripts/approval.mjs --list                  prints `<id> <version> <tag>` for every script
+//   node scripts/approval.mjs --stable-index <dir>    in <dir> (the site's stable/ folder, holding the released
+//                                                     <id>/<id>-<version>.js files): copies each approved version
+//                                                     to <id>/<id>.js and writes index.json for the landing page
 //   node scripts/approval.mjs --mark <id>[@<version>[@<commit>]][,...]
 //                                                     records that version (default: the current one, at HEAD)
 //                                                     as approved in approvals.json
 //
 // Only the standalone scripts need approval: they bundle the shared code they use.
 import { execFile } from 'node:child_process';
-import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
@@ -55,6 +58,46 @@ export function releaseTag(id, version) {
 // Where GitHub Pages serves a released version (never changes) and the approved version of a script.
 export function stablePath(id, version = null) {
   return version ? `stable/${id}/${id}-${version}.js` : `stable/${id}/${id}.js`;
+}
+
+// Compares two x.y.z versions numerically.
+export function compareVersions(a, b) {
+  const [x, y] = [a, b].map((version) => version.split('.').map(Number));
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+}
+
+// From the released files (`<id>/<id>-<version>.js`, relative to the stable folder) and approvals.json:
+// `{ <id>: { latest, approved } }`, the newest released version and the approved one (null if none, or if
+// that version was never released). Files that do not match the pattern are ignored.
+export function stableIndex(files, approvals) {
+  const released = {};
+  for (const file of files) {
+    const match = file.match(/^([a-z0-9-]+)\/\1-(\d+\.\d+\.\d+)\.js$/);
+    if (match) (released[match[1]] ??= []).push(match[2]);
+  }
+  const index = {};
+  for (const id of Object.keys(released).sort()) {
+    const versions = released[id].sort(compareVersions);
+    const approved = approvals[id]?.version;
+    index[id] = { latest: versions.at(-1), approved: versions.includes(approved) ? approved : null };
+  }
+  return index;
+}
+
+// Writes `index.json` in the stable folder and copies each approved version to `<id>/<id>.js`.
+export async function writeStableIndex(root, stableDirectory) {
+  const directory = resolve(root, stableDirectory);
+  await mkdir(directory, { recursive: true });
+  const files = [];
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    if (entry.isDirectory()) for (const file of await readdir(join(directory, entry.name))) files.push(`${entry.name}/${file}`);
+  }
+  const index = stableIndex(files, await readApprovals(root));
+  for (const [id, { approved }] of Object.entries(index)) {
+    if (approved) await copyFile(join(directory, id, `${id}-${approved}.js`), join(directory, id, `${id}.js`));
+  }
+  await writeFile(join(directory, 'index.json'), `${JSON.stringify(index, null, 2)}\n`);
+  return index;
 }
 
 // The hidden line that ties an issue to one script version: <!-- approval: <id>@<version>@<commit> -->.
@@ -201,6 +244,11 @@ async function main() {
     const refs = (args[1] ?? '').split(',').filter(Boolean);
     if (!refs.length || args.length > 2) throw new Error('Usage: node scripts/approval.mjs --mark <id>[@<version>[@<commit>]][,...]');
     for (const { id, version, commit } of await markApproved(root, refs)) console.log(`${id}: ${version} approved (${commit.slice(0, 7)})`);
+    return;
+  }
+  if (args[0] === '--stable-index') {
+    if (args.length !== 2) throw new Error('Usage: node scripts/approval.mjs --stable-index <dir>');
+    for (const [id, { latest, approved }] of Object.entries(await writeStableIndex(root, args[1]))) console.log(`${id}: latest ${latest}, approved ${approved ?? 'none'}`);
     return;
   }
   if (args[0] === '--list') {
