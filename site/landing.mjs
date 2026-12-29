@@ -1,7 +1,9 @@
 // `steps` are trusted HTML written here (not user input), shown under "How to use".
 // `stage` is shown as a badge (for example 'alpha': untested in a live world, may change without notice).
-// Landing page: lists each script with its quickbar code (built from this page's own URL, so forks
-// and local builds point at themselves), its published version, and a link to its mock test page.
+// Landing page: lists each script with its quickbar code for the latest build on main (built from this page's
+// own URL, so forks and local builds point at themselves), a link to its stable release (the approved version,
+// or the newest release while none is approved; read from stable/index.json, see APPROVAL.md), a link to the
+// latest build with its version, and a link to its mock test page.
 export const SCRIPTS = [
   {
     id: 'farm-shaper',
@@ -174,6 +176,23 @@ export async function readVersion(fetcher, url) {
   }
 }
 
+// stable/index.json: `{ <id>: { latest, approved } }`, or null when it can't be read (no releases, local build).
+export async function readStableIndex(fetcher, url) {
+  try {
+    const response = await fetcher(url, { cache: 'no-cache' });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+// The header link to a script's stable release: the approved version, else the newest release.
+export function stableLink(id, entry, base) {
+  if (entry?.approved) return { href: new URL(`stable/${id}/${id}.js`, base).href, text: `Approved ${entry.approved}` };
+  if (entry?.latest) return { href: new URL(`stable/${id}/${id}-${entry.latest}.js`, base).href, text: `Released ${entry.latest}, not approved yet` };
+  return null;
+}
+
 export function renderLanding(window, { scripts = SCRIPTS, fetcher = window.fetch?.bind(window) } = {}) {
   const document = window.document;
   const list = document.getElementById('scripts');
@@ -186,7 +205,7 @@ export function renderLanding(window, { scripts = SCRIPTS, fetcher = window.fetc
         <h2>${escapeHtml(script.name)}</h2>
         ${script.stage ? `<span class="badge badge-stage">${escapeHtml(script.stage[0].toUpperCase() + script.stage.slice(1))}</span>` : ''}
         <span class="badge badge-${script.risk}">${script.risk === 'changes' ? 'Changes the game' : 'Does not change the game'}</span>
-        <span class="version" data-version>Version …</span>
+        <span class="version" data-stable>Stable …</span>
       </header>
       <p>${escapeHtml(script.summary)}</p>
       <dl>
@@ -200,7 +219,7 @@ export function renderLanding(window, { scripts = SCRIPTS, fetcher = window.fetc
         <button type="button" data-copy>Copy</button>
       </div>
       <p class="copy-status" role="status" aria-live="polite"></p>
-      <p class="links">${script.tests.map((link) => `<a href="${escapeHtml(new URL(link.href, base).href)}">${escapeHtml(link.label)}</a>`).join(' · ')} · <a href="${escapeHtml(url)}">Script source</a></p>
+      <p class="links">${script.tests.map((link) => `<a href="${escapeHtml(new URL(link.href, base).href)}">${escapeHtml(link.label)}</a>`).join(' · ')} · <a href="${escapeHtml(url)}" data-latest>Latest code</a></p>
     </article>`;
   }).join('');
 
@@ -215,9 +234,24 @@ export function renderLanding(window, { scripts = SCRIPTS, fetcher = window.fetc
     field.addEventListener('focus', () => field.select());
     if (fetcher) {
       pending.push(readVersion(fetcher, new URL(script.path, base).href).then((version) => {
-        card.querySelector('[data-version]').textContent = version ? `Version ${version}` : 'Version unavailable';
+        card.querySelector('[data-latest]').textContent = version ? `Latest code (${version})` : 'Latest code';
       }));
     }
   }
+  const stable = fetcher ? readStableIndex(fetcher, new URL('stable/index.json', base).href) : Promise.resolve(null);
+  pending.push(stable.then((index) => {
+    for (const script of scripts) {
+      const slot = document.getElementById(script.id).querySelector('[data-stable]');
+      const link = stableLink(script.id, index?.[script.id], base);
+      if (!link) {
+        slot.textContent = 'No release yet';
+        continue;
+      }
+      const anchor = document.createElement('a');
+      anchor.href = link.href;
+      anchor.textContent = link.text;
+      slot.replaceChildren(anchor);
+    }
+  }));
   return Promise.all(pending);
 }

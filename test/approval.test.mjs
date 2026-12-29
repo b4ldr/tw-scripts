@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SCRIPTS } from '../site/landing.mjs';
-import { APPROVALS_FILE, approvalMarker, htmlToText, markApproved, parseApprovalRef, pendingScripts, prepareSubmissions, readApprovals, releaseTag, stablePath, submissionText } from '../scripts/approval.mjs';
+import { APPROVALS_FILE, approvalMarker, compareVersions, stableIndex, writeStableIndex, htmlToText, markApproved, parseApprovalRef, pendingScripts, prepareSubmissions, readApprovals, releaseTag, stablePath, submissionText } from '../scripts/approval.mjs';
 import { readVersions } from '../scripts/versions.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -97,4 +97,25 @@ test('writes only the scripts asked for, approved or not', async (context) => {
   const list = await prepareSubmissions(root, { ids: ['relic-planner'], outputDirectory: output });
   assert.deepEqual(list.map((item) => [item.id, item.tag]), [['relic-planner', releaseTag('relic-planner', (await readVersions(root))['scripts/relic-planner'].version)]]);
   await assert.rejects(prepareSubmissions(root, { ids: ['nope'], outputDirectory: output }), /Unknown script: nope/);
+});
+
+test('indexes the released files: newest release and approved version', () => {
+  assert.ok(compareVersions('0.1.10', '0.1.9') > 0);
+  assert.equal(compareVersions('1.0.0', '1.0.0'), 0);
+  const files = ['x/x-0.1.9.js', 'x/x-0.1.10.js', 'x/x.js', 'y/y-1.0.0.js', 'z/other.js', 'index.json'];
+  assert.deepEqual(stableIndex(files, { x: { version: '0.1.9' }, y: { version: '2.0.0' } }), {
+    x: { latest: '0.1.10', approved: '0.1.9' },
+    y: { latest: '1.0.0', approved: null },
+  });
+});
+
+test('writes the stable index and the approved copy', async (context) => {
+  const path = await directory(context);
+  await mkdir(join(path, 'stable', 'x'), { recursive: true });
+  await writeFile(join(path, 'stable', 'x', 'x-1.0.0.js'), '// Version: 1.0.0\n');
+  await writeFile(join(path, 'stable', 'x', 'x-1.0.1.js'), '// Version: 1.0.1\n');
+  await writeFile(join(path, APPROVALS_FILE), JSON.stringify({ x: { version: '1.0.0' } }));
+  assert.deepEqual(await writeStableIndex(path, 'stable'), { x: { latest: '1.0.1', approved: '1.0.0' } });
+  assert.equal(await readFile(join(path, 'stable', 'x', 'x.js'), 'utf8'), '// Version: 1.0.0\n');
+  assert.deepEqual(JSON.parse(await readFile(join(path, 'stable', 'index.json'), 'utf8')), { x: { latest: '1.0.1', approved: '1.0.0' } });
 });

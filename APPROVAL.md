@@ -7,6 +7,22 @@ Tribal Wars only allows scripts that the game has approved, and each new version
 
 Each script is released and approved on its own, under its own version from `versions.json`. Only the scripts in `js/scripts/` are released. Each one bundles the shared code it uses, so the optional `js/shared/tribal-wars.js` is never submitted. `approvals.json` records the last approved version of each script.
 
+## Using a script in Tribal Wars
+
+Every script has three URLs on the site. Put one in a quickbar link (**Settings → Quickbar → Add link**, with the code as the target URL):
+
+```
+javascript:$.getScript('https://b4ldr.github.io/tw-scripts/<path>');
+```
+
+| `<path>` | Serves | Use it for |
+| --- | --- | --- |
+| `js/scripts/<id>/<id>.js` | the latest build of `main`, changes on every merge | testing |
+| `stable/<id>/<id>-<version>.js` | one release, never changes | the approval submission |
+| `stable/<id>/<id>.js` | the approved version (only once one is approved) | players |
+
+For example, Nukes to Clear 0.1.7: `javascript:$.getScript('https://b4ldr.github.io/tw-scripts/stable/nukes-to-clear/nukes-to-clear-0.1.7.js');`. The landing page's **Copy** button gives the latest one. The link in each card's header opens the stable one: the approved version, or the newest release while none is approved. Each approval issue holds the full quickbar code of its release.
+
 ## Making a release
 
 Run **Actions → Release → Run workflow** on `main`. Leave **Script ids** empty to release every script whose current version has no release yet, or name some, for example `farm-shaper,relic-planner`. From a terminal: `gh workflow run release.yml -f scripts=farm-shaper`.
