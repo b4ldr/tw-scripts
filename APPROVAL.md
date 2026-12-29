@@ -21,7 +21,7 @@ javascript:$.getScript('https://b4ldr.github.io/tw-scripts/<path>');
 | `stable/<id>/<id>-<version>.js` | one release, never changes | the approval submission |
 | `stable/<id>/<id>.js` | the approved version (only once one is approved) | players |
 
-For example, Nukes to Clear 0.1.7: `javascript:$.getScript('https://b4ldr.github.io/tw-scripts/stable/nukes-to-clear/nukes-to-clear-0.1.7.js');`. The landing page's **Copy** button gives the latest one. The link in each card's header opens the stable one: the approved version, or the newest release while none is approved. Each approval issue holds the full quickbar code of its release.
+For example, Nukes to Clear 0.1.7: `javascript:$.getScript('https://b4ldr.github.io/tw-scripts/stable/nukes-to-clear/nukes-to-clear-0.1.7.js');`. The landing page's **Copy** button gives the stable one by default (the approved version, or the newest release while none is approved); the **Bleeding edge** toggle above the list switches every code to the latest one. The link in each card's header opens the stable one: the approved version, or the newest release while none is approved. Each approval issue holds the full quickbar code of its release.
 
 ## Making a release
 

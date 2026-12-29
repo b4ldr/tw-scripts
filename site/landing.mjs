@@ -1,9 +1,10 @@
 // `steps` are trusted HTML written here (not user input), shown under "How to use".
 // `stage` is shown as a badge (for example 'alpha': untested in a live world, may change without notice).
-// Landing page: lists each script with its quickbar code for the latest build on main (built from this page's
-// own URL, so forks and local builds point at themselves), a link to its stable release (the approved version,
-// or the newest release while none is approved; read from stable/index.json, see APPROVAL.md), a link to the
-// latest build with its version, and a link to its mock test page.
+// Landing page: lists each script with its quickbar code (built from this page's own URL, so forks and local
+// builds point at themselves), a link to its stable release, a link to the latest build with its version, and a
+// link to its mock test page. A toggle above the list picks the channel of every quickbar code: Stable (the
+// default: the approved version, or the newest release while none is approved, read from stable/index.json; see
+// APPROVAL.md) or Bleeding edge (the latest build of main). The choice is kept in localStorage.
 export const SCRIPTS = [
   {
     id: 'farm-shaper',
@@ -193,10 +194,47 @@ export function stableLink(id, entry, base) {
   return null;
 }
 
+export const CHANNELS = ['stable', 'latest'];
+const CHANNEL_KEY = 'tw-scripts-channel';
+
+function readChannel(window) {
+  try {
+    const saved = window.localStorage?.getItem(CHANNEL_KEY);
+    return CHANNELS.includes(saved) ? saved : 'stable';
+  } catch {
+    return 'stable';
+  }
+}
+
+function saveChannel(window, channel) {
+  try {
+    window.localStorage?.setItem(CHANNEL_KEY, channel);
+  } catch {
+    // Storage blocked: the choice lasts until the page is reloaded.
+  }
+}
+
+// What a card's quickbar code loads on `channel`, with the label shown above it. A script with no release
+// falls back to its latest build on the stable channel.
+export function quickbarTarget(script, channel, entry, base) {
+  const latest = new URL(script.path, base).href;
+  if (channel === 'latest') return { url: latest, label: 'Quickbar code: bleeding edge (latest code, not approved)' };
+  const stable = stableLink(script.id, entry, base);
+  if (!stable) return { url: latest, label: 'Quickbar code: latest code (no stable release yet)' };
+  return { url: stable.href, label: entry.approved ? `Quickbar code: stable, approved ${entry.approved}` : `Quickbar code: stable ${entry.latest}, not approved yet` };
+}
+
 export function renderLanding(window, { scripts = SCRIPTS, fetcher = window.fetch?.bind(window) } = {}) {
   const document = window.document;
   const list = document.getElementById('scripts');
   const base = new URL('./', window.location.href);
+  let channel = readChannel(window);
+  let index = null;
+  const toggle = document.createElement('fieldset');
+  toggle.className = 'channel';
+  toggle.innerHTML = `<legend>Quickbar codes</legend>${[['stable', 'Stable', 'approved or released versions; they change only with a new release'], ['latest', 'Bleeding edge', 'the latest code, changes with every update and is not approved']]
+    .map(([value, name, note]) => `<label><input type="radio" name="channel" value="${value}"${value === channel ? ' checked' : ''}> <strong>${name}</strong>: ${note}</label>`).join('')}`;
+  list.before(toggle);
   list.innerHTML = scripts.map((script) => {
     const url = new URL(script.path, base).href;
     return `
@@ -213,9 +251,9 @@ export function renderLanding(window, { scripts = SCRIPTS, fetcher = window.fetc
         <dt>Effect</dt><dd>${escapeHtml(script.effect)}</dd>
       </dl>
       ${script.steps?.length ? `<details class="steps"><summary>How to use</summary><ol>${script.steps.map((step) => `<li>${step}</li>`).join('')}</ol></details>` : ''}
-      <label class="code-label" for="code-${escapeHtml(script.id)}">Quickbar code</label>
+      <label class="code-label" for="code-${escapeHtml(script.id)}">Quickbar code: loading…</label>
       <div class="code">
-        <input id="code-${escapeHtml(script.id)}" readonly value="${escapeHtml(quickbarCode(url))}">
+        <input id="code-${escapeHtml(script.id)}" readonly value="">
         <button type="button" data-copy>Copy</button>
       </div>
       <p class="copy-status" role="status" aria-live="polite"></p>
@@ -223,12 +261,34 @@ export function renderLanding(window, { scripts = SCRIPTS, fetcher = window.fetc
     </article>`;
   }).join('');
 
+  // Sets every card's quickbar code and label for the current channel.
+  const apply = () => {
+    for (const script of scripts) {
+      const card = document.getElementById(script.id);
+      const target = quickbarTarget(script, channel, index?.[script.id], base);
+      card.querySelector('input').value = quickbarCode(target.url);
+      card.querySelector('.code-label').textContent = target.label;
+      card.querySelector('.copy-status').textContent = '';
+    }
+  };
+  for (const radio of toggle.querySelectorAll('input')) {
+    radio.addEventListener('change', () => {
+      channel = radio.value;
+      saveChannel(window, channel);
+      apply();
+    });
+  }
+
   const pending = [];
   for (const script of scripts) {
     const card = document.getElementById(script.id);
     const field = card.querySelector('input');
     const status = card.querySelector('.copy-status');
     card.querySelector('[data-copy]').addEventListener('click', async () => {
+      if (!field.value) {
+        status.textContent = 'Still loading: try again in a moment.';
+        return;
+      }
       status.textContent = (await copyText(window, field.value, field)) ? 'Copied. Paste it as the target URL of a new quickbar link.' : 'Copy failed: select the code and copy it manually.';
     });
     field.addEventListener('focus', () => field.select());
@@ -239,7 +299,9 @@ export function renderLanding(window, { scripts = SCRIPTS, fetcher = window.fetc
     }
   }
   const stable = fetcher ? readStableIndex(fetcher, new URL('stable/index.json', base).href) : Promise.resolve(null);
-  pending.push(stable.then((index) => {
+  pending.push(stable.then((loaded) => {
+    index = loaded;
+    apply();
     for (const script of scripts) {
       const slot = document.getElementById(script.id).querySelector('[data-stable]');
       const link = stableLink(script.id, index?.[script.id], base);
