@@ -12,6 +12,9 @@ export const MOCK_UNIT_STATS = {
   knight: stat(150, 250, 400, 150), snob: stat(30, 100, 50, 100), militia: stat(0, 15, 45, 25),
 };
 
+// The get_config part the script reads: en158's night bonus, 0:00–8:00 with double defence.
+export const MOCK_CONFIG = { night: { active: '1', start_hour: '0', end_hour: '8', def_factor: '2' } };
+
 export const MOCK_PAGES = {
   overview: { label: 'Village overview (your village)', screen: 'overview', search: '', part: '#show_units' },
   report: { label: 'Scout report (enemy village)', screen: 'report', search: '&view=3000001', part: 'body' },
@@ -54,7 +57,7 @@ export function mountNukesToClearMock(window, { fixtures, page = 'overview' }) {
     </section>
     <section class="mock-game" id="mock-content">${part === 'body' ? pagePart(window, fixtures[choice], 'body').replace(/^<body[^>]*>|<\/body>$/g, '') : pagePart(window, fixtures[choice], part)}</section>
   `;
-  const run = () => runNukesToClear(window, { loadUnits: async () => MOCK_UNIT_STATS });
+  const run = () => runNukesToClear(window, { loadUnits: async () => MOCK_UNIT_STATS, loadConfig: async () => MOCK_CONFIG });
   root.querySelector('#mock-run').addEventListener('click', () => run().catch((error) => { document.getElementById('mock-status').textContent = error.message; }));
   for (const button of root.querySelectorAll('[data-mock-page]')) {
     button.addEventListener('click', () => mountNukesToClearMock(window, { fixtures, page: button.getAttribute('data-mock-page') }));

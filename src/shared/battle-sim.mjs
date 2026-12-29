@@ -1,5 +1,5 @@
 // A battle simulator fitted to the game's own simulator (en158, December 2026). See docs/battle-formula.md for the
-// formula and the runs it was fitted to. Base unit stats, luck and morale only: no night bonus, flags, items or relics.
+// formula and the runs it was fitted to. Base unit stats, luck, morale and the night bonus only: no flags, items or relics.
 // `unitStats` is the parsed `get_unit_info` (shared/world-config.mjs): { spear: { attack, defense, defense_cavalry, defense_archer } }.
 
 // Which attack each unit counts as. Archer units are unverified: the fitted world has no archers.
@@ -78,7 +78,10 @@ function withLosses(units, ratio) {
 // (only known when the attacker loses: a win clears the village, which is all Nukes to Clear needs).
 // `luck` (percent, -25 to 25) and `morale` (percent, up to 100) scale the attack: attack × morale × (1 + luck).
 // Neither changes the rams' effect on the wall.
-export function simulateBattle(attacker, defender, { wall = 0, luck = 0, morale = 100, unitStats }) {
+// nightFactor multiplies the whole defence (the world's night.def_factor, usually 2); 1 outside the night bonus.
+// Unverified: not fitted to simulator runs, it follows the game's description of the bonus.
+export function simulateBattle(attacker, defender, { wall = 0, luck = 0, morale = 100, nightFactor = 1, unitStats }) {
+  if (!(Number(nightFactor) >= 1)) throw new Error('The night factor must be 1 or more.');
   const level = Math.max(0, Math.min(20, Math.trunc(Number(wall) || 0)));
   const rams = attacker.ram ?? 0;
   const byType = attackByType(attacker, unitStats);
@@ -95,7 +98,7 @@ export function simulateBattle(attacker, defender, { wall = 0, luck = 0, morale 
       troops += (count * weighted) / baseAttack;
     }
   }
-  const defence = (troops + wallBaseDefence(battleWall)) * WALL_FACTOR ** battleWall;
+  const defence = (troops + wallBaseDefence(battleWall)) * WALL_FACTOR ** battleWall * Number(nightFactor);
   if (attack > defence) {
     const ratio = (defence / attack) ** LOSS_EXPONENT;
     return { winner: 'attacker', attack, defence, wallInBattle: battleWall, wallAfter: null, losses: { attacker: withLosses(attacker, ratio), defender: { ...defender } } };
@@ -112,12 +115,12 @@ function survivors(units, losses) {
 // Sends the same nuke again and again at the survivors, with the wall each attack leaves (or the wall rebuilt to its
 // starting level when `rebuildWall` is set), until a nuke wins. Every nuke has the same `luck` and `morale`. `result` is 'cleared', 'stuck' (a nuke kills
 // nobody and leaves the wall as it was, so more of the same never clears it) or 'limit' (still standing after `limit`).
-export function nukesToClear(defender, nuke, { wall = 0, luck = 0, morale = 100, unitStats, rebuildWall = false, limit = 50 }) {
+export function nukesToClear(defender, nuke, { wall = 0, luck = 0, morale = 100, nightFactor = 1, unitStats, rebuildWall = false, limit = 50 }) {
   const rounds = [];
   let troops = Object.fromEntries(Object.entries(defender).filter(([, count]) => count > 0));
   let level = wall;
   while (rounds.length < limit) {
-    const battle = simulateBattle(nuke, troops, { wall: level, luck, morale, unitStats });
+    const battle = simulateBattle(nuke, troops, { wall: level, luck, morale, nightFactor, unitStats });
     const left = battle.winner === 'attacker' ? {} : survivors(troops, battle.losses.defender);
     rounds.push({ nuke: rounds.length + 1, winner: battle.winner, wallBefore: level, wallInBattle: battle.wallInBattle, wallAfter: battle.wallAfter, before: troops, losses: battle.losses, after: left });
     if (battle.winner === 'attacker') return { result: 'cleared', clearedBy: rounds.length, rounds };

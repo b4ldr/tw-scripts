@@ -68,7 +68,7 @@ test('from any other page it opens the village overview', async () => {
   const window = gamePage({ screen: 'map' });
   let opened = null;
   window.location.assign = (url) => { opened = url; };
-  assert.equal(await runNukesToClear(window, { loadUnits: () => assert.fail('No stats needed') }), null);
+  assert.equal(await runNukesToClear(window, { loadUnits: () => assert.fail('No stats needed'), loadConfig: () => assert.fail('No config needed') }), null);
   assert.equal(opened, 'https://world.example/game.php?village=2116&screen=overview');
 });
 
@@ -139,11 +139,11 @@ test('saves the nuke for the world and offers only units with attack', () => {
 
 test('runs end to end on the village overview with the world stats it loads', async () => {
   const window = gamePage({ screen: 'overview', html: overview });
-  const counter = await runNukesToClear(window, { loadUnits: async () => unitStats });
+  const counter = await runNukesToClear(window, { loadUnits: async () => unitStats, loadConfig: async () => ({}) });
   assert.ok(window.document.getElementById('nukes-to-clear'));
   assert.equal(counter.count.result, 'cleared');
   assert.ok(counter.count.clearedBy > 1);
-  await assert.rejects(runNukesToClear(window, { loadUnits: async () => unitStats }), /already open/);
+  await assert.rejects(runNukesToClear(window, { loadUnits: async () => unitStats, loadConfig: async () => ({}) }), /already open/);
 });
 
 test('with Boost wall every nuke meets wall 20: your example stack then takes 8 nukes', () => {
@@ -188,4 +188,22 @@ test('starts with the morale of the source, recounts when it changes and refuses
   form.elements.morale.value = '0';
   assert.equal(counter.update(), null);
   assert.match(counter.element.querySelector('[data-headline]').textContent, /Enter morale from 1% to 100%/);
+});
+
+test('with Night bonus the defence is multiplied by the world\'s factor, so more nukes are needed', () => {
+  const window = new Window();
+  const night = { active: true, startHour: 0, endHour: 8, defenceFactor: 2 };
+  const counter = mountNukesToClear(window.document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: 20 }, unitStats, night, settings: memorySettings() });
+  const form = counter.element.querySelector('form');
+  const nightLabel = form.elements.night.closest('label');
+  assert.equal(nightLabel.textContent.trim(), 'Night bonus');
+  assert.equal(nightLabel.title, 'Defence ×2 for every nuke');
+  assert.equal(nightLabel.previousElementSibling, form.elements.boostWall.closest('label'), 'next to Boost wall');
+  assert.equal(form.elements.boostWall.closest('label').title, 'Wall level 20 for every nuke');
+  assert.equal(counter.count.clearedBy, 6, 'off to start with');
+  form.elements.night.checked = true;
+  const atNight = counter.update();
+  assert.ok(atNight.clearedBy > 6, `${atNight.clearedBy} nukes at night`);
+  const noNight = mountNukesToClear(new Window().document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: 20 }, unitStats, settings: memorySettings() });
+  assert.equal(noNight.element.querySelector('form').elements.night, undefined, 'no box on a world without a night bonus');
 });

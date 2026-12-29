@@ -63,7 +63,9 @@ function roundCells(round) {
 
 // The dialog: the defence it read, the wall and the nuke (both editable), and one row per nuke until it is cleared.
 // With Boost wall every nuke meets a level 20 wall, as if the defender rebuilt it at once after each attack.
-export function mountNukesToClear(document, { source, unitStats, settings }) {
+// night is the world's night bonus (readNightBonus): the Night bonus box shows only when the world has one.
+export function mountNukesToClear(document, { source, unitStats, settings, night = { active: false } }) {
+  const nightFactor = night.active ? night.defenceFactor ?? 2 : null;
   if (document.getElementById(DIALOG_ID)) throw new Error('Nukes to Clear is already open.');
   const units = nukeUnits(unitStats);
   const nuke = settings.load(unitStats);
@@ -81,7 +83,8 @@ export function mountNukesToClear(document, { source, unitStats, settings }) {
       <form>
         <label>Wall <input type="number" class="nukes-to-clear-short" min="0" max="20" step="1" name="wall" value="${source.wall ?? ''}"></label>
         ${source.wall === null ? '<span data-wall-missing>The wall level is not on this page: enter it.</span>' : ''}
-        <label><input type="checkbox" name="boostWall"> Boost wall (level 20 for every nuke)</label>
+        <label title="Wall level 20 for every nuke"><input type="checkbox" name="boostWall"> Boost wall</label>
+        ${nightFactor ? `<label title="Defence ×${escapeHtml(String(nightFactor))} for every nuke"><input type="checkbox" name="night"> Night bonus</label>` : ''}
         <label>Luck <input type="number" class="nukes-to-clear-short" min="${LUCK_RANGE.min}" max="${LUCK_RANGE.max}" step="1" name="luck" value="0">%</label>
         <label>Morale <input type="number" class="nukes-to-clear-short" min="${MORALE_RANGE.min}" max="${MORALE_RANGE.max}" step="1" name="morale" value="${source.morale ?? 100}">%</label>
         <fieldset><legend>Nuke</legend>${nukeInputs}</fieldset>
@@ -94,7 +97,7 @@ export function mountNukesToClear(document, { source, unitStats, settings }) {
         <thead><tr><th>Result</th><th>Wall</th><th>Nuke losses</th><th>Defence left</th><th>Wall after</th></tr></thead>
         <tbody data-rounds></tbody>
       </table>
-      <p class="nukes-to-clear-note">Base unit stats only: no night bonus, flags, paladin, items or relics. The same luck and morale are used for every nuke. The wall after a lost nuke uses that nuke's rams.</p>`,
+      <p class="nukes-to-clear-note">Base unit stats only: no flags, paladin, items or relics. The same luck and morale are used for every nuke. The wall after a lost nuke uses that nuke's rams.</p>`,
   });
   const root = dialog.element;
   const form = root.querySelector('form');
@@ -136,7 +139,8 @@ export function mountNukesToClear(document, { source, unitStats, settings }) {
     if (morale === null) { message.textContent = `Enter morale from ${MORALE_RANGE.min}% to ${MORALE_RANGE.max}%.`; return null; }
     if (units.some((unit) => Number(form.elements[`nuke-${unit}`].value) > NUKE_MAX)) { message.textContent = `Enter up to ${NUKE_MAX} of each unit.`; return null; }
     if (Object.keys(nukeUnitsNow).length === 0) { message.textContent = 'Enter the units of one nuke.'; return null; }
-    const count = nukesToClear(source.units, nukeUnitsNow, { wall, luck, morale, unitStats, rebuildWall: boostWall, limit: NUKE_LIMIT });
+    const nightNow = nightFactor && form.elements.night.checked ? nightFactor : 1;
+    const count = nukesToClear(source.units, nukeUnitsNow, { wall, luck, morale, nightFactor: nightNow, unitStats, rebuildWall: boostWall, limit: NUKE_LIMIT });
     message.textContent = headline(count);
     for (const round of count.rounds) {
       const item = document.createElement('li');

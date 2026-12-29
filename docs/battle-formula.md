@@ -29,6 +29,10 @@ Luck scales only the attack (step 1). It does not change the rams' power or the 
 
 Morale scales the attack like luck, and the two multiply: `morale-50-luck-minus-25-stack-rams-300` fits morale × (1 + luck) and not morale + luck. Morale doesn't weaken the rams either: with 300 rams the battle is still fought at wall 10 at 50% morale. Five cases (30%, 50% and 70%; one with luck; defender wins and attacker wins) match exactly.
 
+## Night bonus
+
+During the night bonus the whole defence D (step 4: troops, the wall's base defence and its factor) is multiplied by the world's `night.def_factor` from `get_config`, usually 2. The attack, the rams' power and the wall in battle are unchanged; the losses and the wall after a lost attack change through the loss ratio, as with luck. **Unverified:** this follows the game's description of the bonus, not simulator runs (none of the cases above has it). One simulator run with the night bonus ticked would confirm it.
+
 ## Base defence of the wall
 
 A village defends itself even when it is empty. The base is added before the wall bonus and uses the wall level in battle (after the rams; `chain-wall-carried` round 5 fits only that way). It is **not** the 20 + 50 × level that community guides give: it levels off at about 500.
@@ -49,4 +53,4 @@ The levels in between are interpolated in a straight line (**estimated**). For a
 
 ## Not modelled
 
-The night bonus, flags, paladin skills and items, relics, wall effectiveness, structural integrity, smithy tech levels and catapults' building damage. The simulator accepts many of these (its `BenefitCreator` offers defence power per unit, wall effectiveness, flag effectiveness and structural integrity for the defender), so they can be fitted the same way if a script needs them.
+Flags, paladin skills and items, relics, wall effectiveness, structural integrity, smithy tech levels and catapults' building damage. The simulator accepts many of these (its `BenefitCreator` offers defence power per unit, wall effectiveness, flag effectiveness and structural integrity for the defender), so they can be fitted the same way if a script needs them.

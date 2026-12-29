@@ -91,3 +91,11 @@ test('keeps morale within 1% to 100%', () => {
   assert.deepEqual(simulateBattle(nuke, stack, { wall: 20, morale: 150, unitStats }).losses, simulateBattle(nuke, stack, { wall: 20, unitStats }).losses);
   assert.ok(nukesToClear(stack, { ...nuke, ram: 300 }, { wall: 20, morale: 50, unitStats }).clearedBy > nukesToClear(stack, { ...nuke, ram: 300 }, { wall: 20, unitStats }).clearedBy);
 });
+
+test('the night factor multiplies the whole defence', () => {
+  const day = simulateBattle({ axe: 6000 }, { spear: 5000 }, { wall: 10, unitStats });
+  const night = simulateBattle({ axe: 6000 }, { spear: 5000 }, { wall: 10, nightFactor: 2, unitStats });
+  assert.equal(night.defence, day.defence * 2);
+  assert.equal(night.attack, day.attack);
+  assert.throws(() => simulateBattle({ axe: 1 }, {}, { nightFactor: 0.5, unitStats }), /night factor/);
+});
