@@ -1,0 +1,961 @@
+{
+  "source": "In-game simulator on en158 (world without archers, with paladin), 2026-12-29. Morale 100 and luck 0 unless a case gives `morale` or `luck` (percent), night bonus off, no flags, no buffs.",
+  "battles": [
+    {
+      "id": "axe-vs-spear",
+      "note": "Infantry only, no wall.",
+      "attacker": {
+        "axe": 6000
+      },
+      "defender": {
+        "spear": 5000
+      },
+      "wall": 0,
+      "losses": {
+        "attacker": {
+          "axe": 1049
+        },
+        "defender": {
+          "spear": 5000
+        }
+      },
+      "wallAfter": 0
+    },
+    {
+      "id": "light-vs-spear",
+      "note": "Cavalry only, no wall.",
+      "attacker": {
+        "light": 3000
+      },
+      "defender": {
+        "spear": 5000
+      },
+      "wall": 0,
+      "losses": {
+        "attacker": {
+          "light": 1315
+        },
+        "defender": {
+          "spear": 5000
+        }
+      },
+      "wallAfter": 0
+    },
+    {
+      "id": "mixed-vs-spear-sword",
+      "note": "Infantry and cavalry: defence weighted by the attack mix.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000
+      },
+      "defender": {
+        "spear": 10000,
+        "sword": 10000
+      },
+      "wall": 0,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000
+        },
+        "defender": {
+          "spear": 8898,
+          "sword": 8898
+        }
+      },
+      "wallAfter": 0
+    },
+    {
+      "id": "mixed-vs-spear-sword-wall-20",
+      "note": "As above with wall 20 and no rams: the wall bonus.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000
+      },
+      "defender": {
+        "spear": 10000,
+        "sword": 10000
+      },
+      "wall": 20,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000
+        },
+        "defender": {
+          "spear": 2989,
+          "sword": 2989
+        }
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "rams-300-attacker-loses",
+      "note": "Rams halve the wall in battle; wall damage after a loss.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 300
+      },
+      "defender": {
+        "spear": 10000,
+        "sword": 10000
+      },
+      "wall": 20,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000,
+          "ram": 300
+        },
+        "defender": {
+          "spear": 5163,
+          "sword": 5163
+        }
+      },
+      "wallAfter": 13
+    },
+    {
+      "id": "rams-300-attacker-wins",
+      "note": "Attacker wins; the wall is flattened.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 300
+      },
+      "defender": {
+        "spear": 1000
+      },
+      "wall": 20,
+      "losses": {
+        "attacker": {
+          "axe": 130,
+          "light": 65,
+          "ram": 6
+        },
+        "defender": {
+          "spear": 1000
+        }
+      },
+      "wallAfter": 0
+    },
+    {
+      "id": "stack-no-rams",
+      "note": "Large stack, wall 20, no rams.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000
+      },
+      "defender": {
+        "spear": 20000,
+        "sword": 20000,
+        "heavy": 5000
+      },
+      "wall": 20,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000
+        },
+        "defender": {
+          "spear": 1197,
+          "sword": 1197,
+          "heavy": 299
+        }
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "stack-rams-50",
+      "note": "Few rams: the wall drops 2 levels in battle and takes no damage.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 50
+      },
+      "defender": {
+        "spear": 20000,
+        "sword": 20000,
+        "heavy": 5000
+      },
+      "wall": 20,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000,
+          "ram": 50
+        },
+        "defender": {
+          "spear": 1335,
+          "sword": 1335,
+          "heavy": 334
+        }
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "stack-rams-130",
+      "note": "Ram reduction 5.8 rounds to 6 (rounded, not floored).",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 130
+      },
+      "defender": {
+        "spear": 20000,
+        "sword": 20000,
+        "heavy": 5000
+      },
+      "wall": 20,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000,
+          "ram": 130
+        },
+        "defender": {
+          "spear": 1661,
+          "sword": 1661,
+          "heavy": 415
+        }
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "empty-wall-1",
+      "note": "Base defence of the wall, empty village.",
+      "attacker": {
+        "spear": 20
+      },
+      "defender": {},
+      "wall": 1,
+      "losses": {
+        "attacker": {
+          "spear": 7
+        },
+        "defender": {}
+      },
+      "wallAfter": 1
+    },
+    {
+      "id": "empty-wall-5",
+      "note": "Base defence of the wall, empty village.",
+      "attacker": {
+        "spear": 60
+      },
+      "defender": {},
+      "wall": 5,
+      "losses": {
+        "attacker": {
+          "spear": 33
+        },
+        "defender": {}
+      },
+      "wallAfter": 5
+    },
+    {
+      "id": "empty-wall-10",
+      "note": "Base defence of the wall, empty village.",
+      "attacker": {
+        "axe": 100
+      },
+      "defender": {},
+      "wall": 10,
+      "losses": {
+        "attacker": {
+          "axe": 7
+        },
+        "defender": {}
+      },
+      "wallAfter": 10
+    },
+    {
+      "id": "empty-wall-15",
+      "note": "Base defence of the wall, empty village.",
+      "attacker": {
+        "spear": 150
+      },
+      "defender": {},
+      "wall": 15,
+      "losses": {
+        "attacker": {
+          "spear": 65
+        },
+        "defender": {}
+      },
+      "wallAfter": 15
+    },
+    {
+      "id": "empty-wall-20",
+      "note": "Base defence of the wall, empty village.",
+      "attacker": {
+        "spear": 200
+      },
+      "defender": {},
+      "wall": 20,
+      "losses": {
+        "attacker": {
+          "spear": 75
+        },
+        "defender": {}
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "empty-wall-20-axe",
+      "note": "Base defence of the wall, empty village.",
+      "attacker": {
+        "axe": 100
+      },
+      "defender": {},
+      "wall": 20,
+      "losses": {
+        "attacker": {
+          "axe": 13
+        },
+        "defender": {}
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "luck-minus-25-stack-no-rams",
+      "note": "Luck scales the attack: worst luck.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000
+      },
+      "defender": {
+        "spear": 20000,
+        "sword": 20000,
+        "heavy": 5000
+      },
+      "wall": 20,
+      "luck": -25,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000
+        },
+        "defender": {
+          "spear": 777,
+          "sword": 777,
+          "heavy": 194
+        }
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "luck-plus-25-stack-no-rams",
+      "note": "Luck scales the attack: best luck.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000
+      },
+      "defender": {
+        "spear": 20000,
+        "sword": 20000,
+        "heavy": 5000
+      },
+      "wall": 20,
+      "luck": 25,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000
+        },
+        "defender": {
+          "spear": 1673,
+          "sword": 1673,
+          "heavy": 418
+        }
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "luck-plus-25-stack-rams-300",
+      "note": "Luck does not change the rams in battle; the wall after follows the losses.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 300
+      },
+      "defender": {
+        "spear": 20000,
+        "sword": 20000,
+        "heavy": 5000
+      },
+      "wall": 20,
+      "luck": 25,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000,
+          "ram": 300
+        },
+        "defender": {
+          "spear": 2888,
+          "sword": 2888,
+          "heavy": 722
+        }
+      },
+      "wallAfter": 18
+    },
+    {
+      "id": "luck-minus-25-stack-rams-300",
+      "note": "As above with worst luck.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 300
+      },
+      "defender": {
+        "spear": 20000,
+        "sword": 20000,
+        "heavy": 5000
+      },
+      "wall": 20,
+      "luck": -25,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000,
+          "ram": 300
+        },
+        "defender": {
+          "spear": 1342,
+          "sword": 1342,
+          "heavy": 336
+        }
+      },
+      "wallAfter": 19
+    },
+    {
+      "id": "luck-minus-10-stack-rams-130",
+      "note": "Luck between the extremes, with a ram reduction near a rounding edge.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 130
+      },
+      "defender": {
+        "spear": 20000,
+        "sword": 20000,
+        "heavy": 5000
+      },
+      "wall": 20,
+      "luck": -10,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000,
+          "ram": 130
+        },
+        "defender": {
+          "spear": 1418,
+          "sword": 1418,
+          "heavy": 355
+        }
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "luck-minus-25-attacker-wins",
+      "note": "Attacker wins with worst luck: its losses.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 300
+      },
+      "defender": {
+        "spear": 1000
+      },
+      "wall": 20,
+      "luck": -25,
+      "losses": {
+        "attacker": {
+          "axe": 200,
+          "light": 100,
+          "ram": 10
+        },
+        "defender": {
+          "spear": 1000
+        }
+      },
+      "wallAfter": 0
+    },
+    {
+      "id": "morale-50-stack-no-rams",
+      "note": "Morale scales the attack.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000
+      },
+      "defender": {
+        "spear": 20000,
+        "sword": 20000,
+        "heavy": 5000
+      },
+      "wall": 20,
+      "morale": 50,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000
+        },
+        "defender": {
+          "spear": 423,
+          "sword": 423,
+          "heavy": 106
+        }
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "morale-50-stack-rams-300",
+      "note": "Morale does not change the rams in battle or the wall after, except through the losses.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 300
+      },
+      "defender": {
+        "spear": 20000,
+        "sword": 20000,
+        "heavy": 5000
+      },
+      "wall": 20,
+      "morale": 50,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000,
+          "ram": 300
+        },
+        "defender": {
+          "spear": 731,
+          "sword": 731,
+          "heavy": 183
+        }
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "morale-50-luck-minus-25-stack-rams-300",
+      "note": "Morale and luck multiply: morale \u00d7 (1 + luck).",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 300
+      },
+      "defender": {
+        "spear": 20000,
+        "sword": 20000,
+        "heavy": 5000
+      },
+      "wall": 20,
+      "morale": 50,
+      "luck": -25,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000,
+          "ram": 300
+        },
+        "defender": {
+          "spear": 475,
+          "sword": 475,
+          "heavy": 119
+        }
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "morale-30-attacker-wins",
+      "note": "Attacker wins at low morale: its losses.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 300
+      },
+      "defender": {
+        "spear": 1000
+      },
+      "wall": 20,
+      "morale": 30,
+      "losses": {
+        "attacker": {
+          "axe": 789,
+          "light": 394,
+          "ram": 39
+        },
+        "defender": {
+          "spear": 1000
+        }
+      },
+      "wallAfter": 0
+    },
+    {
+      "id": "morale-70-stack-rams-130",
+      "note": "Morale with a ram reduction near a rounding edge.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 130
+      },
+      "defender": {
+        "spear": 20000,
+        "sword": 20000,
+        "heavy": 5000
+      },
+      "wall": 20,
+      "morale": 70,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000,
+          "ram": 130
+        },
+        "defender": {
+          "spear": 973,
+          "sword": 973,
+          "heavy": 243
+        }
+      },
+      "wallAfter": 20
+    }
+  ],
+  "chains": [
+    {
+      "id": "chain-wall-carried",
+      "note": "The default nuke again and again; the wall carries over.",
+      "nuke": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 300
+      },
+      "defender": {
+        "spear": 20000,
+        "sword": 20000,
+        "heavy": 5000
+      },
+      "wall": 20,
+      "rebuildWall": false,
+      "clearedBy": 6,
+      "rounds": [
+        {
+          "defender": {
+            "spear": 20000,
+            "sword": 20000,
+            "heavy": 5000
+          },
+          "wall": 20,
+          "losses": {
+            "attacker": {
+              "axe": 6000,
+              "light": 3000,
+              "ram": 300
+            },
+            "defender": {
+              "spear": 2067,
+              "sword": 2067,
+              "heavy": 517
+            }
+          },
+          "wallAfter": 19
+        },
+        {
+          "defender": {
+            "spear": 17933,
+            "sword": 17933,
+            "heavy": 4483
+          },
+          "wall": 19,
+          "losses": {
+            "attacker": {
+              "axe": 6000,
+              "light": 3000,
+              "ram": 300
+            },
+            "defender": {
+              "spear": 2305,
+              "sword": 2305,
+              "heavy": 576
+            }
+          },
+          "wallAfter": 17
+        },
+        {
+          "defender": {
+            "spear": 15628,
+            "sword": 15628,
+            "heavy": 3907
+          },
+          "wall": 17,
+          "losses": {
+            "attacker": {
+              "axe": 6000,
+              "light": 3000,
+              "ram": 300
+            },
+            "defender": {
+              "spear": 2607,
+              "sword": 2607,
+              "heavy": 652
+            }
+          },
+          "wallAfter": 14
+        },
+        {
+          "defender": {
+            "spear": 13021,
+            "sword": 13021,
+            "heavy": 3255
+          },
+          "wall": 14,
+          "losses": {
+            "attacker": {
+              "axe": 6000,
+              "light": 3000,
+              "ram": 300
+            },
+            "defender": {
+              "spear": 3016,
+              "sword": 3016,
+              "heavy": 754
+            }
+          },
+          "wallAfter": 9
+        },
+        {
+          "defender": {
+            "spear": 10005,
+            "sword": 10005,
+            "heavy": 2501
+          },
+          "wall": 9,
+          "losses": {
+            "attacker": {
+              "axe": 6000,
+              "light": 3000,
+              "ram": 300
+            },
+            "defender": {
+              "spear": 4052,
+              "sword": 4052,
+              "heavy": 1013
+            }
+          },
+          "wallAfter": 0
+        },
+        {
+          "defender": {
+            "spear": 5953,
+            "sword": 5953,
+            "heavy": 1488
+          },
+          "wall": 0,
+          "losses": {
+            "attacker": {
+              "axe": 5465,
+              "light": 2733,
+              "ram": 273
+            },
+            "defender": {
+              "spear": 5953,
+              "sword": 5953,
+              "heavy": 1488
+            }
+          },
+          "wallAfter": 0
+        }
+      ]
+    },
+    {
+      "id": "chain-wall-rebuilt",
+      "note": "The default nuke again and again; the wall is rebuilt to 20 each time.",
+      "nuke": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 300
+      },
+      "defender": {
+        "spear": 20000,
+        "sword": 20000,
+        "heavy": 5000
+      },
+      "wall": 20,
+      "rebuildWall": true,
+      "clearedBy": 8,
+      "rounds": [
+        {
+          "defender": {
+            "spear": 20000,
+            "sword": 20000,
+            "heavy": 5000
+          },
+          "wall": 20,
+          "losses": {
+            "attacker": {
+              "axe": 6000,
+              "light": 3000,
+              "ram": 300
+            },
+            "defender": {
+              "spear": 2067,
+              "sword": 2067,
+              "heavy": 517
+            }
+          },
+          "wallAfter": 19
+        },
+        {
+          "defender": {
+            "spear": 17933,
+            "sword": 17933,
+            "heavy": 4483
+          },
+          "wall": 20,
+          "losses": {
+            "attacker": {
+              "axe": 6000,
+              "light": 3000,
+              "ram": 300
+            },
+            "defender": {
+              "spear": 2183,
+              "sword": 2183,
+              "heavy": 546
+            }
+          },
+          "wallAfter": 18
+        },
+        {
+          "defender": {
+            "spear": 15750,
+            "sword": 15750,
+            "heavy": 3937
+          },
+          "wall": 20,
+          "losses": {
+            "attacker": {
+              "axe": 6000,
+              "light": 3000,
+              "ram": 300
+            },
+            "defender": {
+              "spear": 2329,
+              "sword": 2329,
+              "heavy": 582
+            }
+          },
+          "wallAfter": 18
+        },
+        {
+          "defender": {
+            "spear": 13421,
+            "sword": 13421,
+            "heavy": 3355
+          },
+          "wall": 20,
+          "losses": {
+            "attacker": {
+              "axe": 6000,
+              "light": 3000,
+              "ram": 300
+            },
+            "defender": {
+              "spear": 2523,
+              "sword": 2523,
+              "heavy": 631
+            }
+          },
+          "wallAfter": 17
+        },
+        {
+          "defender": {
+            "spear": 10898,
+            "sword": 10898,
+            "heavy": 2724
+          },
+          "wall": 20,
+          "losses": {
+            "attacker": {
+              "axe": 6000,
+              "light": 3000,
+              "ram": 300
+            },
+            "defender": {
+              "spear": 2799,
+              "sword": 2799,
+              "heavy": 700
+            }
+          },
+          "wallAfter": 17
+        },
+        {
+          "defender": {
+            "spear": 8099,
+            "sword": 8099,
+            "heavy": 2024
+          },
+          "wall": 20,
+          "losses": {
+            "attacker": {
+              "axe": 6000,
+              "light": 3000,
+              "ram": 300
+            },
+            "defender": {
+              "spear": 3247,
+              "sword": 3247,
+              "heavy": 811
+            }
+          },
+          "wallAfter": 15
+        },
+        {
+          "defender": {
+            "spear": 4852,
+            "sword": 4852,
+            "heavy": 1213
+          },
+          "wall": 20,
+          "losses": {
+            "attacker": {
+              "axe": 6000,
+              "light": 3000,
+              "ram": 300
+            },
+            "defender": {
+              "spear": 4192,
+              "sword": 4192,
+              "heavy": 1048
+            }
+          },
+          "wallAfter": 8
+        },
+        {
+          "defender": {
+            "spear": 660,
+            "sword": 660,
+            "heavy": 165
+          },
+          "wall": 20,
+          "losses": {
+            "attacker": {
+              "axe": 352,
+              "light": 176,
+              "ram": 18
+            },
+            "defender": {
+              "spear": 660,
+              "sword": 660,
+              "heavy": 165
+            }
+          },
+          "wallAfter": 0
+        }
+      ]
+    }
+  ]
+}

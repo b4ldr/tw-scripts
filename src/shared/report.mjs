@@ -55,19 +55,43 @@ export function parseSpyBuildings(root) {
   return Object.keys(buildings).length > 0 ? buildings : null;
 }
 
-export function parseUnitTable(root, tableId) {
+function unitRows(root, tableId) {
   const table = root.querySelector(`#${tableId}`);
   if (!table) return null;
-  const rows = [...table.querySelectorAll('tr')];
-  const quantityRow = rows.find((row) => row.querySelector('td[class*="unit-item"]'));
-  if (!quantityRow) return null;
+  return [...table.querySelectorAll('tr')].filter((row) => row.querySelector('td[class*="unit-item"]'));
+}
+
+// Unit counts of one row. A cell that is not a whole number (unverified: we expect the game to show "?" for troops
+// it did not see) is left out.
+function readUnitRow(row) {
   const units = {};
-  for (const cell of quantityRow.querySelectorAll('td[class*="unit-item"]')) {
+  for (const cell of row.querySelectorAll('td[class*="unit-item"]')) {
     const unit = [...cell.classList].find((name) => name.startsWith('unit-item-'))?.slice('unit-item-'.length);
     const count = Number(cell.textContent.trim());
     if (unit && Number.isInteger(count)) units[unit] = count;
   }
   return units;
+}
+
+// The Quantity row (the first row of unit counts) of a report's unit table.
+export function parseUnitTable(root, tableId) {
+  const rows = unitRows(root, tableId);
+  return rows?.[0] ? readUnitRow(rows[0]) : null;
+}
+
+// The Losses row (the second row of unit counts) of a report's unit table.
+export function parseUnitLosses(root, tableId) {
+  const rows = unitRows(root, tableId);
+  return rows?.[1] ? readUnitRow(rows[1]) : null;
+}
+
+// The attacker's morale in percent, from the heading after the luck table ("Morale: 48%"). Read by position, not by
+// the English word; other languages are unverified.
+export function parseReportMorale(root) {
+  let element = root.querySelector('#attack_luck')?.nextElementSibling;
+  while (element && element.tagName !== 'H4') element = element.nextElementSibling;
+  const match = element?.textContent.match(/(\d+(?:[.,]\d+)?)\s*%/);
+  return match ? Number(match[1].replace(',', '.')) : null;
 }
 
 export function getReportId(location) {
@@ -84,5 +108,7 @@ export function parseReport(root) {
     defender: parseVillage(root, 'attack_info_def'),
     buildings: parseSpyBuildings(root),
     defenderUnits: parseUnitTable(root, 'attack_info_def_units'),
+    defenderLosses: parseUnitLosses(root, 'attack_info_def_units'),
+    morale: parseReportMorale(root),
   };
 }

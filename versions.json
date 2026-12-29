@@ -1,30 +1,34 @@
 {
   "shared": {
-    "version": "0.5.13",
-    "hash": "sha256:93a751c3c1931f84347cc71e4ce6f2ad28bc1abe057ed9f73a5a277519028d30"
+    "version": "0.5.15",
+    "hash": "sha256:d7c674d3c00a71bc73827c588a32dc7e28ffde7f49029dd5e3b0e5c71a0b0ae6"
   },
   "scripts/farm-shaper": {
-    "version": "0.5.1",
-    "hash": "sha256:f0a01872ad60d2672f45c08bfbb78ba3661feab7e766089d6343720f27649d4f"
+    "version": "0.5.2",
+    "hash": "sha256:6334636c3a4ed95d9b4bcc9611671fa3f1e3a0b92dff89a722eff17399c1aabe"
   },
   "scripts/support-distance": {
-    "version": "0.5.2",
-    "hash": "sha256:0fc5c4f36470d4ec0fbed2ec93551e6df26086bb3d579d97bc2de335cb5a4c16"
+    "version": "0.5.3",
+    "hash": "sha256:50d3e54d7652a506f447fa54f002b99a877f28bcccfbb76fa00856d2371c7d48"
   },
   "scripts/watchtower-highlight": {
-    "version": "0.5.5",
-    "hash": "sha256:c10a0e0238529d385dfb57d1c2772f546e3a9e81d09579e2896632f96b49ac8f"
+    "version": "0.5.6",
+    "hash": "sha256:59f3a75529e6962e8f90cc1df30951a0ae688a6052130990aa6a8ecc6922ddb7"
   },
   "scripts/incoming-tagger": {
-    "version": "0.1.1",
-    "hash": "sha256:b960d2650fc2c4022203e640432605cc7c1a6100e3bb07247c76ad6a39020fac"
+    "version": "0.1.2",
+    "hash": "sha256:9416bdd4cc8563ab0455de94c72a30f2da408122c1aa56e52b393865712e014c"
   },
   "scripts/village-renamer": {
-    "version": "0.5.1",
-    "hash": "sha256:2116c57edb816cc9f2d0850d352241de4ea47ffcedc03b89585a6b13ea65ea88"
+    "version": "0.5.2",
+    "hash": "sha256:91a63c106894ac93a098fbd42a032df56f80eb86fa50404160577916399d7f85"
   },
   "scripts/relic-planner": {
-    "version": "0.1.14",
-    "hash": "sha256:10b4b2c8aeb12023fa0d03ab022e4c932cc6179b37d5e988b6249db287d37464"
+    "version": "0.1.16",
+    "hash": "sha256:4beb030337d359524a06d01c3dc1068f48c998d8af7577caf5436911ef2adbd5"
+  },
+  "scripts/nuke-counter": {
+    "version": "0.1.0",
+    "hash": "sha256:7d7adf8a4de1710fba61866e7305e372129744f534550174efebbc1241b4dc8b"
   }
 }

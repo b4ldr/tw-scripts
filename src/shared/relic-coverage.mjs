@@ -2,7 +2,7 @@ import { fieldDistance } from './coordinates.mjs';
 import { RELIC_STAT_CAP } from './relics.mjs';
 
 // A relic covers its host village and every village within `range` fields in a straight line.
-// Range 2 matches a live map (13 fields); ranges 3 and 4 are unverified.
+// Matches the game's own range outlines on a live map: 13, 29 and 49 fields for ranges 2, 3 and 4.
 export function relicCovers(host, village, range) {
   return fieldDistance(host, village) <= range;
 }

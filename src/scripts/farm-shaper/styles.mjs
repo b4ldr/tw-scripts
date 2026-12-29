@@ -24,8 +24,4 @@ export const STYLES = `
   </style>
 `;
 
-const UNIT_LABELS = { spear: 'Spear', sword: 'Sword', axe: 'Axe', archer: 'Archer', spy: 'Scout', light: 'LC', marcher: 'MA', heavy: 'HC', ram: 'Ram', catapult: 'Cat', knight: 'Paladin', snob: 'Noble' };
-
-export function formatUnits(units) {
-  return Object.entries(units).filter(([, count]) => count > 0).map(([unit, count]) => `${count} ${UNIT_LABELS[unit] ?? unit}`).join(', ');
-}
+export { formatUnits } from '../../shared/units.mjs';

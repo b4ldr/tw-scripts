@@ -14,6 +14,7 @@ export const SCRIPT_ENTRIES = {
   'incoming-tagger': 'src/scripts/incoming-tagger/entry.mjs',
   'village-renamer': 'src/scripts/village-renamer/entry.mjs',
   'relic-planner': 'src/scripts/relic-planner/entry.mjs',
+  'nuke-counter': 'src/scripts/nuke-counter/entry.mjs',
 };
 
 // The optional shared library, built to js/shared/tribal-wars.js and exposed as `TwScriptsCore`.

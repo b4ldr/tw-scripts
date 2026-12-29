@@ -1,6 +1,6 @@
 # Tribal Wars Scripts
 
-Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance, Watchtower Highlight, Incoming Tagger, Relic Planner and Village Renamer. The published site at https://b4ldr.github.io/tw-scripts/ lists each script with a **Copy** button for its quickbar code and links to mock test pages that never contact the game.
+Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance, Watchtower Highlight, Incoming Tagger, Relic Planner, Village Renamer and Nuke Counter. The published site at https://b4ldr.github.io/tw-scripts/ lists each script with a **Copy** button for its quickbar code and links to mock test pages that never contact the game.
 
 ## Project layout
 
@@ -11,6 +11,7 @@ Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance, Watchtower High
 - `src/scripts/watchtower-highlight/`: watchtower-highlight modules and entry point.
 - `src/scripts/incoming-tagger/`: incoming-tagger modules and entry point.
 - `src/scripts/relic-planner/`: relic-planner modules and entry point.
+- `src/scripts/nuke-counter/`: nuke-counter modules and entry point.
 - `test/shared/` and `test/scripts/<script-name>/`: automated tests for each area.
 - `test/fixtures/village-renamer/`: real-world village-name test data.
 - `test/fixtures/farm-shaper/`: simplified scout-report markup (not captured from a live world).
@@ -18,8 +19,11 @@ Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance, Watchtower High
 - `test/fixtures/incoming-tagger/`: the Night Bonus table of the game settings page, saved from a live world (en158).
 - `test/fixtures/watchtower-highlight/`: the incoming overview of a watchtower world (103 attacks: 4 small, 99 not yet seen by a watchtower, all labelled Ram) with its filter panel, saved from a live world, with player names and IDs, village names and form tokens replaced. Watchtower Highlight and Incoming Tagger both use it.
 - `test/fixtures/relic-planner/`: saved from a live world (en158) with player names and IDs, village names, coordinates and form tokens replaced: the relics Inventory tab (`relic_inventory.html`, 99 relics and the stat list), the relics overview (`relic_overview.html`), the group menu (`load_group_menu.json`), a village list from `load_villages_from_group` (`load_villages_from_group.json`, 6 synthetic villages) and the map's `TWMap` settings (`map_config.html`).
+- `test/fixtures/shared/`: pages read by shared modules, saved from a live world (en158) with names, IDs, coordinates and tokens replaced: a village overview (`village-overview.html`) and the report part of a scout report (`scout-report.html`).
+- `test/fixtures/battle-sim/simulator-cases.json`: results of the game's own simulator (en158), each with a descriptive id, that `battle-sim.mjs` must reproduce exactly.
 - `test-site/`: mock test pages and simulated game data.
 - `docs/tw-api.md`: the game data sources we have confirmed (URLs, parameters, response layout) and what is still unverified.
+- `docs/battle-formula.md`: the battle formula `battle-sim.mjs` uses and the simulator runs it was fitted to.
 - `site/`: the landing page.
 - `scripts/`: build tooling.
 - `.github/workflows/pages.yml`: tests, builds and publishes the site to GitHub Pages.
@@ -37,10 +41,13 @@ For a new script, add its modules and entry point under `src/scripts/<script-nam
 - `game-request.mjs`: send game AJAX actions.
 - `request-throttle.mjs`: space out repeated requests.
 - `game-data.mjs`: read `game_data` (world, current village).
-- `tribal-wars-ui.mjs`: open a dialog through the game's `Dialog` API (or a native dialog), show game success/error messages, escape HTML.
+- `tribal-wars-ui.mjs`: open a dialog through the game's `Dialog` API (or a native dialog), give it an opaque, scrollable box (`dialogStyles`), show game success/error messages, escape HTML.
 - `json-store.mjs`: namespaced, versioned JSON in localStorage.
 - `world-config.mjs`: load and cache `interface.php` world settings, unit info and building info.
-- `report.mjs`: parse an opened report (villages, defending units, scouted buildings).
+- `report.mjs`: parse an opened report (villages, defending units and their losses, scouted buildings, the attacker's morale).
+- `village-overview.mjs`: read the village overview's Units widget by group (`all` = in the village, own and support; `home`, `support`, `away`, `moving`).
+- `battle-sim.mjs`: a battle simulator fitted to the game's own (base unit stats, luck and morale; no night bonus or buffs): one battle (`simulateBattle`: losses, wall in battle and wall after) and how many of the same nuke clear a village (`nukesToClear`). See `docs/battle-formula.md`.
+- `units.mjs`: short unit labels (`LC`, `HC`, …) and a one-line summary of a set of units.
 - `buildings.mjs`: building names, minimum levels and catapult rules.
 - `coordinates.mjs`: parse coordinates (one, or every `x|y` in a pasted list), distances and travel times.
 - `relics.mjs`: detect the relics page; read the inventory JSON from `RelicSystem.Inventory.init([...])` (every relic with quality, range, host village, cooldown, inactive and locked state, main stat and sub-stats) and the stat list (`#inventory_filter_slot1`); give a relic's buffs as stat ids and values, and its state (free, equipped, cooldown, locked, inactive or captured, in trade). Constants: the 20% stat cap and the 10 relic villages.
@@ -65,7 +72,7 @@ npm run build
 npm run serve
 ```
 
-Then open http://127.0.0.1:8000/ for the landing page. While working on the mock pages you can instead serve the repository root (`python3 -m http.server 8000 --bind 127.0.0.1`), so source changes show up without a rebuild, and open http://127.0.0.1:8000/test-site/farm-shaper-test.html, http://127.0.0.1:8000/test-site/support-distance-test.html, http://127.0.0.1:8000/test-site/watchtower-highlight-test.html, http://127.0.0.1:8000/test-site/incoming-tagger-test.html, http://127.0.0.1:8000/test-site/relic-planner-test.html or http://127.0.0.1:8000/test-site/village-renamer-test.html.
+Then open http://127.0.0.1:8000/ for the landing page. While working on the mock pages you can instead serve the repository root (`python3 -m http.server 8000 --bind 127.0.0.1`), so source changes show up without a rebuild, and open http://127.0.0.1:8000/test-site/farm-shaper-test.html, http://127.0.0.1:8000/test-site/support-distance-test.html, http://127.0.0.1:8000/test-site/watchtower-highlight-test.html, http://127.0.0.1:8000/test-site/incoming-tagger-test.html, http://127.0.0.1:8000/test-site/relic-planner-test.html, http://127.0.0.1:8000/test-site/village-renamer-test.html or http://127.0.0.1:8000/test-site/nuke-counter-test.html.
 
 The Village Renamer mock page reads its village names from `test/fixtures/village-renamer/village_names.txt`. Village IDs and coordinates are synthetic.
 
@@ -99,6 +106,37 @@ npm run bump -- --major   # 0.5.0 -> 1.0.0
 ```
 
 It bumps only what changed. A script's fingerprint covers the `src/shared/` modules it imports, so changing a shared module bumps the shared bundle and every script that uses that module, and leaves the others alone. An unchanged version therefore means an unchanged script. A new script starts at 0.1.0. The tests fail while any version is out of date, so a change can't be published without a bump. Commit `versions.json` with the change. To check for a cached copy, compare the first line of the loaded script with the published file.
+
+## Nuke Counter
+
+The build creates `js/scripts/nuke-counter/nuke-counter.js`. Quickbar link:
+
+```js
+javascript:$.getScript('https://b4ldr.github.io/tw-scripts/js/scripts/nuke-counter/nuke-counter.js');
+```
+
+**What it does:** counts how many nukes a village can take before it is cleared. It sends the same nuke again and again at the defenders that survive, each time with the wall the last nuke's rams left, until a nuke wins. A table shows each nuke: lost or village cleared, the wall (and the wall in battle, after the rams), what the nuke lost, the defence left and the wall after. The line above it says which nuke clears the village. The count stops early if a nuke kills nobody and does no damage to the wall, and after 50 nukes.
+
+**Where:** it runs on two pages. From any other page it opens the current village's overview (keeping the village and sitter context); click the link again there.
+
+- **Village overview** (`screen=overview`): your own village. The defence is the **All** group of the **Units** widget (`#unit_overview_table tr.all_unit`): your troops at home and the support in the village. Every defending unit counts, scouts, paladin, rams and nobles included. The wall is `game_data.village.buildings.wall`. The widget must be on the page.
+- **Scout or battle report** (`screen=report&view=<id>`): an enemy village. The defence is the defender's **Quantity** row minus its **Losses** row (`#attack_info_def_units`). The wall comes from the scouted buildings; if they weren't scouted, enter it yourself. Troops outside the village are left out.
+
+**Settings:** the nuke, 6000 axe, 3000 light cavalry and 300 rams to start with (only units the world has, and only units that attack). **Save nuke** keeps it for the current world in this browser's localStorage. The wall can be changed for one count; it is not saved. Tick **Boost wall (level 20 for every nuke)** to count as if the wall were back at level 20 before every nuke (the defender rebuilding it straight away), whatever its level now; this case is in the simulator evidence too (`chain-wall-rebuilt`: 8 nukes where carrying the wall over takes 6). **Luck** (−25% to +25%, default 0) is used for every nuke; enter −25 for the worst case. **Morale** (1% to 100%) is too: on a report it starts at the report's morale, on your village overview at 100% (yours depends on who attacks you). None of these is saved.
+
+**How it calculates:** with the game's battle formula as fitted to the in-game simulator, using each world's unit stats from `interface.php?func=get_unit_info` (cached for 7 days; the script's only request). It matches 26 simulator battles (6 of them with luck, 5 with morale) and two chains of nukes exactly (`test/fixtures/battle-sim/simulator-cases.json`). The formula and its evidence are in [`docs/battle-formula.md`](docs/battle-formula.md).
+
+**Limits:** base unit stats only. The night bonus, flags, paladin skills and items, relics, wall effectiveness and smithy tech are all ignored. The defence is what the page shows now, or what the report saw; it doesn't add support on its way or troops recruited later. Still unverified:
+- the wall's base defence between the measured levels (0, 1, 5, 10, 15 and 20 are measured; the rest are interpolated: a difference of a few units in a battle at most);
+- whether the formula differs between worlds (it was fitted on en158 only);
+- archer worlds (no archer data);
+- whether a scout report taken during a ram attack shows the wall before or after that attack's damage;
+- how the game shows troops a report didn't see (read as missing);
+- the report's morale in languages other than English (it is read from the heading after the luck table).
+
+The pages' markup comes from a village overview and a scout report saved in a live world (en158); the script itself has been run only on mock pages.
+
+**Testing without the game.** Open the [mock pages](https://b4ldr.github.io/tw-scripts/test-site/nuke-counter-test.html), or http://127.0.0.1:8000/test-site/nuke-counter-test.html locally. Switch between **Village overview (your village)** and **Scout report (enemy village)** at the top, and choose **Run Nuke Counter**. The mock uses en158's unit stats, saves the nuke under `mock-world`, never contacts the game, and runs only on localhost or the published GitHub Pages site.
 
 ## Relic Planner
 
@@ -142,7 +180,7 @@ The results show how many target villages have a buff for the goal now and with 
 
 **Making a change (second click).** **Open ↗** opens the relics page of the change's village in a new tab, with the change in the link (`#tw-relic=equip:<relic>:<village>` or `remove:…`). Click the quickbar link in that tab: it opens the game's own confirmation box for the change, and only your **confirm** there sends it. If the village holds another relic, the first click offers to remove that one; click the quickbar link again to equip. Once the change is made, the next click says so and clears the link, and the click after that shows the planner. It refuses, with the reason, a relic in its 24-hour cooldown, in a village with loyalty below 100, inactive or offered in a trade, and a link opened in another village. The game refuses to equip while all relic slots are in use, so make the **Remove first** changes first.
 
-**Limits:** no data source gives loyalty, so the planner can't tell that a relic equipped in a recently conquered village stays inactive until its loyalty is back at 100. Don't follow those suggestions. The relic limit is a fixed 10 (in the game it grows with your village count). Items are matched to the world's stats by their English labels, so other languages are unverified, and stat ids differ between worlds. The ranges match the game's own map settings, but only range 2 has been checked on a live map; that ranges 3 and 4 also cover every field within `fieldDistance <= range` is unverified, as is the `group_id` body of the village request, and the second click: it calls the game's own Equip and Remove relic controls (`RelicSystem.Inventory.RelicDetailsPanel.equipRelicClick`, `RelicSelect.confirmRemoveRelic`), as seen in the game's code, but this has not been tried in a live game, nor has moving a relic that is equipped elsewhere with Equip. The map view's layout (the panel goes before `#map_whole`) and its drawing hooks are unverified: the game's map code was not available, so it uses the calls community map scripts use. The script has only been run on mock pages. See `docs/tw-api.md` for the data sources.
+**Limits:** no data source gives loyalty, so the planner can't tell that a relic equipped in a recently conquered village stays inactive until its loyalty is back at 100. Don't follow those suggestions. The relic limit is a fixed 10 (in the game it grows with your village count). Items are matched to the world's stats by their English labels, so other languages are unverified, and stat ids differ between worlds. Confirmed in a live game: the ranges (every field within `fieldDistance <= range`: 13, 29 and 49 fields for ranges 2, 3 and 4, matching the game's own range outlines), the map drawing, and the second click for Equip (it calls the game's own `RelicSystem.Inventory.RelicDetailsPanel.equipRelicClick`). Unverified: the `group_id` body of the village request, the second click for Remove (`RelicSelect.confirmRemoveRelic`), and moving a relic that is equipped elsewhere with Equip. See `docs/tw-api.md` for the data sources.
 
 **Testing without the game.** Open the [mock page](https://b4ldr.github.io/tw-scripts/test-site/relic-planner-test.html), or http://127.0.0.1:8000/test-site/relic-planner-test.html locally, and choose **Run Relic Planner**. The relics come from the saved inventory; the villages and their coordinates are made up, with every relic's host among them. The village request goes to a fake game. **Open ↗** switches the mock to that village (in the game it opens a new tab), and **Run Relic Planner** then opens a browser confirmation standing in for the game's; confirmed changes go to the fake game and update the mock inventory. Choose **Map** at the top for the map view: a small stand-in for the game map (move it with the arrows) that the script draws on in the same way it would draw on the game's map. The mock saves its settings under `mock-world`, never contacts the game, and runs only on localhost or the published GitHub Pages site.
 
