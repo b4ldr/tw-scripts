@@ -1,7 +1,10 @@
 import { getGameData, getWorld } from '../../shared/game-data.mjs';
 import { getGameScreenUrl } from '../../shared/game-page.mjs';
 import { RELICS_MODE, RELICS_SCREEN, isRelicsPage } from '../../shared/relics.mjs';
+import { readRelicActionHash } from '../../shared/relic-actions.mjs';
 import { createRequestThrottle } from '../../shared/request-throttle.mjs';
+import { notifyTribalWarsUI } from '../../shared/tribal-wars-ui.mjs';
+import { applyRelicChange } from './apply-change.mjs';
 import { createVillageLoader, readRelicsPage, targetsFromCoordinates } from './load-data.mjs';
 import { createSettingsStore, mountPlannerPanel } from './planner-panel.mjs';
 import { planRelics } from './placement.mjs';
@@ -41,6 +44,17 @@ export function mountRelicPlanner({ window, document = window.document, send, st
   });
 }
 
+// On a relics page opened from a planner link (#tw-relic=…), a click makes that change through the game's
+// own confirmation box; otherwise it shows the planner.
+export function startRelicPlanner({ window, send, gameData }) {
+  const action = readRelicActionHash(window.location);
+  if (!action) return mountRelicPlanner({ window, send, gameData });
+  const result = applyRelicChange({ window, action });
+  const message = `Relic Planner: ${result.message}`;
+  if (!notifyTribalWarsUI(window.document, result.status === 'error' ? 'error' : 'success', message)) window.alert?.(message);
+  return { applied: result };
+}
+
 // Runs on the relics page, Inventory tab. From anywhere else it opens that page, keeping the village.
 export function runRelicPlanner(window) {
   if (!isRelicsPage(window.location)) {
@@ -48,5 +62,5 @@ export function runRelicPlanner(window) {
     return null;
   }
   const send = (url, options) => window.fetch(url, { credentials: 'same-origin', ...options });
-  return mountRelicPlanner({ window, send });
+  return startRelicPlanner({ window, send });
 }

@@ -42,7 +42,8 @@ export function extractJsonArrayAfter(text, marker) {
 
 const idOrNull = (value) => (value === null || value === undefined || value === '' ? null : String(value));
 
-function normaliseRelic(raw) {
+// One relic from the game's JSON (as in RelicSystem.Inventory.init or RelicSystem.Inventory.all_relics).
+export function normaliseRelic(raw) {
   return {
     id: String(raw.id),
     name: String(raw.name ?? ''),
