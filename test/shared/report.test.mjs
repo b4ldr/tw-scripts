@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
-import { parseReport, parseSpyBuildings } from '../../src/shared/report.mjs';
+import { parseReport, parseSpyBuildings, parseUnitLosses, parseUnitTable } from '../../src/shared/report.mjs';
 
 const fixture = await readFile(new URL('../fixtures/farm-shaper/scout-report.html', import.meta.url), 'utf8');
 
@@ -34,4 +34,23 @@ test('returns null for buildings when nothing was scouted', () => {
   const report = parseReport(document);
   assert.equal(report.buildings, null);
   assert.equal(report.defender.id, null);
+  assert.equal(report.morale, null);
+});
+
+const liveFixture = await readFile(new URL('../fixtures/shared/scout-report.html', import.meta.url), 'utf8');
+
+test('reads the defending troops, their losses and the wall from a scout report saved in a live game', () => {
+  const report = parseReport(reportPage(liveFixture));
+  assert.deepEqual(report.defender, { id: '2001', name: 'Enemy village', x: 505, y: 497, coord: '505|497', player: { id: '2000001', name: 'EnemyName' } });
+  assert.deepEqual(Object.fromEntries(Object.entries(report.defenderUnits).filter(([, count]) => count > 0)), { spear: 1869, sword: 1850, heavy: 254, ram: 25, catapult: 500 });
+  assert.deepEqual(Object.values(report.defenderLosses).filter((count) => count > 0), []);
+  assert.equal(report.buildings.wall, 20);
+  assert.equal(report.morale, 48);
+  assert.equal(parseUnitLosses(reportPage(liveFixture), 'attack_info_att_units').spy, 0);
+});
+
+test('returns null for losses when the table has only a Quantity row', () => {
+  const document = reportPage('<table id="attack_info_def_units"><tr><td>Quantity:</td><td class="unit-item unit-item-spear">5</td></tr></table>');
+  assert.deepEqual(parseUnitTable(document, 'attack_info_def_units'), { spear: 5 });
+  assert.equal(parseUnitLosses(document, 'attack_info_def_units'), null);
 });

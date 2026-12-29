@@ -16,6 +16,7 @@ Present on every game page. Read it through `src/shared/game-data.mjs`.
 | `village.id`, `village.x`, `village.y` | The current village. |
 | `group_id` | The village group active in the game (`'0'` = all villages). |
 | `units` | The world's units, for example `['spear', 'sword', 'axe', 'archer', …]`. `archer` and `marcher` appear only on archer worlds, so this replaces a `get_unit_info` request when you only need to know which units exist. |
+| `village.buildings` | Building levels of the current village as strings, for example `"wall": "20"`. Nuke Counter reads the wall here. |
 
 ## `interface.php` (public world settings)
 
@@ -26,6 +27,22 @@ GET `/interface.php?func=<name>`, XML, no login needed. Loaded and cached for 7 
 | `get_config` | World settings: speed, unit speed, archers, paladin, night bonus (`night.active`, `start_hour`, `end_hour`, `def_factor`), … |
 | `get_unit_info` | Per unit: build time, pop, speed, attack, defence values, carry. |
 | `get_building_info` | Per building: max level, costs, build time factors. |
+
+## Village overview: Units widget
+
+`game.php?village=<id>&screen=overview`, the **Units** widget (`#show_units`). Read it through `src/shared/village-overview.mjs`. Fixture: `test/fixtures/shared/village-overview.html` (en158).
+
+- `#unit_overview_table` has one row per unit and group: `tr.<group>_unit` with `<strong data-count="<unit>">count</strong>`. The groups are `all_unit`, `home_unit`, `support_unit`, `away_unit` and `moving_unit` (the widget's arrows page through them; `VillageOverview.unit_groups = ["All","Own","Other","Outwards","In transit"]`). In the fixture All = Own + Other: the troops in the village, your own and support. A unit with no troops in a group has no row.
+- The page also embeds `VillageOverview.units[0..4] = {...}` per group with every unit's stats, but the counts in it are null, so the rows above are the source.
+- The **Active effects** widget (`#show_effects td.village_overview_effect`) lists the village's buffs as text (for example "Spear fighter: +30% defense power", "+9% Wall effectiveness"). No script reads it yet.
+
+## Reports: unit tables
+
+`#attack_info_att_units` and `#attack_info_def_units` have a Quantity row and a Losses row of `td.unit-item.unit-item-<unit>` cells (`data-unit-count`; `hidden` when 0). `parseUnitTable` reads the first row, `parseUnitLosses` the second. A scout report also has the defender's scouted buildings (`#attack_spy_building_data`, JSON, read by `parseSpyBuildings`), the units outside the village (`#attack_spy_away`) and a **Buffs** row with the defender's buffs as text. The attacker's morale is the `<h4>` after `#attack_luck` ("Morale: 48%"; `parseReportMorale` reads the number by position, so other languages should work, but only English has been seen). Fixture: `test/fixtures/shared/scout-report.html` (the report part of an en158 scout report). **Unverified:** how the game shows troops the scouts didn't see.
+
+## Simulator
+
+`game.php?screen=place&mode=sim`. The battle is calculated on the server: the page posts the form and shows the result. The result page has a share link with every input (`att_<unit>`, `def_<unit>`, `def_wall`, `moral`, `luck`, `att_benefits`, `def_benefits`, …), Quantity and Losses rows like a report's, a "Damage by rams" line ("downgraded from level <b>20</b> to level <b>13</b>") and, when the attack fails, "It would take N more attacks like this to defeat all defending troops" (this estimate ignores the wall rebuilding: don't rely on it). `Simulator.BenefitCreator.addPossibilities(...)` lists the buffs it accepts. No script calls the simulator: `src/shared/battle-sim.mjs` recreates its maths (see `docs/battle-formula.md`).
 
 ## World-data files
 

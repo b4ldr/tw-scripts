@@ -41,6 +41,18 @@ export function mountTribalWarsDialog(document, { id, title, content, labelledBy
   };
 }
 
+// Base CSS for a script dialog opened with mountTribalWarsDialog: an opaque, scrollable box in the game's colours.
+// Without the game's Dialog (and on mock pages) it is a native <dialog>, which has no background of its own.
+export function dialogStyles(id, classPrefix, { width = 860 } = {}) {
+  if (!/^[a-z][a-z0-9-]*$/i.test(id) || !/^[a-z][a-z0-9-]*$/i.test(classPrefix)) throw new Error('A valid dialog ID and class prefix are required.');
+  const size = `min(${Number(width)}px, calc(100vw - 24px))`;
+  return `
+    #${id} { box-sizing: border-box; width: ${size}; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); padding: 16px; overflow: auto; border: 1px solid #9d8b69; border-radius: 4px; background: #f4e4bc; color: #281e14; font: 14px/1.4 sans-serif; text-align: left; }
+    #${id}.${classPrefix}-native-dialog { position: fixed; inset: 0; margin: auto; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); }
+    #${id}.${classPrefix}-game-dialog { max-height: min(80vh, 720px); }
+    #${id}::backdrop { background: rgba(0, 0, 0, 0.5); }`;
+}
+
 export function notifyTribalWarsUI(document, type, message) {
   const method = type === 'error' ? 'ErrorMessage' : type === 'success' ? 'SuccessMessage' : null;
   const gameUI = document.defaultView?.UI;

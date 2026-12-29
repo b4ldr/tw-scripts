@@ -1,0 +1,63 @@
+// Mock of the two pages Nuke Counter runs on: a saved village overview (your village) and a saved scout report
+// (an enemy village). Nothing here talks to Tribal Wars: the unit stats are en158's, fixed below.
+import { runNukeCounter } from '../src/scripts/nuke-counter/nuke-counter.mjs';
+import { isTestHost } from './test-host.mjs';
+
+export const MOCK_WORLD = 'mock-world';
+const stat = (attack, defense, defense_cavalry, defense_archer) => ({ attack, defense, defense_cavalry, defense_archer });
+// get_unit_info battle stats of en158 (no archers, with paladin).
+export const MOCK_UNIT_STATS = {
+  spear: stat(10, 15, 45, 20), sword: stat(25, 50, 25, 40), axe: stat(40, 10, 5, 10), spy: stat(0, 2, 1, 2),
+  light: stat(130, 30, 40, 30), heavy: stat(150, 200, 80, 180), ram: stat(2, 20, 50, 20), catapult: stat(100, 100, 50, 100),
+  knight: stat(150, 250, 400, 150), snob: stat(30, 100, 50, 100), militia: stat(0, 15, 45, 25),
+};
+
+export const MOCK_PAGES = {
+  overview: { label: 'Village overview (your village)', screen: 'overview', search: '', part: '#show_units' },
+  report: { label: 'Scout report (enemy village)', screen: 'report', search: '&view=3000001', part: 'body' },
+};
+
+// Only the part of a saved page the script reads: the game's stylesheets, scripts and fixed bars would cover the mock.
+export function pagePart(window, html, selector) {
+  const page = new window.DOMParser().parseFromString(html, 'text/html');
+  for (const element of page.querySelectorAll('script, style, link')) element.remove();
+  // The Units widget holds a row set per group (all, home, support, away, moving); the game's script shows one. Keep All.
+  for (const row of page.querySelectorAll('#unit_overview_table tbody tr')) {
+    if (/_unit\b/.test(row.className) && !row.classList.contains('all_unit')) row.remove();
+  }
+  const group = page.querySelector('#unit_overview_table .units-widget-group');
+  if (group) group.textContent = 'All';
+  return page.querySelector(selector)?.outerHTML ?? '';
+}
+
+// Shows one of the saved pages and stands in for game_data and the game's success message.
+export function mountNukeCounterMock(window, { fixtures, page = 'overview' }) {
+  if (!isTestHost(window.location)) throw new Error('The Nuke Counter mock runs only on localhost or the published test site.');
+  const document = window.document;
+  const choice = MOCK_PAGES[page] ? page : 'overview';
+  const { screen, search, part } = MOCK_PAGES[choice];
+  window.history.replaceState(null, '', `${window.location.pathname}?screen=${screen}${search}`);
+  window.game_data = { world: MOCK_WORLD, screen, village: { id: 2116, name: 'Village 2116', buildings: { wall: '20' } } };
+  window.UI = {
+    SuccessMessage: (message) => { document.getElementById('mock-status').textContent = message; },
+    ErrorMessage: (message) => { document.getElementById('mock-status').textContent = message; },
+  };
+  document.getElementById('nuke-counter')?.remove();
+
+  const root = document.getElementById('mock-page');
+  root.innerHTML = `
+    <section class="mock-tools">
+      <h2>${MOCK_PAGES[choice].label}</h2>
+      <p>${Object.entries(MOCK_PAGES).map(([id, { label }]) => `<button type="button" data-mock-page="${id}"${id === choice ? ' disabled' : ''}>${label}</button>`).join(' ')}</p>
+      <p><button type="button" class="mock-run" id="mock-run">Run Nuke Counter</button> stands in for your quickbar link.</p>
+      <p id="mock-status" role="status"></p>
+    </section>
+    <section class="mock-game" id="mock-content">${part === 'body' ? pagePart(window, fixtures[choice], 'body').replace(/^<body[^>]*>|<\/body>$/g, '') : pagePart(window, fixtures[choice], part)}</section>
+  `;
+  const run = () => runNukeCounter(window, { loadUnits: async () => MOCK_UNIT_STATS });
+  root.querySelector('#mock-run').addEventListener('click', () => run().catch((error) => { document.getElementById('mock-status').textContent = error.message; }));
+  for (const button of root.querySelectorAll('[data-mock-page]')) {
+    button.addEventListener('click', () => mountNukeCounterMock(window, { fixtures, page: button.getAttribute('data-mock-page') }));
+  }
+  return { page: choice, run };
+}
