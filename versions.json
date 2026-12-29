@@ -1,7 +1,7 @@
 {
   "shared": {
-    "version": "0.5.11",
-    "hash": "sha256:324ec7b24784510e127732d4418ae4e79f3b140303917284c385f46434e1aec4"
+    "version": "0.5.12",
+    "hash": "sha256:8a482d0731318159a12d4dcd7b88b6b2e86bd95a7e05348d1955c5bc39afa75e"
   },
   "scripts/farm-shaper": {
     "version": "0.5.1",
@@ -24,7 +24,7 @@
     "hash": "sha256:2116c57edb816cc9f2d0850d352241de4ea47ffcedc03b89585a6b13ea65ea88"
   },
   "scripts/relic-planner": {
-    "version": "0.1.9",
-    "hash": "sha256:c0ef5ec8d3c35850ca0fc3d08777ecc3f4bfd09136db4d79e02a0bc38cd871f3"
+    "version": "0.1.10",
+    "hash": "sha256:17817445030b08e79029b546843d6a528dee16d6f386f9ad2b305ad2fe8ad252"
   }
 }

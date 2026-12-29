@@ -32,7 +32,7 @@ function relicCell(relic, buffs) {
 
 // The relics Inventory tab with `village` selected, in a new tab. The hash names the change, so clicking
 // the quickbar link there opens the game's own Equip or Remove confirmation for it (apply-change.mjs).
-function relicsPageLink(location, village, text, title, action) {
+export function relicsPageLink(location, village, text, title, action) {
   const url = getGameScreenUrl(location, RELICS_SCREEN, { village: village.id, mode: RELICS_MODE }) + relicActionHash({ ...action, villageId: village.id });
   return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" title="${escapeHtml(title)}" data-open-relics>${escapeHtml(text)}</a>`;
 }
@@ -42,7 +42,7 @@ function linkCell(location, row) {
   return relicsPageLink(location, row.host, 'Open ↗', `Open the relics page in ${villageLabel(row.host)}, then click the quickbar link there to equip ${row.relic.name}`, { type: 'equip', relicId: row.relic.id });
 }
 
-function actionCell(location, row) {
+export function actionCell(location, row) {
   const replaces = row.replaces ? ` (replaces ${escapeHtml(row.replaces.name)})` : '';
   if (row.action === 'keep') return 'Keep';
   if (row.action === 'move') return `Move from ${villageLink(location, row.from)}${replaces}`;

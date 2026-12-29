@@ -20,3 +20,4 @@ export { relicCovers, coveredVillages, cappedTotal, addBuffs, buffGain } from '.
 export { activeGroupId, parseGroupVillages, fetchGroupVillages, ALL_GROUP_ID } from './village-groups.mjs';
 export { createRequestThrottle } from './request-throttle.mjs';
 export { clearRelicActionHash, confirmEquipRelic, confirmRemoveRelic, readGameRelics, readRelicActionHash, relicActionHash } from './relic-actions.mjs';
+export { MAP_SCREEN, addMapOverlay, fieldsInRange, focusMap } from './map-overlay.mjs';

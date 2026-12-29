@@ -1,37 +1,39 @@
 import { getGameData, getWorld } from '../../shared/game-data.mjs';
-import { getGameScreenUrl } from '../../shared/game-page.mjs';
+import { getGameScreenUrl, isGameScreen } from '../../shared/game-page.mjs';
+import { MAP_SCREEN, addMapOverlay, focusMap } from '../../shared/map-overlay.mjs';
 import { RELICS_MODE, RELICS_SCREEN, isRelicsPage } from '../../shared/relics.mjs';
 import { readRelicActionHash } from '../../shared/relic-actions.mjs';
 import { createRequestThrottle } from '../../shared/request-throttle.mjs';
 import { notifyTribalWarsUI } from '../../shared/tribal-wars-ui.mjs';
-import { applyRelicChange } from './apply-change.mjs';
 import { activeGroupId, ALL_GROUP_ID } from '../../shared/village-groups.mjs';
-import { createVillageLoader, readRelicsPage, targetsFromCoordinates, targetsFromGroup } from './load-data.mjs';
+import { applyRelicChange } from './apply-change.mjs';
+import { createVillageLoader, fetchRelicsPage, readRelicsPage, targetsFromCoordinates, targetsFromGroup } from './load-data.mjs';
+import { resolveGoal } from './goals.mjs';
+import { drawMarks, mapMarks, renderMapLegend } from './map-view.mjs';
 import { createSettingsStore, mountPlannerPanel } from './planner-panel.mjs';
 import { planRelics } from './placement.mjs';
 import { renderPlan } from './table-view.mjs';
 
-// Mounts the planner on the relics page (Inventory tab). Reads the relics from the page; one request
-// for your village list (POST load_villages_from_group, group 0) on the first Plan, and one for the group
-// active in the game (game_data.group_id) in Active group mode. Hosts can be any of your villages.
-export function mountRelicPlanner({ window, document = window.document, send, storage = window.localStorage, gameData = getGameData(window), now = () => window.performance?.now?.() ?? Date.now() }) {
-  const { relics, catalogue } = readRelicsPage(document);
-  const anchor = document.getElementById('page_inventory') ?? document.getElementById('relics_container');
-  if (!anchor) throw new Error('The relic inventory was not found on this page.');
-  const villageLoader = createVillageLoader({
-    send,
-    document,
-    villageId: gameData.village?.id,
-    waitForSlot: createRequestThrottle({ intervalMs: 300, wait: (ms) => new Promise((resolve) => window.setTimeout(resolve, ms)), now }),
-  });
-  const settingsStore = createSettingsStore(storage, getWorld(window));
+// The planner panel and its Plan run, shared by both views. `loadRelics` gives { relics, catalogue }
+// (from the page itself, or one GET on the map); `show(plan, extraWarnings)` returns the results HTML.
+// Requests: your village list (POST load_villages_from_group, group 0) on the first Plan, and the group
+// active in the game (game_data.group_id) in Active group mode; each once per run. Hosts can be any of
+// your villages.
+function mountPlanner({ window, document, send, storage, gameData, now, anchor, catalogue, loadRelics, show }) {
+  const waitForSlot = createRequestThrottle({ intervalMs: 300, wait: (ms) => new Promise((resolve) => window.setTimeout(resolve, ms)), now });
+  const villageLoader = createVillageLoader({ send, document, villageId: gameData.village?.id, waitForSlot });
+  const units = Array.isArray(gameData.units) ? gameData.units : [];
   return mountPlannerPanel({
     document,
     anchor,
     catalogue,
-    units: Array.isArray(gameData.units) ? gameData.units : [],
-    settingsStore,
-    async onPlan(settings, items, goalWarnings) {
+    units,
+    settingsStore: createSettingsStore(storage, getWorld(window)),
+    async onPlan(settings) {
+      const { relics, catalogue: stats } = await loadRelics(waitForSlot);
+      // The goal's items with the saved order, switches and weights, matched to the loaded stat list
+      // (on the map the panel was drawn before the stat list was known).
+      const { items, warnings: goalWarnings } = resolveGoal(settings.goal, { catalogue: stats, units, saved: settings.goals?.[settings.goal] ?? {} });
       const villages = await villageLoader.allVillages();
       const extraWarnings = [...goalWarnings];
       let targets = villages;
@@ -48,10 +50,63 @@ export function mountRelicPlanner({ window, document = window.document, send, st
         targets = result.targets;
         if (result.notYours.length) extraWarnings.push(`Not your villages, ignored: ${result.notYours.join(', ')}.`);
       }
-      const plan = planRelics({ relics, catalogue, villages, targets, items, strategy: settings.strategy, scoring: settings.scoring, keepEquipped: settings.keepEquipped });
-      return renderPlan(plan, { location: window.location, extraWarnings });
+      const plan = planRelics({ relics, catalogue: stats, villages, targets, items, strategy: settings.strategy, scoring: settings.scoring, keepEquipped: settings.keepEquipped });
+      return show(plan, extraWarnings);
     },
   });
+}
+
+// Injected dependencies, with the page's own as defaults (an `undefined` option keeps the default).
+function dependencies(window, options) {
+  const given = Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined));
+  return { document: window.document, storage: window.localStorage, gameData: getGameData(window), now: () => window.performance?.now?.() ?? Date.now(), ...given };
+}
+
+// The relics page (Inventory tab): relics from the page itself, results as tables.
+export function mountRelicPlanner({ window, send, ...options }) {
+  const { document, storage, gameData, now } = dependencies(window, options);
+  const { relics, catalogue } = readRelicsPage(document);
+  const anchor = document.getElementById('page_inventory') ?? document.getElementById('relics_container');
+  if (!anchor) throw new Error('The relic inventory was not found on this page.');
+  return mountPlanner({
+    window, document, send, storage, gameData, now, anchor, catalogue,
+    loadRelics: async () => ({ relics, catalogue }),
+    show: (plan, extraWarnings) => renderPlan(plan, { location: window.location, extraWarnings }),
+  });
+}
+
+// The map: relics from one GET of the relics page (on the first Plan), the plan drawn on the map (numbered
+// villages, shaded ranges) and a legend. Until the relics are loaded the panel can't check the goal's items
+// against the world's stat list, so it lists them all.
+// Unverified in a live game: the map page's layout (#map_whole) and the drawing hooks (map-overlay.mjs).
+export function mountRelicPlannerOnMap({ window, send, ...options }) {
+  const { document, storage, gameData, now } = dependencies(window, options);
+  const anchor = document.getElementById('map_whole') ?? document.getElementById('map')?.parentElement ?? document.getElementById('content_value');
+  if (!anchor || !window.TWMap) throw new Error('The game map was not found on this page.');
+  let loaded = null;
+  let overlay = null;
+  const mounted = mountPlanner({
+    window, document, send, storage, gameData, now, anchor, catalogue: new Map(),
+    loadRelics: (waitForSlot) => {
+      loaded ??= fetchRelicsPage({ send, document, location: window.location, waitForSlot }).catch((error) => {
+        loaded = null;
+        throw error;
+      });
+      return loaded;
+    },
+    show: (plan, extraWarnings) => {
+      const marks = mapMarks(plan, window.TWMap.relics?.quality_info);
+      overlay = addMapOverlay(window, { id: 'relic-planner', draw: (context, view) => drawMarks(context, marks, view) });
+      return renderMapLegend(plan, marks, { location: window.location, extraWarnings });
+    },
+  });
+  mounted.panel.addEventListener('click', (event) => {
+    const button = event.target.closest?.('[data-focus]');
+    if (!button) return;
+    const [x, y] = button.dataset.focus.split('|').map(Number);
+    focusMap(window, x, y);
+  });
+  return { ...mounted, overlay: () => overlay };
 }
 
 // On a relics page opened from a planner link (#tw-relic=…), a click makes that change through the game's
@@ -65,12 +120,14 @@ export function startRelicPlanner({ window, send, gameData }) {
   return { applied: result };
 }
 
-// Runs on the relics page, Inventory tab. From anywhere else it opens that page, keeping the village.
+// Runs on the relics page (Inventory tab) or the map. From anywhere else it opens the relics page,
+// keeping the village.
 export function runRelicPlanner(window) {
+  const send = (url, options) => window.fetch(url, { credentials: 'same-origin', ...options });
+  if (isGameScreen(window.location, MAP_SCREEN)) return mountRelicPlannerOnMap({ window, send });
   if (!isRelicsPage(window.location)) {
     window.location.assign(getGameScreenUrl(window.location, RELICS_SCREEN, { mode: RELICS_MODE }));
     return null;
   }
-  const send = (url, options) => window.fetch(url, { credentials: 'same-origin', ...options });
   return startRelicPlanner({ window, send });
 }

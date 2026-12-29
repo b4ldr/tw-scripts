@@ -75,7 +75,14 @@ On `screen=map`, inline script lines set:
 - `TWMap.sectorPrefech = [{ x, y, tiles, data: { villages, players, allies } }]`: the first sectors. `villages[xOffset][yOffset] = [id, image, name or 0, points, ownerId, …]`.
 - `TWMap.relics.quality_info = { shoddy: { range: 2, color: [65, 65, 65] }, … }`: the game's own range and colour per quality (2, 2, 3, 3, 4).
 
-Fixture: `test/fixtures/relic-planner/map_config.html` (config lines as served; made-up villages). **Unverified:** how coordinates map to pixels and how to hook into sector redraws (both live in the game's `map.js`).
+Fixture: `test/fixtures/relic-planner/map_config.html` (config lines as served; made-up villages). `TWMap.focus(x, y)` centres the map (the page calls it).
+
+**Drawing on the map** (`src/shared/map-overlay.mjs`). **Unverified:** the game's `map.js` was not available to check; these are the calls community map scripts use:
+
+- `TWMap.mapHandler.spawnSector(data, sector)`: called for each sector as it is drawn. Wrap it to add your own drawing.
+- `sector.x`, `sector.y`: the sector's top-left field; `sector.appendElement(element, 0, 0)` adds an element at that field.
+- `TWMap.map.sectorSize` (fields per sector side), `TWMap.map.scale` (field size in pixels, as `TWMap.tileSize`), `TWMap.map.pixelByCoord(x, y)` (a field's pixel position).
+- `TWMap.reload()`: redraws the sectors.
 
 ## Game actions (change state: one click each)
 
