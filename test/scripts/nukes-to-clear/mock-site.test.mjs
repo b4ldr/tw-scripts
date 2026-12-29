@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
-import { mountNukeCounterMock } from '../../../test-site/nuke-counter-mock.mjs';
+import { mountNukesToClearMock } from '../../../test-site/nukes-to-clear-mock.mjs';
 
 const fixtures = {
   overview: await readFile(new URL('../../fixtures/shared/village-overview.html', import.meta.url), 'utf8'),
   report: await readFile(new URL('../../fixtures/shared/scout-report.html', import.meta.url), 'utf8'),
 };
-const base = 'http://127.0.0.1:8000/test-site/nuke-counter-test.html';
+const base = 'http://127.0.0.1:8000/test-site/nukes-to-clear-test.html';
 
 function open(url = base) {
   const window = new Window({ url });
@@ -19,7 +19,7 @@ function open(url = base) {
 
 test('counts the nukes for the saved village overview without contacting the game', async () => {
   const window = open();
-  const mock = mountNukeCounterMock(window, { fixtures });
+  const mock = mountNukesToClearMock(window, { fixtures });
   assert.equal(mock.page, 'overview');
   const content = window.document.getElementById('mock-content');
   assert.ok(content.querySelector('#unit_overview_table'), 'shows the Units widget');
@@ -34,17 +34,17 @@ test('counts the nukes for the saved village overview without contacting the gam
 
 test('switches to the saved scout report and counts the enemy village', async () => {
   const window = open();
-  mountNukeCounterMock(window, { fixtures });
+  mountNukesToClearMock(window, { fixtures });
   window.document.querySelector('[data-mock-page="report"]').click();
   assert.equal(window.game_data.screen, 'report');
   assert.ok(window.document.querySelector('#mock-content #attack_info_def_units'));
   window.document.getElementById('mock-run').click();
   await new Promise((resolve) => setTimeout(resolve, 0));
-  const dialog = window.document.getElementById('nuke-counter');
+  const dialog = window.document.getElementById('nukes-to-clear');
   assert.match(dialog.querySelector('h2').textContent, /Enemy: Enemy village \(505\|497\)/);
   assert.match(dialog.querySelector('[data-headline]').textContent, /Cleared by nuke 1/);
 });
 
 test('refuses to run off the test hosts', () => {
-  assert.throws(() => mountNukeCounterMock(open('https://en1.tribalwars.net/game.php'), { fixtures }), /runs only on localhost/);
+  assert.throws(() => mountNukesToClearMock(open('https://en1.tribalwars.net/game.php'), { fixtures }), /runs only on localhost/);
 });

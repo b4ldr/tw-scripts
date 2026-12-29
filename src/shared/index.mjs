@@ -24,4 +24,4 @@ export { MAP_SCREEN, addMapOverlay, fieldsInRange, focusMap } from './map-overla
 export { gameMap, gameRelicSystem } from './game-globals.mjs';
 export { UNIT_TYPES, LUCK_RANGE, MORALE_RANGE, WALL_BASE_DEFENCE, wallBaseDefence, ramPower, wallInBattle, simulateBattle, nukesToClear } from './battle-sim.mjs';
 export { VILLAGE_OVERVIEW_SCREEN, UNIT_GROUPS, readVillageUnits } from './village-overview.mjs';
-export { UNIT_LABELS, unitLabel, formatUnits } from './units.mjs';
+export { UNIT_LABELS, unitLabel, formatUnits, listUnits } from './units.mjs';

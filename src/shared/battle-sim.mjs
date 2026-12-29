@@ -75,7 +75,7 @@ function withLosses(units, ratio) {
 }
 
 // One attack. Returns the winner, the losses on each side, the wall in battle and the wall after the battle
-// (only known when the attacker loses: a win clears the village, which is all Nuke Counter needs).
+// (only known when the attacker loses: a win clears the village, which is all Nukes to Clear needs).
 // `luck` (percent, -25 to 25) and `morale` (percent, up to 100) scale the attack: attack × morale × (1 + luck).
 // Neither changes the rams' effect on the wall.
 export function simulateBattle(attacker, defender, { wall = 0, luck = 0, morale = 100, unitStats }) {

@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
-import { runNukeCounter } from '../../../src/scripts/nuke-counter/nuke-counter.mjs';
-import { mountNukeCounter } from '../../../src/scripts/nuke-counter/nuke-ui.mjs';
-import { createNukeSettings, DEFAULT_NUKE, normaliseNuke } from '../../../src/scripts/nuke-counter/settings.mjs';
-import { readSource } from '../../../src/scripts/nuke-counter/sources.mjs';
+import { runNukesToClear } from '../../../src/scripts/nukes-to-clear/nukes-to-clear.mjs';
+import { mountNukesToClear, percentLost } from '../../../src/scripts/nukes-to-clear/nuke-ui.mjs';
+import { createNukeSettings, DEFAULT_NUKE, normaliseNuke } from '../../../src/scripts/nukes-to-clear/settings.mjs';
+import { readSource } from '../../../src/scripts/nukes-to-clear/sources.mjs';
 
 const overview = await readFile(new URL('../../fixtures/shared/village-overview.html', import.meta.url), 'utf8');
 const scoutReport = await readFile(new URL('../../fixtures/shared/scout-report.html', import.meta.url), 'utf8');
@@ -68,24 +68,43 @@ test('from any other page it opens the village overview', async () => {
   const window = gamePage({ screen: 'map' });
   let opened = null;
   window.location.assign = (url) => { opened = url; };
-  assert.equal(await runNukeCounter(window, { loadUnits: () => assert.fail('No stats needed') }), null);
+  assert.equal(await runNukesToClear(window, { loadUnits: () => assert.fail('No stats needed') }), null);
   assert.equal(opened, 'https://world.example/game.php?village=2116&screen=overview');
 });
 
 test('counts the nukes for your example stack: cleared by nuke 6', () => {
   const window = new Window();
-  const counter = mountNukeCounter(window.document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: 20 }, unitStats, settings: memorySettings() });
+  const counter = mountNukesToClear(window.document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: 20 }, unitStats, settings: memorySettings() });
   assert.equal(counter.count.clearedBy, 6);
   assert.match(counter.element.querySelector('[data-headline]').textContent, /Cleared by nuke 6: the village takes 5 nukes first/);
+  assert.equal(counter.element.querySelector('[data-defence]').textContent, 'Spear: 20000, Sword: 20000, HC: 5000');
+  const table = counter.element.querySelector('[data-table]');
+  const list = counter.element.querySelector('[data-list]');
+  assert.equal(table.hidden, true, 'the table waits for Verbose');
+  const lines = [...list.querySelectorAll('li')].map((item) => item.textContent);
+  assert.equal(lines.length, 6);
+  assert.equal(lines[0], 'Nuke lost. It kills 10% of the defenders. Wall 20 → 19.');
+  assert.equal(lines[5], 'Village cleared. The nuke loses 91% of its troops.');
+
+  counter.element.querySelector('form').elements.verbose.checked = true;
+  counter.update();
+  assert.equal(table.hidden, false);
+  assert.equal(list.hidden, true);
   const rows = [...counter.element.querySelectorAll('[data-rounds] tr')].map((row) => [...row.cells].map((cell) => cell.textContent));
   assert.equal(rows.length, 6);
-  assert.deepEqual(rows[0], ['1', 'Nuke lost', '20 (10 in battle)', 'All', '17933 Spear, 17933 Sword, 4483 HC', '19']);
-  assert.deepEqual(rows[5], ['6', 'Village cleared', '0', '5465 Axe, 2733 LC, 273 Ram', 'None', '-']);
+  assert.deepEqual(rows[0], ['Nuke lost', '20', 'All', 'Spear: 17933, Sword: 17933, HC: 4483', '19']);
+  assert.deepEqual(rows[5], ['Village cleared', '0', 'Axe: 5465, LC: 2733, Ram: 273', 'None', '-']);
+});
+
+test('gives the share of troops lost as a whole percent', () => {
+  assert.equal(percentLost({ spear: 200 }, {}), '0%');
+  assert.equal(percentLost({ spear: 1000 }, { spear: 3 }), 'under 1%');
+  assert.equal(percentLost({ spear: 300, sword: 100 }, { spear: 100, sword: 34 }), '34%');
 });
 
 test('recounts when the wall or the nuke changes, and asks for missing values', () => {
   const window = new Window();
-  const counter = mountNukeCounter(window.document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: null }, unitStats, settings: memorySettings() });
+  const counter = mountNukesToClear(window.document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: null }, unitStats, settings: memorySettings() });
   const form = counter.element.querySelector('form');
   assert.ok(counter.element.querySelector('[data-wall-missing]'));
   assert.equal(counter.count, null);
@@ -96,34 +115,40 @@ test('recounts when the wall or the nuke changes, and asks for missing values', 
   assert.equal(counter.update(), null);
   assert.match(counter.element.querySelector('[data-headline]').textContent, /Enter the units of one nuke/);
   assert.equal(form.elements['nuke-spy'], undefined);
+  form.elements['nuke-axe'].value = '100000';
+  assert.equal(counter.update(), null);
+  assert.match(counter.element.querySelector('[data-headline]').textContent, /Enter up to 99999 of each unit/);
+  assert.equal(form.elements['nuke-axe'].max, '99999');
+  assert.ok(['wall', 'luck', 'morale'].every((name) => form.elements[name].classList.contains('nukes-to-clear-short')));
 });
 
 test('saves the nuke for the world and offers only units with attack', () => {
   const window = new Window();
   const settings = createNukeSettings(window.localStorage, 'xx1');
   assert.deepEqual(settings.load(unitStats), DEFAULT_NUKE);
-  const counter = mountNukeCounter(window.document, { source: { title: 'Test', note: 'Note.', units: {}, wall: 5 }, unitStats, settings });
+  const counter = mountNukesToClear(window.document, { source: { title: 'Test', note: 'Note.', units: {}, wall: 5 }, unitStats, settings });
   counter.element.querySelector('form').elements['nuke-axe'].value = '7000';
   counter.element.querySelector('[data-save]').click();
   assert.deepEqual(settings.load(unitStats), { axe: 7000, light: 3000, ram: 300 });
   assert.deepEqual(createNukeSettings(window.localStorage, 'xx2').load(unitStats), DEFAULT_NUKE, 'other worlds keep their own nuke');
   assert.deepEqual(normaliseNuke({ axe: '12.7', spy: 5, light: -3, dragon: 1 }, unitStats), { axe: 12 });
+  assert.deepEqual(normaliseNuke({ axe: 250000 }, unitStats), { axe: 99999 }, 'a saved nuke is capped at five digits');
   const noCavalry = { axe: unitStats.axe, ram: unitStats.ram };
   assert.deepEqual(settings.load(noCavalry), { axe: 7000, ram: 300 });
 });
 
 test('runs end to end on the village overview with the world stats it loads', async () => {
   const window = gamePage({ screen: 'overview', html: overview });
-  const counter = await runNukeCounter(window, { loadUnits: async () => unitStats });
-  assert.ok(window.document.getElementById('nuke-counter'));
+  const counter = await runNukesToClear(window, { loadUnits: async () => unitStats });
+  assert.ok(window.document.getElementById('nukes-to-clear'));
   assert.equal(counter.count.result, 'cleared');
   assert.ok(counter.count.clearedBy > 1);
-  await assert.rejects(runNukeCounter(window, { loadUnits: async () => unitStats }), /already open/);
+  await assert.rejects(runNukesToClear(window, { loadUnits: async () => unitStats }), /already open/);
 });
 
 test('with Boost wall every nuke meets wall 20: your example stack then takes 8 nukes', () => {
   const window = new Window();
-  const counter = mountNukeCounter(window.document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: 5 }, unitStats, settings: memorySettings() });
+  const counter = mountNukesToClear(window.document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: 5 }, unitStats, settings: memorySettings() });
   const form = counter.element.querySelector('form');
   assert.equal(counter.count.clearedBy, 5, 'wall 5 carried over');
   form.elements.boostWall.checked = true;
@@ -138,7 +163,7 @@ test('with Boost wall every nuke meets wall 20: your example stack then takes 8 
 
 test('counts with the luck you enter for every nuke, and refuses luck outside -25% to +25%', () => {
   const window = new Window();
-  const counter = mountNukeCounter(window.document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: 20 }, unitStats, settings: memorySettings() });
+  const counter = mountNukesToClear(window.document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: 20 }, unitStats, settings: memorySettings() });
   const form = counter.element.querySelector('form');
   assert.equal(form.elements.luck.value, '0');
   form.elements.luck.value = '-25';
@@ -153,7 +178,7 @@ test('counts with the luck you enter for every nuke, and refuses luck outside -2
 
 test('starts with the morale of the source, recounts when it changes and refuses morale outside 1% to 100%', () => {
   const window = new Window();
-  const counter = mountNukeCounter(window.document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: 20, morale: 50 }, unitStats, settings: memorySettings() });
+  const counter = mountNukesToClear(window.document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: 20, morale: 50 }, unitStats, settings: memorySettings() });
   const form = counter.element.querySelector('form');
   assert.equal(form.elements.morale.value, '50');
   const low = counter.count.clearedBy;
