@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
 import { runNukesToClear } from '../../../src/scripts/nukes-to-clear/nukes-to-clear.mjs';
-import { mountNukesToClear } from '../../../src/scripts/nukes-to-clear/nuke-ui.mjs';
+import { mountNukesToClear, percentLost } from '../../../src/scripts/nukes-to-clear/nuke-ui.mjs';
 import { createNukeSettings, DEFAULT_NUKE, normaliseNuke } from '../../../src/scripts/nukes-to-clear/settings.mjs';
 import { readSource } from '../../../src/scripts/nukes-to-clear/sources.mjs';
 
@@ -77,10 +77,29 @@ test('counts the nukes for your example stack: cleared by nuke 6', () => {
   const counter = mountNukesToClear(window.document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: 20 }, unitStats, settings: memorySettings() });
   assert.equal(counter.count.clearedBy, 6);
   assert.match(counter.element.querySelector('[data-headline]').textContent, /Cleared by nuke 6: the village takes 5 nukes first/);
+  assert.equal(counter.element.querySelector('[data-defence]').textContent, 'Spear: 20000, Sword: 20000, HC: 5000');
+  const table = counter.element.querySelector('[data-table]');
+  const list = counter.element.querySelector('[data-list]');
+  assert.equal(table.hidden, true, 'the table waits for Verbose');
+  const lines = [...list.querySelectorAll('li')].map((item) => item.textContent);
+  assert.equal(lines.length, 6);
+  assert.equal(lines[0], 'Nuke lost. It kills 10% of the defenders. Wall 20 → 19.');
+  assert.equal(lines[5], 'Village cleared. The nuke loses 91% of its troops.');
+
+  counter.element.querySelector('form').elements.verbose.checked = true;
+  counter.update();
+  assert.equal(table.hidden, false);
+  assert.equal(list.hidden, true);
   const rows = [...counter.element.querySelectorAll('[data-rounds] tr')].map((row) => [...row.cells].map((cell) => cell.textContent));
   assert.equal(rows.length, 6);
-  assert.deepEqual(rows[0], ['1', 'Nuke lost', '20 (10 in battle)', 'All', '17933 Spear, 17933 Sword, 4483 HC', '19']);
-  assert.deepEqual(rows[5], ['6', 'Village cleared', '0', '5465 Axe, 2733 LC, 273 Ram', 'None', '-']);
+  assert.deepEqual(rows[0], ['Nuke lost', '20', 'All', 'Spear: 17933, Sword: 17933, HC: 4483', '19']);
+  assert.deepEqual(rows[5], ['Village cleared', '0', 'Axe: 5465, LC: 2733, Ram: 273', 'None', '-']);
+});
+
+test('gives the share of troops lost as a whole percent', () => {
+  assert.equal(percentLost({ spear: 200 }, {}), '0%');
+  assert.equal(percentLost({ spear: 1000 }, { spear: 3 }), 'under 1%');
+  assert.equal(percentLost({ spear: 300, sword: 100 }, { spear: 100, sword: 34 }), '34%');
 });
 
 test('recounts when the wall or the nuke changes, and asks for missing values', () => {

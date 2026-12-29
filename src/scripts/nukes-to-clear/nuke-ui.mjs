@@ -1,6 +1,6 @@
 import { dialogStyles, mountTribalWarsDialog, notifyTribalWarsUI, escapeHtml } from '../../shared/tribal-wars-ui.mjs';
 import { LUCK_RANGE, MORALE_RANGE, nukesToClear } from '../../shared/battle-sim.mjs';
-import { formatUnits, unitLabel } from '../../shared/units.mjs';
+import { listUnits, unitLabel } from '../../shared/units.mjs';
 import { normaliseNuke, nukeUnits } from './settings.mjs';
 
 export const DIALOG_ID = 'nukes-to-clear';
@@ -17,7 +17,9 @@ const STYLES = `
     #nukes-to-clear table { border-collapse: collapse; width: 100%; margin-top: 6px; }
     #nukes-to-clear th, #nukes-to-clear td { padding: 4px 6px; border: 1px solid #c5b18a; text-align: left; vertical-align: top; }
     #nukes-to-clear th { background: #e6d3aa; white-space: nowrap; }
-    #nukes-to-clear td:nth-child(-n+3), #nukes-to-clear td:last-child { white-space: nowrap; }
+    #nukes-to-clear td:nth-child(-n+2), #nukes-to-clear td:last-child { white-space: nowrap; }
+    #nukes-to-clear ol { margin: 6px 0; padding-left: 2em; }
+    #nukes-to-clear li { margin: 2px 0; }
     #nukes-to-clear [data-headline] { font-weight: bold; font-size: 15px; }
     #nukes-to-clear .nukes-to-clear-note { color: #6b5a3c; font-size: 12px; }
   </style>
@@ -29,14 +31,31 @@ function headline(count) {
   return `Not cleared after ${NUKE_LIMIT} nukes.`;
 }
 
+const total = (units) => Object.values(units).reduce((sum, count) => sum + count, 0);
+
+// Share of the troops lost, as a whole percent; "under 1%" rather than 0% when some died.
+export function percentLost(before, losses) {
+  const lost = total(losses);
+  if (lost === 0) return '0%';
+  const percent = Math.round((100 * lost) / total(before));
+  return percent === 0 ? 'under 1%' : `${percent}%`;
+}
+
+// One line per nuke for the list.
+function roundLine(round, nuke) {
+  if (round.winner === 'attacker') return `Village cleared. The nuke loses ${percentLost(nuke, round.losses.attacker)} of its troops.`;
+  const wall = round.wallAfter === round.wallBefore ? `Wall stays at ${round.wallBefore}.` : `Wall ${round.wallBefore} → ${round.wallAfter}.`;
+  return `Nuke lost. It kills ${percentLost(round.before, round.losses.defender)} of the defenders. ${wall}`;
+}
+
+// One row per nuke for the Verbose table.
 function roundCells(round) {
   const lost = round.winner === 'defender';
   return [
-    String(round.nuke),
     lost ? 'Nuke lost' : 'Village cleared',
-    round.wallInBattle === round.wallBefore ? String(round.wallBefore) : `${round.wallBefore} (${round.wallInBattle} in battle)`,
-    lost ? 'All' : formatUnits(round.losses.attacker) || 'None',
-    formatUnits(round.after) || 'None',
+    String(round.wallBefore),
+    lost ? 'All' : listUnits(round.losses.attacker) || 'None',
+    listUnits(round.after) || 'None',
     lost ? String(round.wallAfter) : '-',
   ];
 }
@@ -57,7 +76,7 @@ export function mountNukesToClear(document, { source, unitStats, settings }) {
     content: `${STYLES}
       <button type="button" class="btn" data-close aria-label="Close" title="Close">&times;</button>
       <h2 id="nukes-to-clear-title">Nukes to Clear: ${escapeHtml(source.title)}</h2>
-      <p>${escapeHtml(source.note)} <strong data-defence>${escapeHtml(formatUnits(source.units) || 'No troops')}</strong></p>
+      <p>${escapeHtml(source.note)} <strong data-defence>${escapeHtml(listUnits(source.units) || 'No troops')}</strong></p>
       <form>
         <label>Wall <input type="number" min="0" max="20" step="1" name="wall" value="${source.wall ?? ''}"></label>
         ${source.wall === null ? '<span data-wall-missing>The wall level is not on this page: enter it.</span>' : ''}
@@ -66,10 +85,12 @@ export function mountNukesToClear(document, { source, unitStats, settings }) {
         <label>Morale <input type="number" min="${MORALE_RANGE.min}" max="${MORALE_RANGE.max}" step="1" name="morale" value="${source.morale ?? 100}">%</label>
         <fieldset><legend>Nuke</legend>${nukeInputs}</fieldset>
         <button type="button" class="btn" data-save>Save nuke</button>
+        <label><input type="checkbox" name="verbose"> Verbose</label>
       </form>
       <p data-headline role="status"></p>
-      <table>
-        <thead><tr><th>Nuke</th><th>Result</th><th>Wall</th><th>Nuke losses</th><th>Defence left</th><th>Wall after</th></tr></thead>
+      <ol data-list></ol>
+      <table data-table hidden>
+        <thead><tr><th>Result</th><th>Wall</th><th>Nuke losses</th><th>Defence left</th><th>Wall after</th></tr></thead>
         <tbody data-rounds></tbody>
       </table>
       <p class="nukes-to-clear-note">Base unit stats only: no night bonus, flags, paladin, items or relics. The same luck and morale are used for every nuke. The wall after a lost nuke uses that nuke's rams.</p>`,
@@ -96,7 +117,12 @@ export function mountNukesToClear(document, { source, unitStats, settings }) {
 
   function update() {
     const rows = root.querySelector('[data-rounds]');
+    const list = root.querySelector('[data-list]');
     rows.replaceChildren();
+    list.replaceChildren();
+    const verbose = form.elements.verbose.checked;
+    root.querySelector('[data-table]').hidden = !verbose;
+    list.hidden = verbose;
     const boostWall = form.elements.boostWall.checked;
     form.elements.wall.disabled = boostWall;
     const wall = boostWall ? 20 : readWall();
@@ -111,6 +137,9 @@ export function mountNukesToClear(document, { source, unitStats, settings }) {
     const count = nukesToClear(source.units, nukeUnitsNow, { wall, luck, morale, unitStats, rebuildWall: boostWall, limit: NUKE_LIMIT });
     message.textContent = headline(count);
     for (const round of count.rounds) {
+      const item = document.createElement('li');
+      item.textContent = roundLine(round, nukeUnitsNow);
+      list.append(item);
       const row = document.createElement('tr');
       for (const text of roundCells(round)) {
         const cell = document.createElement('td');

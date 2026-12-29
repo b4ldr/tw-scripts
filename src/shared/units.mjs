@@ -9,3 +9,8 @@ export function unitLabel(unit) {
 export function formatUnits(units) {
   return Object.entries(units).filter(([, count]) => count > 0).map(([unit, count]) => `${count} ${unitLabel(unit)}`).join(', ');
 }
+
+// The unit first, for lists that are read down by unit type: "Sword: 11633, HC: 7775". Units with no count are left out.
+export function listUnits(units) {
+  return Object.entries(units).filter(([, count]) => count > 0).map(([unit, count]) => `${unitLabel(unit)}: ${count}`).join(', ');
+}
