@@ -28,7 +28,7 @@
     "hash": "sha256:4beb030337d359524a06d01c3dc1068f48c998d8af7577caf5436911ef2adbd5"
   },
   "scripts/nukes-to-clear": {
-    "version": "0.1.1",
-    "hash": "sha256:baf13d6ab63dc17718d43c0250cd35c699f8e759dcdc70571ab03c8e59911026"
+    "version": "0.1.2",
+    "hash": "sha256:4944b5eec136c6afa5f73f6724cae930b4a78464c6218d30de86861a2511b812"
   }
 }

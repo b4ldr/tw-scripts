@@ -1,7 +1,7 @@
 import { dialogStyles, mountTribalWarsDialog, notifyTribalWarsUI, escapeHtml } from '../../shared/tribal-wars-ui.mjs';
 import { LUCK_RANGE, MORALE_RANGE, nukesToClear } from '../../shared/battle-sim.mjs';
 import { listUnits, unitLabel } from '../../shared/units.mjs';
-import { normaliseNuke, nukeUnits } from './settings.mjs';
+import { NUKE_MAX, normaliseNuke, nukeUnits } from './settings.mjs';
 
 export const DIALOG_ID = 'nukes-to-clear';
 export const NUKE_LIMIT = 50;
@@ -13,7 +13,8 @@ const STYLES = `
     #nukes-to-clear [data-close] { position: sticky; top: 0; z-index: 1; float: right; width: 32px; height: 32px; padding: 0; border: 1px solid #9d8b69; border-radius: 2px; background: #f4e4bc; color: #281e14; font-size: 22px; line-height: 1; cursor: pointer; }
     #nukes-to-clear fieldset { margin: 8px 0; padding: 6px 10px; border: 1px solid #c1a264; }
     #nukes-to-clear label { display: inline-block; margin: 4px 12px 4px 0; white-space: nowrap; }
-    #nukes-to-clear input[type=number] { box-sizing: border-box; width: 6em; padding: 2px 4px; }
+    #nukes-to-clear input[type=number] { box-sizing: border-box; width: calc(5ch + 28px); padding: 2px 4px; }
+    #nukes-to-clear input.nukes-to-clear-short { width: calc(3ch + 28px); }
     #nukes-to-clear table { border-collapse: collapse; width: 100%; margin-top: 6px; }
     #nukes-to-clear th, #nukes-to-clear td { padding: 4px 6px; border: 1px solid #c5b18a; text-align: left; vertical-align: top; }
     #nukes-to-clear th { background: #e6d3aa; white-space: nowrap; }
@@ -66,7 +67,7 @@ export function mountNukesToClear(document, { source, unitStats, settings }) {
   if (document.getElementById(DIALOG_ID)) throw new Error('Nukes to Clear is already open.');
   const units = nukeUnits(unitStats);
   const nuke = settings.load(unitStats);
-  const nukeInputs = units.map((unit) => `<label>${escapeHtml(unitLabel(unit))} <input type="number" min="0" step="1" name="nuke-${escapeHtml(unit)}" value="${nuke[unit] ?? 0}"></label>`).join('');
+  const nukeInputs = units.map((unit) => `<label>${escapeHtml(unitLabel(unit))} <input type="number" min="0" max="${NUKE_MAX}" step="1" name="nuke-${escapeHtml(unit)}" value="${nuke[unit] ?? 0}"></label>`).join('');
 
   const dialog = mountTribalWarsDialog(document, {
     id: DIALOG_ID,
@@ -78,11 +79,11 @@ export function mountNukesToClear(document, { source, unitStats, settings }) {
       <h2 id="nukes-to-clear-title">Nukes to Clear: ${escapeHtml(source.title)}</h2>
       <p>${escapeHtml(source.note)} <strong data-defence>${escapeHtml(listUnits(source.units) || 'No troops')}</strong></p>
       <form>
-        <label>Wall <input type="number" min="0" max="20" step="1" name="wall" value="${source.wall ?? ''}"></label>
+        <label>Wall <input type="number" class="nukes-to-clear-short" min="0" max="20" step="1" name="wall" value="${source.wall ?? ''}"></label>
         ${source.wall === null ? '<span data-wall-missing>The wall level is not on this page: enter it.</span>' : ''}
         <label><input type="checkbox" name="boostWall"> Boost wall (level 20 for every nuke)</label>
-        <label>Luck <input type="number" min="${LUCK_RANGE.min}" max="${LUCK_RANGE.max}" step="1" name="luck" value="0">%</label>
-        <label>Morale <input type="number" min="${MORALE_RANGE.min}" max="${MORALE_RANGE.max}" step="1" name="morale" value="${source.morale ?? 100}">%</label>
+        <label>Luck <input type="number" class="nukes-to-clear-short" min="${LUCK_RANGE.min}" max="${LUCK_RANGE.max}" step="1" name="luck" value="0">%</label>
+        <label>Morale <input type="number" class="nukes-to-clear-short" min="${MORALE_RANGE.min}" max="${MORALE_RANGE.max}" step="1" name="morale" value="${source.morale ?? 100}">%</label>
         <fieldset><legend>Nuke</legend>${nukeInputs}</fieldset>
         <button type="button" class="btn" data-save>Save nuke</button>
         <label><input type="checkbox" name="verbose"> Verbose</label>
@@ -133,6 +134,7 @@ export function mountNukesToClear(document, { source, unitStats, settings }) {
     if (luck === null) { message.textContent = `Enter luck from ${LUCK_RANGE.min}% to +${LUCK_RANGE.max}%.`; return null; }
     const morale = readMorale();
     if (morale === null) { message.textContent = `Enter morale from ${MORALE_RANGE.min}% to ${MORALE_RANGE.max}%.`; return null; }
+    if (units.some((unit) => Number(form.elements[`nuke-${unit}`].value) > NUKE_MAX)) { message.textContent = `Enter up to ${NUKE_MAX} of each unit.`; return null; }
     if (Object.keys(nukeUnitsNow).length === 0) { message.textContent = 'Enter the units of one nuke.'; return null; }
     const count = nukesToClear(source.units, nukeUnitsNow, { wall, luck, morale, unitStats, rebuildWall: boostWall, limit: NUKE_LIMIT });
     message.textContent = headline(count);

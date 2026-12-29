@@ -1,6 +1,8 @@
 import { createJsonStore } from '../../shared/json-store.mjs';
 
 export const DEFAULT_NUKE = { axe: 6000, light: 3000, ram: 300 };
+// Five digits per unit keeps the nuke boxes small.
+export const NUKE_MAX = 99999;
 
 // Units a nuke can hold on this world: those with attack (scouts, militia and the like add nothing).
 export function nukeUnits(unitStats) {
@@ -12,7 +14,7 @@ export function normaliseNuke(nuke, unitStats) {
   const result = {};
   for (const unit of allowed) {
     const count = Math.trunc(Number(nuke?.[unit]));
-    if (count > 0) result[unit] = count;
+    if (count > 0) result[unit] = Math.min(count, NUKE_MAX);
   }
   return result;
 }

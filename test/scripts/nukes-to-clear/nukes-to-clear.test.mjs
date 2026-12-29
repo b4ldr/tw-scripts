@@ -115,6 +115,11 @@ test('recounts when the wall or the nuke changes, and asks for missing values', 
   assert.equal(counter.update(), null);
   assert.match(counter.element.querySelector('[data-headline]').textContent, /Enter the units of one nuke/);
   assert.equal(form.elements['nuke-spy'], undefined);
+  form.elements['nuke-axe'].value = '100000';
+  assert.equal(counter.update(), null);
+  assert.match(counter.element.querySelector('[data-headline]').textContent, /Enter up to 99999 of each unit/);
+  assert.equal(form.elements['nuke-axe'].max, '99999');
+  assert.ok(['wall', 'luck', 'morale'].every((name) => form.elements[name].classList.contains('nukes-to-clear-short')));
 });
 
 test('saves the nuke for the world and offers only units with attack', () => {
@@ -127,6 +132,7 @@ test('saves the nuke for the world and offers only units with attack', () => {
   assert.deepEqual(settings.load(unitStats), { axe: 7000, light: 3000, ram: 300 });
   assert.deepEqual(createNukeSettings(window.localStorage, 'xx2').load(unitStats), DEFAULT_NUKE, 'other worlds keep their own nuke');
   assert.deepEqual(normaliseNuke({ axe: '12.7', spy: 5, light: -3, dragon: 1 }, unitStats), { axe: 12 });
+  assert.deepEqual(normaliseNuke({ axe: 250000 }, unitStats), { axe: 99999 }, 'a saved nuke is capped at five digits');
   const noCavalry = { axe: unitStats.axe, ram: unitStats.ram };
   assert.deepEqual(settings.load(noCavalry), { axe: 7000, ram: 300 });
 });
