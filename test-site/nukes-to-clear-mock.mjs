@@ -16,7 +16,7 @@ export const MOCK_UNIT_STATS = {
 export const MOCK_CONFIG = { night: { active: '1', start_hour: '0', end_hour: '8', def_factor: '2' } };
 
 export const MOCK_PAGES = {
-  overview: { label: 'Village overview (your village)', screen: 'overview', search: '', part: '#show_units' },
+  overview: { label: 'Village overview (your village)', screen: 'overview', search: '', part: '#show_units, #show_effects' },
   report: { label: 'Scout report (enemy village)', screen: 'report', search: '&view=3000001', part: 'body' },
 };
 
@@ -30,7 +30,7 @@ export function pagePart(window, html, selector) {
   }
   const group = page.querySelector('#unit_overview_table .units-widget-group');
   if (group) group.textContent = 'All';
-  return page.querySelector(selector)?.outerHTML ?? '';
+  return [...page.querySelectorAll(selector)].map((element) => element.outerHTML).join('');
 }
 
 // Shows one of the saved pages and stands in for game_data and the game's success message.

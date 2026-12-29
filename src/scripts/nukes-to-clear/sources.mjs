@@ -1,6 +1,6 @@
 // Where the defence comes from: your own village's overview, or a report on an enemy village.
 import { getGameData } from '../../shared/game-data.mjs';
-import { readVillageUnits, VILLAGE_OVERVIEW_SCREEN } from '../../shared/village-overview.mjs';
+import { readVillageBuffs, readVillageUnits, VILLAGE_OVERVIEW_SCREEN } from '../../shared/village-overview.mjs';
 import { parseReport } from '../../shared/report.mjs';
 
 function wallLevel(value) {
@@ -20,6 +20,7 @@ export function readOverviewSource(window) {
     wall: wallLevel(village.buildings?.wall),
     // Your morale against an attacker depends on them, so it starts at 100%.
     morale: 100,
+    buffs: readVillageBuffs(window.document),
   };
 }
 
@@ -37,6 +38,8 @@ export function readReportSource(document) {
     units,
     wall: wallLevel(report.buildings?.wall),
     morale: report.morale ?? 100,
+    // The report shows unit buffs but not wall effectiveness or the flag (unverified).
+    buffs: report.defenderBuffs,
   };
 }
 

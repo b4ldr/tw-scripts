@@ -2,7 +2,7 @@
 
 `src/shared/battle-sim.mjs` recreates the game's battle maths so that Nukes to Clear can count nukes without running the game's simulator again and again (that would send many automated requests). The simulator calculates on the server: the page's `Simulator.js` holds no battle maths. InnoGames publishes no formula, so this one was fitted to the simulator's own results.
 
-**Evidence:** `test/fixtures/battle-sim/simulator-cases.json`, results of the in-game simulator on en158 (no archers, with paladin), collected on 2026-12-29 with morale 100, the night bonus off and no flags or buffs; luck 0 and morale 100 except in the `luck-…` and `morale-…` cases. `test/shared/battle-sim.test.mjs` checks that the formula reproduces every case exactly: every unit lost and the wall after.
+**Evidence:** `test/fixtures/battle-sim/simulator-cases.json`, results of the in-game simulator on en158 (no archers, with paladin), collected on 2026-12-29 with morale 100, the night bonus off and no flags or buffs; luck 0 and morale 100 except in the `luck-…` and `morale-…` cases, and buffs only in the `wall-effectiveness-…` and `flag-…` cases. `test/shared/battle-sim.test.mjs` checks that the formula reproduces every case exactly: every unit lost and the wall after.
 
 ## Unit stats
 
@@ -15,7 +15,7 @@ Each unit attacks as one type: infantry (spear, sword, axe, ram, catapult, noble
 1. **Attack:** A<sub>type</sub> = Σ count × attack for each type; A = (A<sub>infantry</sub> + A<sub>cavalry</sub> + A<sub>archer</sub>) × morale × (1 + luck), with luck from −25% to +25% and morale up to 100%.
 2. **Troops' defence:** Σ count × (defense × A<sub>infantry</sub> + defense_cavalry × A<sub>cavalry</sub> + defense_archer × A<sub>archer</sub>) / (A<sub>infantry</sub> + A<sub>cavalry</sub> + A<sub>archer</sub>). Each defender is weighted by the mix of the attack (luck and morale don't change the mix).
 3. **Rams before the battle:** ram power p = rams / (4 × 1.09<sup>wall</sup>). The battle is fought at wall level w = max(wall − round(p), floor(wall / 2)). Without rams w = wall.
-4. **Total defence:** D = (troops' defence + base(w)) × 1.037<sup>w</sup>.
+4. **Total defence:** D = (troops' defence + base(w)) × 1.037<sup>w</sup> without buffs. With the defender's buffs (see *Defender buffs*): D = troops' defence × flag × (1 + (1.037<sup>w</sup> − 1) × (1 + e)) + base(w) × 1.037<sup>w</sup> × (1 + e), with e the wall effectiveness; the night bonus multiplies the whole of D.
 5. **Result:** if A > D the attacker wins: every defender dies and the attacker loses round(count × (D / A)<sup>1.5</sup>) of each unit. Otherwise the defender wins: the attacker loses everything and the defender loses round(count × (A / D)<sup>1.5</sup>) of each unit.
 6. **Wall after a lost attack:** max(0, wall − round(p × (A / D)<sup>1.5</sup>)), with p from the wall before the battle. After a won attack the village is cleared, so Nukes to Clear needs no wall; the simulator's result for it is not modelled.
 
@@ -32,6 +32,16 @@ Morale scales the attack like luck, and the two multiply: `morale-50-luck-minus-
 ## Night bonus
 
 During the night bonus the whole defence D (step 4: troops, the wall's base defence and its factor) is multiplied by the world's `night.def_factor` from `get_config`, usually 2. The attack, the rams' power and the wall in battle are unchanged; the losses and the wall after a lost attack change through the loss ratio, as with luck. **Unverified:** this follows the game's description of the bonus, not simulator runs (none of the cases above has it). One simulator run with the night bonus ticked would confirm it.
+
+## Defender buffs
+
+All in percent, as the game words them:
+
+- **Unit defence** ("Spear fighter: +30% defense power", "…: +10% offense and defense power") multiplies that unit's three defence values in step 2. Separate lines for one unit multiply: the unit page of a village with Spear +10% offense and defense and Spear +30% defense shows 15 × 1.1 × 1.3 = 21.45 defence (the sources of one line are already added up, as in "+20% from items, +15% from your paladin" = +35%). That is the game's own unit page, not simulator runs: whether the battle uses exactly those stats is unverified.
+- **Defence flag** (+2% to +10% "Defense strength") multiplies the troops' defence only, not the wall's base defence: `flag-defence-10-small` fits only that way (73 spear lost; boosting the whole defence gives 71). How it combines with unit buffs (here multiplied) is unverified.
+- **Wall effectiveness** e scales the wall's bonus for the troops, 1 + (1.037<sup>w</sup> − 1) × (1 + e), and multiplies the wall's base defence by 1.037<sup>w</sup> × (1 + e). This form fits all six `wall-effectiveness-…` cases exactly (+7%, +9% and +50%, at wall 20 and at wall 10 in battle); scaling only the bonus, or the base defence by (1 + e) inside the factor, or raising the exponent, each miss some. It does not change the rams: `wall-effectiveness-50-rams-300-attacker-loses` still fights at wall 10 and drops the wall to 14 by the loss ratio alone.
+
+Attack buffs (the attacker's) are not modelled.
 
 ## Base defence of the wall
 
@@ -53,4 +63,4 @@ The levels in between are interpolated in a straight line (**estimated**). For a
 
 ## Not modelled
 
-Flags, paladin skills and items, relics, wall effectiveness, structural integrity, smithy tech levels and catapults' building damage. The simulator accepts many of these (its `BenefitCreator` offers defence power per unit, wall effectiveness, flag effectiveness and structural integrity for the defender), so they can be fitted the same way if a script needs them.
+Attack buffs (per unit, attack flags), structural integrity, building defence against siege, smithy tech levels and catapults' building damage. Paladin skills, items and relics count only as the unit buffs they show in the village's Active effects. The simulator accepts most of these (its `BenefitCreator`), so they can be fitted the same way if a script needs them.

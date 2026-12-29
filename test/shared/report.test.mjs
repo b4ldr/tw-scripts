@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
-import { parseReport, parseSpyBuildings, parseUnitLosses, parseUnitTable } from '../../src/shared/report.mjs';
+import { parseReport, parseReportBuffs, parseSpyBuildings, parseUnitLosses, parseUnitTable } from '../../src/shared/report.mjs';
 
 const fixture = await readFile(new URL('../fixtures/farm-shaper/scout-report.html', import.meta.url), 'utf8');
 
@@ -47,6 +47,9 @@ test('reads the defending troops, their losses and the wall from a scout report 
   assert.equal(report.buildings.wall, 20);
   assert.equal(report.morale, 48);
   assert.equal(parseUnitLosses(reportPage(liveFixture), 'attack_info_att_units').spy, 0);
+  assert.deepEqual(report.defenderBuffs, { units: { spear: 5, sword: 5, heavy: 10 }, wallEffectiveness: 0 });
+  assert.deepEqual(parseReportBuffs(reportPage(liveFixture), 'attack_info_att'), { units: { axe: 10 }, wallEffectiveness: 0 }, 'the attacker\'s row is separate');
+  assert.equal(parseReportBuffs(reportPage('<table id="attack_info_def"><tr><td>Defender:</td></tr></table>')), null);
 });
 
 test('returns null for losses when the table has only a Quantity row', () => {

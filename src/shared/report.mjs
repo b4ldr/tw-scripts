@@ -1,6 +1,7 @@
 // Parses an opened Tribal Wars battle/scout report (screen=report&view=<id>).
 // Prefers the hidden JSON the game embeds for scouted buildings and falls back to the building tables.
 import { parseLastCoordinates } from './coordinates.mjs';
+import { defenceBuffs, parseBuffLine } from './buffs.mjs';
 
 function parseVillage(root, tableId) {
   const table = root.querySelector(`#${tableId}`);
@@ -94,6 +95,19 @@ export function parseReportMorale(root) {
   return match ? Number(match[1].replace(',', '.')) : null;
 }
 
+// One side's Buffs row (a row of the side's info table whose first cell reads "Buffs:"), parsed for defence:
+// { units: { spear: 5 }, wallEffectiveness }. Null when the report has no Buffs row for that side. The row's label
+// and wording are English (en158); other languages are unverified.
+export function parseReportBuffs(root, tableId = 'attack_info_def') {
+  const table = root.querySelector(`#${tableId}`);
+  if (!table) return null;
+  const row = [...table.querySelectorAll('tr')].find((candidate) => candidate.closest('table') === table && /^buffs:?$/i.test(candidate.cells[0]?.textContent.trim() ?? ''));
+  const cell = row?.cells[1];
+  if (!cell) return null;
+  const lines = [...cell.childNodes].filter((node) => node.nodeType === 3).map((node) => parseBuffLine(node.textContent));
+  return defenceBuffs(lines);
+}
+
 export function getReportId(location) {
   if (!location?.search) return null;
   const id = new URLSearchParams(location.search).get('view');
@@ -110,5 +124,6 @@ export function parseReport(root) {
     defenderUnits: parseUnitTable(root, 'attack_info_def_units'),
     defenderLosses: parseUnitLosses(root, 'attack_info_def_units'),
     morale: parseReportMorale(root),
+    defenderBuffs: parseReportBuffs(root, 'attack_info_def'),
   };
 }

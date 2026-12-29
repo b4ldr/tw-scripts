@@ -23,6 +23,7 @@ test('counts the nukes for the saved village overview without contacting the gam
   assert.equal(mock.page, 'overview');
   const content = window.document.getElementById('mock-content');
   assert.ok(content.querySelector('#unit_overview_table'), 'shows the Units widget');
+  assert.ok(content.querySelector('#show_effects'), 'and the Active effects widget');
   const spears = content.querySelectorAll('#unit_overview_table strong[data-count="spear"]');
   assert.equal(spears.length, 1, 'shows one group of units');
   assert.equal(spears[0].textContent, '37989');
@@ -30,6 +31,7 @@ test('counts the nukes for the saved village overview without contacting the gam
   const counter = await mock.run();
   assert.match(counter.element.querySelector('h2').textContent, /Your village: Village 2116/);
   assert.equal(counter.count.result, 'cleared');
+  assert.equal(counter.element.querySelector('form').elements['buff-spear'].value, '43', 'buffs from Active effects');
 });
 
 test('switches to the saved scout report and counts the enemy village', async () => {
