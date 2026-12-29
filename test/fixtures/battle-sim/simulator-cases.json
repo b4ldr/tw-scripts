@@ -1,5 +1,5 @@
 {
-  "source": "In-game simulator on en158 (world without archers, with paladin), 2026-12-29. Morale 100 and luck 0 unless a case gives `morale` or `luck` (percent), night bonus off, no flags, no buffs.",
+  "source": "In-game simulator on en158 (world without archers, with paladin), 2026-12-29. Morale 100 and luck 0 unless a case gives `morale` or `luck` (percent), night bonus off, no flags and no buffs unless a case gives `wallEffectiveness` or `flag` (the defender's, percent).",
   "battles": [
     {
       "id": "axe-vs-spear",
@@ -541,7 +541,7 @@
     },
     {
       "id": "morale-50-luck-minus-25-stack-rams-300",
-      "note": "Morale and luck multiply: morale \u00d7 (1 + luck).",
+      "note": "Morale and luck multiply: morale × (1 + luck).",
       "attacker": {
         "axe": 6000,
         "light": 3000,
@@ -619,6 +619,196 @@
           "spear": 973,
           "sword": 973,
           "heavy": 243
+        }
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "wall-effectiveness-50-small",
+      "note": "Wall effectiveness +50%; the wall's base defence is a large share of the total.",
+      "attacker": {
+        "axe": 100
+      },
+      "defender": {
+        "spear": 200
+      },
+      "wall": 20,
+      "wallEffectiveness": 50,
+      "losses": {
+        "attacker": {
+          "axe": 100
+        },
+        "defender": {
+          "spear": 56
+        }
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "wall-effectiveness-50-big",
+      "note": "Wall effectiveness +50% against a large defence.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000
+      },
+      "defender": {
+        "spear": 10000,
+        "sword": 10000
+      },
+      "wall": 20,
+      "wallEffectiveness": 50,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000
+        },
+        "defender": {
+          "spear": 2117,
+          "sword": 2117
+        }
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "wall-effectiveness-9-small",
+      "note": "Wall effectiveness +9%, a real village's value.",
+      "attacker": {
+        "axe": 100
+      },
+      "defender": {
+        "spear": 200
+      },
+      "wall": 20,
+      "wallEffectiveness": 9,
+      "losses": {
+        "attacker": {
+          "axe": 100
+        },
+        "defender": {
+          "spear": 76
+        }
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "wall-effectiveness-50-rams-300-attacker-loses",
+      "note": "Wall effectiveness +50% with rams: the rams' damage is unchanged.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 300
+      },
+      "defender": {
+        "spear": 10000,
+        "sword": 10000
+      },
+      "wall": 20,
+      "wallEffectiveness": 50,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000,
+          "ram": 300
+        },
+        "defender": {
+          "spear": 4172,
+          "sword": 4172
+        }
+      },
+      "wallAfter": 14
+    },
+    {
+      "id": "wall-effectiveness-7-rams-300-attacker-wins",
+      "note": "Wall effectiveness +7%, attacker wins at wall 10 in battle.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 300
+      },
+      "defender": {
+        "spear": 1000
+      },
+      "wall": 20,
+      "wallEffectiveness": 7,
+      "losses": {
+        "attacker": {
+          "axe": 134,
+          "light": 67,
+          "ram": 7
+        },
+        "defender": {
+          "spear": 1000
+        }
+      },
+      "wallAfter": 0
+    },
+    {
+      "id": "wall-effectiveness-50-rams-300-attacker-wins",
+      "note": "Wall effectiveness +50%, attacker wins at wall 10 in battle.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000,
+        "ram": 300
+      },
+      "defender": {
+        "spear": 1000
+      },
+      "wall": 20,
+      "wallEffectiveness": 50,
+      "losses": {
+        "attacker": {
+          "axe": 161,
+          "light": 81,
+          "ram": 8
+        },
+        "defender": {
+          "spear": 1000
+        }
+      },
+      "wallAfter": 0
+    },
+    {
+      "id": "flag-defence-10-small",
+      "note": "Defence flag +10%: it boosts the troops only, not the wall's base defence.",
+      "attacker": {
+        "axe": 100
+      },
+      "defender": {
+        "spear": 200
+      },
+      "wall": 20,
+      "flag": 10,
+      "losses": {
+        "attacker": {
+          "axe": 100
+        },
+        "defender": {
+          "spear": 73
+        }
+      },
+      "wallAfter": 20
+    },
+    {
+      "id": "flag-defence-10-big",
+      "note": "Defence flag +10% against a large defence.",
+      "attacker": {
+        "axe": 6000,
+        "light": 3000
+      },
+      "defender": {
+        "spear": 10000,
+        "sword": 10000
+      },
+      "wall": 20,
+      "flag": 10,
+      "losses": {
+        "attacker": {
+          "axe": 6000,
+          "light": 3000
+        },
+        "defender": {
+          "spear": 2591,
+          "sword": 2591
         }
       },
       "wallAfter": 20

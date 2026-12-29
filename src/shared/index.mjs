@@ -6,7 +6,7 @@ export { getGameData, getCurrentVillage, getWorld } from './game-data.mjs';
 export { parseCoordinates, parseLastCoordinates, parseCoordinateList, fieldDistance, travelMinutes, formatDuration } from './coordinates.mjs';
 export { parseWorldXml, fetchWorldData, createWorldDataLoader, describeWorld } from './world-config.mjs';
 export { BUILDINGS, RESOURCE_BUILDINGS, buildingName, minimumLevel, isCatapultTarget } from './buildings.mjs';
-export { parseReport, parseSpyBuildings, parseUnitTable, parseUnitLosses, parseReportMorale, getReportId } from './report.mjs';
+export { parseReport, parseSpyBuildings, parseUnitTable, parseUnitLosses, parseReportMorale, parseReportBuffs, getReportId } from './report.mjs';
 export { parseVillageAnchor } from './village-anchor.mjs';
 export { parseBandLimits, isValidBandLimits, formatBandLimits, deriveBandLimits, isValidMaxDistance, parseMaxDistance, distanceBand, bandColor, gradientColor, relativePosition, bandLabel, MAX_BAND_LIMITS } from './distance-bands.mjs';
 export { readIncomingCommands, readWatchtowerIntel, commandIconName, commandKind, parseClockTime, parseCountdown, addArrivalTimes, incomingColumns, isIncomingsPage, ATTACK_SIZES, INCOMINGS_SCREEN, INCOMINGS_MODE, INCOMINGS_TABLE_ID } from './incomings.mjs';
@@ -23,5 +23,6 @@ export { clearRelicActionHash, confirmEquipRelic, confirmRemoveRelic, readGameRe
 export { MAP_SCREEN, addMapOverlay, fieldsInRange, focusMap } from './map-overlay.mjs';
 export { gameMap, gameRelicSystem } from './game-globals.mjs';
 export { UNIT_TYPES, LUCK_RANGE, MORALE_RANGE, WALL_BASE_DEFENCE, wallBaseDefence, ramPower, wallInBattle, simulateBattle, nukesToClear } from './battle-sim.mjs';
-export { VILLAGE_OVERVIEW_SCREEN, UNIT_GROUPS, readVillageUnits } from './village-overview.mjs';
+export { VILLAGE_OVERVIEW_SCREEN, UNIT_GROUPS, readVillageUnits, readVillageBuffs } from './village-overview.mjs';
+export { BUFF_UNIT_NAMES, parseBuffLine, defenceBuffs } from './buffs.mjs';
 export { UNIT_LABELS, unitLabel, formatUnits, listUnits } from './units.mjs';

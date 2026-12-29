@@ -39,6 +39,7 @@ test('on the village overview it counts the troops in the village and the wall f
   assert.equal(source.units.heavy, 7775);
   assert.equal(source.wall, 20);
   assert.equal(source.morale, 100);
+  assert.deepEqual(source.buffs, { units: { spear: 43, sword: 30 }, wallEffectiveness: 9 });
 });
 
 test('on a report it counts the defending troops left after the losses and the scouted wall', () => {
@@ -48,6 +49,7 @@ test('on a report it counts the defending troops left after the losses and the s
   assert.deepEqual(Object.fromEntries(Object.entries(source.units).filter(([, count]) => count > 0)), { spear: 1869, sword: 1850, heavy: 254, ram: 25, catapult: 500 });
   assert.equal(source.wall, 20);
   assert.equal(source.morale, 48, 'the report\'s morale');
+  assert.deepEqual(source.buffs, { units: { spear: 5, sword: 5, heavy: 10 }, wallEffectiveness: 0 });
 });
 
 test('subtracts the losses on a battle report and leaves the wall empty when it was not scouted', () => {
@@ -68,7 +70,7 @@ test('from any other page it opens the village overview', async () => {
   const window = gamePage({ screen: 'map' });
   let opened = null;
   window.location.assign = (url) => { opened = url; };
-  assert.equal(await runNukesToClear(window, { loadUnits: () => assert.fail('No stats needed') }), null);
+  assert.equal(await runNukesToClear(window, { loadUnits: () => assert.fail('No stats needed'), loadConfig: () => assert.fail('No config needed') }), null);
   assert.equal(opened, 'https://world.example/game.php?village=2116&screen=overview');
 });
 
@@ -139,11 +141,11 @@ test('saves the nuke for the world and offers only units with attack', () => {
 
 test('runs end to end on the village overview with the world stats it loads', async () => {
   const window = gamePage({ screen: 'overview', html: overview });
-  const counter = await runNukesToClear(window, { loadUnits: async () => unitStats });
+  const counter = await runNukesToClear(window, { loadUnits: async () => unitStats, loadConfig: async () => ({}) });
   assert.ok(window.document.getElementById('nukes-to-clear'));
   assert.equal(counter.count.result, 'cleared');
   assert.ok(counter.count.clearedBy > 1);
-  await assert.rejects(runNukesToClear(window, { loadUnits: async () => unitStats }), /already open/);
+  await assert.rejects(runNukesToClear(window, { loadUnits: async () => unitStats, loadConfig: async () => ({}) }), /already open/);
 });
 
 test('with Boost wall every nuke meets wall 20: your example stack then takes 8 nukes', () => {
@@ -188,4 +190,43 @@ test('starts with the morale of the source, recounts when it changes and refuses
   form.elements.morale.value = '0';
   assert.equal(counter.update(), null);
   assert.match(counter.element.querySelector('[data-headline]').textContent, /Enter morale from 1% to 100%/);
+});
+
+test('with Night bonus the defence is multiplied by the world\'s factor, so more nukes are needed', () => {
+  const window = new Window();
+  const night = { active: true, startHour: 0, endHour: 8, defenceFactor: 2 };
+  const counter = mountNukesToClear(window.document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: 20 }, unitStats, night, settings: memorySettings() });
+  const form = counter.element.querySelector('form');
+  const nightLabel = form.elements.night.closest('label');
+  assert.equal(nightLabel.textContent.trim(), 'Night bonus');
+  assert.equal(nightLabel.title, 'Defence ×2 for every nuke');
+  assert.equal(nightLabel.previousElementSibling, form.elements.boostWall.closest('label'), 'next to Boost wall');
+  assert.equal(form.elements.boostWall.closest('label').title, 'Wall level 20 for every nuke');
+  assert.equal(counter.count.clearedBy, 6, 'off to start with');
+  form.elements.night.checked = true;
+  const atNight = counter.update();
+  assert.ok(atNight.clearedBy > 6, `${atNight.clearedBy} nukes at night`);
+  const noNight = mountNukesToClear(new Window().document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: 20 }, unitStats, settings: memorySettings() });
+  assert.equal(noNight.element.querySelector('form').elements.night, undefined, 'no box on a world without a night bonus');
+});
+
+test('fills in the defence buffs from the page; each one makes the village take more nukes', () => {
+  const window = new Window();
+  const buffs = { units: { spear: 43, sword: 30 }, wallEffectiveness: 9 };
+  const counter = mountNukesToClear(window.document, { source: { title: 'Test', note: 'Note.', units: STACK, wall: 20, buffs }, unitStats, settings: memorySettings() });
+  const form = counter.element.querySelector('form');
+  assert.equal(form.elements['buff-spear'].value, '43');
+  assert.equal(form.elements['buff-sword'].value, '30');
+  assert.equal(form.elements['buff-heavy'].value, '0');
+  assert.equal(form.elements.wallEffectiveness.value, '9');
+  assert.equal(form.elements.flag.value, '0');
+  const buffed = counter.count.clearedBy;
+  assert.ok(buffed > 6, `${buffed} nukes with the buffs`);
+  form.elements.flag.value = '10';
+  assert.ok(counter.update().clearedBy >= buffed, 'a flag adds defence');
+  for (const name of ['buff-spear', 'buff-sword', 'wallEffectiveness', 'flag']) form.elements[name].value = '0';
+  assert.equal(counter.update().clearedBy, 6, 'no buffs: your example stack again');
+  form.elements.flag.value = '-150';
+  assert.equal(counter.update(), null);
+  assert.match(counter.element.querySelector('[data-headline]').textContent, /Enter each buff as a percent/);
 });

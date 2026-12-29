@@ -31,7 +31,7 @@ test('lists every script with a quickbar code pointing at this site', async () =
   assert.deepEqual(SCRIPTS.map((script) => script.id), ['farm-shaper', 'support-distance', 'watchtower-highlight', 'incoming-tagger', 'relic-planner', 'village-renamer', 'nukes-to-clear']);
   const nukes = window.document.getElementById('nukes-to-clear');
   assert.match(nukes.querySelector('.badge-safe').textContent, /Does not change/);
-  for (const label of ['Units', 'Wall', 'Nuke', 'Save nuke', 'Boost wall (level 20 for every nuke)', 'Verbose']) assert.ok(nukes.querySelector('.steps').textContent.includes(label), label);
+  for (const label of ['Units', 'Wall', 'Nuke', 'Save nuke', 'Boost wall', 'Night bonus', 'Defence buffs', 'Wall effectiveness', 'Flag', 'Verbose']) assert.ok(nukes.querySelector('.steps').textContent.includes(label), label);
   const support = window.document.getElementById('support-distance');
   assert.match(support.querySelector('input').value, /js\/scripts\/support-distance\/support-distance\.js/);
   assert.match(support.querySelector('.badge-safe').textContent, /Does not change/);

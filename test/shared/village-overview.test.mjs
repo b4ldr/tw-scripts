@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
-import { readVillageUnits } from '../../src/shared/village-overview.mjs';
+import { readVillageBuffs, readVillageUnits } from '../../src/shared/village-overview.mjs';
 
 const fixture = await readFile(new URL('../fixtures/shared/village-overview.html', import.meta.url), 'utf8');
 
@@ -30,4 +30,9 @@ test('reads the other groups of the widget', () => {
 test('returns null without the Units widget and refuses unknown groups', () => {
   assert.equal(readVillageUnits(overviewPage('<p>No widget</p>')), null);
   assert.throws(() => readVillageUnits(overviewPage(), 'everyone'), /Unknown unit group/);
+});
+
+test('reads the defence buffs from the Active effects widget', () => {
+  assert.deepEqual(readVillageBuffs(overviewPage()), { units: { spear: 43, sword: 30 }, wallEffectiveness: 9 });
+  assert.equal(readVillageBuffs(overviewPage('<p>No widgets</p>')), null);
 });

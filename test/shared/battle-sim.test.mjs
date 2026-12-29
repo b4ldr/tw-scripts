@@ -16,7 +16,8 @@ const attackerWon = (battle) => JSON.stringify(battle.losses.attacker) !== JSON.
 
 for (const battle of cases.battles) {
   test(`matches the game's simulator: ${battle.id}`, () => {
-    const result = simulateBattle(battle.attacker, battle.defender, { wall: battle.wall, luck: battle.luck ?? 0, morale: battle.morale ?? 100, unitStats });
+    const buffs = { flag: battle.flag ?? 0, wallEffectiveness: battle.wallEffectiveness ?? 0 };
+    const result = simulateBattle(battle.attacker, battle.defender, { wall: battle.wall, luck: battle.luck ?? 0, morale: battle.morale ?? 100, buffs, unitStats });
     assert.equal(result.winner, attackerWon(battle) ? 'attacker' : 'defender');
     assert.deepEqual(result.losses.attacker, { ...battle.attacker, ...battle.losses.attacker });
     assert.deepEqual(result.losses.defender, Object.fromEntries(Object.keys(battle.defender).map((unit) => [unit, battle.losses.defender[unit] ?? 0])));
@@ -90,4 +91,22 @@ test('keeps morale within 1% to 100%', () => {
   const nuke = { axe: 6000, light: 3000 };
   assert.deepEqual(simulateBattle(nuke, stack, { wall: 20, morale: 150, unitStats }).losses, simulateBattle(nuke, stack, { wall: 20, unitStats }).losses);
   assert.ok(nukesToClear(stack, { ...nuke, ram: 300 }, { wall: 20, morale: 50, unitStats }).clearedBy > nukesToClear(stack, { ...nuke, ram: 300 }, { wall: 20, unitStats }).clearedBy);
+});
+
+test('the night factor multiplies the whole defence', () => {
+  const day = simulateBattle({ axe: 6000 }, { spear: 5000 }, { wall: 10, unitStats });
+  const night = simulateBattle({ axe: 6000 }, { spear: 5000 }, { wall: 10, nightFactor: 2, unitStats });
+  assert.equal(night.defence, day.defence * 2);
+  assert.equal(night.attack, day.attack);
+  assert.throws(() => simulateBattle({ axe: 1 }, {}, { nightFactor: 0.5, unitStats }), /night factor/);
+});
+
+test('a unit defence buff boosts that unit\'s defence against every type of attack', () => {
+  const plain = simulateBattle({ axe: 6000, light: 3000 }, { spear: 10000, sword: 10000 }, { wall: 20, unitStats });
+  const asStats = { ...unitStats, spear: { ...unitStats.spear, defense: 15 * 1.43, defense_cavalry: 45 * 1.43, defense_archer: 20 * 1.43 } };
+  const same = simulateBattle({ axe: 6000, light: 3000 }, { spear: 10000, sword: 10000 }, { wall: 20, unitStats: asStats });
+  const buffed = simulateBattle({ axe: 6000, light: 3000 }, { spear: 10000, sword: 10000 }, { wall: 20, buffs: { units: { spear: 43 } }, unitStats });
+  assert.ok(buffed.defence > plain.defence);
+  assert.ok(Math.abs(buffed.defence - same.defence) < 1e-6, 'the same as buffed unit stats');
+  assert.throws(() => simulateBattle({ axe: 1 }, {}, { buffs: { flag: -150 }, unitStats }), /flag bonus/);
 });
