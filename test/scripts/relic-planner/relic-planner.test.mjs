@@ -194,3 +194,37 @@ test('buffs show the unit in bold and the buff plain', async () => {
   const cell = window.document.querySelector('[data-village] td:last-child');
   assert.equal(cell.innerHTML, '<strong>Axeman</strong>: +12% offense and defense power<br>+4% wood production');
 });
+
+test('Active group plans for the group active in the game, with relics placed in any of your villages', async () => {
+  const { window, requests } = open();
+  window.game_data.group_id = '26642';
+  const inGroup = villages.filter((village, index) => index % 4 === 0);
+  const send = async (url, options) => {
+    const body = String(options.body);
+    requests.push({ url, method: options.method, body });
+    return { ok: true, json: async () => groupResponse(body === 'group_id=0' ? villages : inGroup, '26642') };
+  };
+  const panel = mountRelicPlanner({ window, send });
+  const document = window.document;
+  const mode = document.querySelector('[data-mode]');
+  assert.deepEqual([...mode.options].map((option) => option.textContent), ['All villages', 'Active group', 'Coordinates']);
+  mode.value = 'group';
+  mode.dispatchEvent(new window.Event('change'));
+  await panel.plan();
+  assert.deepEqual(requests.map((request) => request.body).sort(), ['group_id=0', 'group_id=26642']);
+  assert.match(document.querySelector('[data-summary]').textContent, new RegExp(`Target villages: ${inGroup.length}\\.`));
+  await panel.plan();
+  assert.equal(requests.length, 2, 'each group is loaded once per run');
+});
+
+test('Active group with no group active plans for all villages and says so', async () => {
+  const { window, send, requests } = open();
+  const panel = mountRelicPlanner({ window, send });
+  const mode = window.document.querySelector('[data-mode]');
+  mode.value = 'group';
+  mode.dispatchEvent(new window.Event('change'));
+  await panel.plan();
+  assert.equal(requests.length, 1);
+  assert.match(window.document.querySelector('[data-warnings]').textContent, /No group is active in the game/);
+  assert.match(window.document.querySelector('[data-summary]').textContent, new RegExp(`Target villages: ${villages.length}\\.`));
+});

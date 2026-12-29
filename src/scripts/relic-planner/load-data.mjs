@@ -3,27 +3,40 @@ import { parseRelicInventory, readRelicStatCatalogue } from '../../shared/relics
 import { ALL_GROUP_ID, fetchGroupVillages } from '../../shared/village-groups.mjs';
 
 // The relics and stat list come from the relics page itself (no request). Your villages come from one
-// POST for group 0 (all villages), loaded once per run.
+// POST for group 0 (all villages), plus one for the active group in Active group mode, each loaded once per run.
 export function readRelicsPage(document) {
   return { relics: parseRelicInventory(document), catalogue: readRelicStatCatalogue(document) };
 }
 
 export function createVillageLoader({ send, document, villageId, waitForSlot = async () => {} }) {
-  let pending = null;
-  return {
-    allVillages() {
-      pending ??= (async () => {
+  const pending = new Map();
+  const groupVillages = (groupId) => {
+    const id = String(groupId);
+    if (!pending.has(id)) {
+      pending.set(id, (async () => {
         await waitForSlot();
-        const villages = await fetchGroupVillages({ send, document, villageId, groupId: ALL_GROUP_ID });
-        if (villages.length === 0) throw new Error('No villages were found in your village list.');
-        return villages;
+        return fetchGroupVillages({ send, document, villageId, groupId: id });
       })().catch((error) => {
-        pending = null;
+        pending.delete(id);
         throw error;
-      });
-      return pending;
+      }));
+    }
+    return pending.get(id);
+  };
+  return {
+    groupVillages,
+    async allVillages() {
+      const villages = await groupVillages(ALL_GROUP_ID);
+      if (villages.length === 0) throw new Error('No villages were found in your village list.');
+      return villages;
     },
   };
+}
+
+// Active group mode: your villages in the group, as the same objects as in the full list.
+export function targetsFromGroup(groupVillages, villages) {
+  const byId = new Map(villages.map((village) => [village.id, village]));
+  return groupVillages.map((village) => byId.get(village.id)).filter(Boolean);
 }
 
 // Coordinates mode: your villages at the pasted coordinates. Relics buff only your own villages, so the

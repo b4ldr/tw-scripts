@@ -5,13 +5,15 @@ import { readRelicActionHash } from '../../shared/relic-actions.mjs';
 import { createRequestThrottle } from '../../shared/request-throttle.mjs';
 import { notifyTribalWarsUI } from '../../shared/tribal-wars-ui.mjs';
 import { applyRelicChange } from './apply-change.mjs';
-import { createVillageLoader, readRelicsPage, targetsFromCoordinates } from './load-data.mjs';
+import { activeGroupId, ALL_GROUP_ID } from '../../shared/village-groups.mjs';
+import { createVillageLoader, readRelicsPage, targetsFromCoordinates, targetsFromGroup } from './load-data.mjs';
 import { createSettingsStore, mountPlannerPanel } from './planner-panel.mjs';
 import { planRelics } from './placement.mjs';
 import { renderPlan } from './table-view.mjs';
 
 // Mounts the planner on the relics page (Inventory tab). Reads the relics from the page; one request
-// for your village list (POST load_villages_from_group, group 0) on the first Plan. Nothing is equipped.
+// for your village list (POST load_villages_from_group, group 0) on the first Plan, and one for the group
+// active in the game (game_data.group_id) in Active group mode. Hosts can be any of your villages.
 export function mountRelicPlanner({ window, document = window.document, send, storage = window.localStorage, gameData = getGameData(window), now = () => window.performance?.now?.() ?? Date.now() }) {
   const { relics, catalogue } = readRelicsPage(document);
   const anchor = document.getElementById('page_inventory') ?? document.getElementById('relics_container');
@@ -33,6 +35,14 @@ export function mountRelicPlanner({ window, document = window.document, send, st
       const villages = await villageLoader.allVillages();
       const extraWarnings = [...goalWarnings];
       let targets = villages;
+      if (settings.mode === 'group') {
+        const groupId = activeGroupId(gameData);
+        if (groupId === ALL_GROUP_ID) extraWarnings.push('No group is active in the game (it shows all villages), so all your villages are planned for.');
+        else {
+          targets = targetsFromGroup(await villageLoader.groupVillages(groupId), villages);
+          if (targets.length === 0) throw new Error('The group active in the game has no villages. Pick another group in the game, reload this page and run the script again.');
+        }
+      }
       if (settings.mode === 'coordinates') {
         const result = targetsFromCoordinates(settings.coordinates, villages);
         targets = result.targets;
