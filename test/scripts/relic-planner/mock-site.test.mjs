@@ -91,3 +91,22 @@ test('without confirming, nothing is sent', () => {
   window.document.getElementById('mock-run').click();
   assert.deepEqual(mock.requests, []);
 });
+
+test('the mock map fetches the saved relics page from the fake game and draws the plan', async () => {
+  const { mountRelicPlannerMapMock } = await import('../../../test-site/relic-planner-mock.mjs');
+  const window = open('http://127.0.0.1:8000/test-site/relic-planner-test.html?view=map');
+  window.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (target, key) => (typeof key === 'string' && /Rect|Text/.test(key) ? () => {} : target[key]), set: (target, key, value) => { target[key] = value; return true; } });
+  const mock = mountRelicPlannerMapMock(window, { fixture });
+  const document = window.document;
+  assert.ok(document.querySelectorAll('#map .mock-map-village').length > 0, 'villages are on the mock map');
+  document.getElementById('mock-run').click();
+  document.querySelector('[data-plan]').click();
+  // The two requests are spaced 300 ms apart.
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  assert.deepEqual(mock.requests.map((request) => request.method), ['GET', 'POST']);
+  assert.ok(document.querySelectorAll('[data-legend] li').length > 0);
+  assert.ok(document.querySelectorAll('#map canvas.tw-overlay-relic-planner').length > 0);
+  document.querySelector('[data-move="5,0"]').click();
+  assert.equal(document.getElementById('mock-center').textContent, '505|500');
+  assert.ok(document.querySelectorAll('#map canvas.tw-overlay-relic-planner').length > 0, 'the overlay is redrawn as the map moves');
+});

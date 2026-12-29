@@ -228,3 +228,44 @@ test('Active group with no group active plans for all villages and says so', asy
   assert.match(window.document.querySelector('[data-warnings]').textContent, /No group is active in the game/);
   assert.match(window.document.querySelector('[data-summary]').textContent, new RegExp(`Target villages: ${villages.length}\\.`));
 });
+
+test('on the map it fetches the relics page once, draws the plan and centres the map from the legend', async () => {
+  const { mockTwMap } = await import('../../../test-site/relic-planner-mock.mjs');
+  const { mountRelicPlannerOnMap } = await import('../../../src/scripts/relic-planner/relic-planner.mjs');
+  const window = new Window({ url: 'https://en158.example/game.php?village=1234&screen=map' });
+  window.document.body.innerHTML = '<div id="map_whole"><div id="map"></div></div>';
+  window.game_data = { world: 'en158', player: { id: 1000001 }, village: { id: 1234 }, group_id: '0', units: ['spear', 'axe', 'light', 'ram', 'catapult'] };
+  const drawn = [];
+  window.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (target, key) => (key === 'fillText' ? (text) => drawn.push(text) : typeof key === 'string' && /Rect/.test(key) ? () => {} : target[key]), set: (target, key, value) => { target[key] = value; return true; } });
+  const map = mockTwMap(window, window.document.getElementById('map'), villages);
+  const requests = [];
+  const send = async (url, options) => {
+    requests.push(`${options.method} ${url}`);
+    if (String(url).includes('screen=relic_system')) return { ok: true, text: async () => fixture };
+    return { ok: true, json: async () => groupResponse(villages) };
+  };
+  const panel = mountRelicPlannerOnMap({ window, send });
+  assert.ok(window.document.getElementById('relic-planner'), 'the panel sits above the map');
+  await panel.plan();
+  assert.deepEqual(requests, [
+    'GET https://en158.example/game.php?village=1234&mode=inventory&screen=relic_system',
+    'POST /game.php?village=1234&screen=groups&ajax=load_villages_from_group',
+  ]);
+  const items = [...window.document.querySelectorAll('[data-legend] li')];
+  assert.ok(items.length > 0 && items.length <= 10);
+  assert.ok(window.document.querySelectorAll('#map canvas.tw-overlay-relic-planner').length > 0, 'each sector gets the overlay');
+  items[0].querySelector('[data-focus]').click();
+  const [x, y] = items[0].querySelector('[data-focus]').dataset.focus.split('|').map(Number);
+  assert.deepEqual(map.center(), { x, y });
+  assert.ok(drawn.length > 0, 'numbers are drawn on the map');
+  await panel.plan();
+  assert.equal(requests.length, 2, 'the relics page and the village list are loaded once per run');
+});
+
+test('the quickbar link on the map shows the map view', () => {
+  const window = new Window({ url: 'https://en158.example/game.php?village=1234&screen=map' });
+  window.document.body.innerHTML = '<div id="map_whole"><div id="map"></div></div>';
+  window.game_data = { world: 'en158', village: { id: 1234 }, units: [] };
+  window.TWMap = { mapHandler: { spawnSector() {} }, map: { pixelByCoord: () => [0, 0], sectorSize: 5 } };
+  assert.ok(runRelicPlanner(window).panel);
+});

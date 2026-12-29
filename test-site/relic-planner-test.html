@@ -23,21 +23,29 @@
     .relic-quality-renowned { color: #b4573b; }
     #page_inventory select, #page_inventory .relic-controls { display: none; }
     #mock-error { color: #8d2418; font-weight: bold; }
+    .mock-views a { color: #f4e4bc; margin-right: 10px; }
+    .mock-views a[aria-current] { font-weight: bold; text-decoration: none; }
+    .mock-map { position: relative; width: 795px; height: 418px; overflow: hidden; background: #8fae5b; border: 1px solid #5c4024; }
+    .mock-map-sector { position: absolute; box-sizing: border-box; border: 1px dashed rgba(0, 0, 0, 0.12); background-image: linear-gradient(rgba(0, 0, 0, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 0, 0, 0.06) 1px, transparent 1px); background-size: 53px 38px; }
+    .mock-map-village { width: 53px; height: 38px; box-sizing: border-box; padding-top: 22px; font-size: 10px; text-align: center; color: #281e14; background: radial-gradient(circle at 50% 35%, #a0522d 0 9px, transparent 10px); }
+    .mock-arrows button { min-width: 2em; }
   </style>
 </head>
 <body>
-  <header><h1>Relic Planner: mock game</h1><a href="../" style="color:#f4e4bc;margin-left:auto">All scripts</a></header>
+  <header><h1>Relic Planner: mock game</h1><nav class="mock-views"><a href="?" data-view="relics">Relics page</a><a href="?view=map" data-view="map">Map</a></nav><a href="../" style="color:#f4e4bc;margin-left:auto">All scripts</a></header>
   <main>
-    <p>Simulated page only: nothing is sent to Tribal Wars. The relics are from a saved inventory; the villages are made up.</p>
+    <p>Simulated pages only: nothing is sent to Tribal Wars. The relics are from a saved inventory; the villages are made up. Switch between the relics page and the map at the top.</p>
     <p id="mock-error" role="alert" hidden></p>
     <div id="mock-page"></div>
   </main>
   <script type="module">
-    import { mountRelicPlannerMock } from './relic-planner-mock.mjs';
+    import { mountRelicPlannerMapMock, mountRelicPlannerMock } from './relic-planner-mock.mjs';
+    const view = new URLSearchParams(location.search).get('view') === 'map' ? 'map' : 'relics';
+    document.querySelector(`[data-view="${view}"]`).setAttribute('aria-current', 'page');
     try {
       const response = await fetch('../test/fixtures/relic-planner/relic_inventory.html');
       if (!response.ok) throw new Error('Could not load the sample page. Locally, start the server from the repository root.');
-      mountRelicPlannerMock(window, { fixture: await response.text() });
+      (view === 'map' ? mountRelicPlannerMapMock : mountRelicPlannerMock)(window, { fixture: await response.text() });
       document.getElementById('mock-content').addEventListener('click', (event) => {
         // Village links point at the game; on the mock page they go nowhere.
         if (event.target.closest('a[href]')) event.preventDefault();
