@@ -1,3 +1,4 @@
+import { gameMap } from '../../shared/game-globals.mjs';
 import { getGameData, getWorld } from '../../shared/game-data.mjs';
 import { getGameScreenUrl, isGameScreen } from '../../shared/game-page.mjs';
 import { MAP_SCREEN, addMapOverlay, focusMap } from '../../shared/map-overlay.mjs';
@@ -86,7 +87,7 @@ export function mountRelicPlanner({ window, send, ...options }) {
 export function mountRelicPlannerOnMap({ window, send, ...options }) {
   const { document, storage, gameData, now } = dependencies(window, options);
   const anchor = document.getElementById('map_whole') ?? document.getElementById('map')?.parentElement ?? document.getElementById('content_value');
-  if (!anchor || !window.TWMap) throw new Error('The game map was not found on this page.');
+  if (!anchor || !gameMap(window)) throw new Error('The game map was not found on this page.');
   let loaded = null;
   let overlay = null;
   const mounted = mountPlanner({
@@ -99,7 +100,7 @@ export function mountRelicPlannerOnMap({ window, send, ...options }) {
       return loaded;
     },
     show: (plan, extraWarnings) => {
-      const marks = mapMarks(plan, window.TWMap.relics?.quality_info);
+      const marks = mapMarks(plan, gameMap(window).relics?.quality_info);
       overlay = addMapOverlay(window, { id: 'relic-planner', draw: (context, view) => drawMarks(context, marks, view) });
       return renderMapLegend(plan, marks, { location: window.location, extraWarnings });
     },

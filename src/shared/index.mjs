@@ -21,3 +21,4 @@ export { activeGroupId, parseGroupVillages, fetchGroupVillages, ALL_GROUP_ID } f
 export { createRequestThrottle } from './request-throttle.mjs';
 export { clearRelicActionHash, confirmEquipRelic, confirmRemoveRelic, readGameRelics, readRelicActionHash, relicActionHash } from './relic-actions.mjs';
 export { MAP_SCREEN, addMapOverlay, fieldsInRange, focusMap } from './map-overlay.mjs';
+export { gameMap, gameRelicSystem } from './game-globals.mjs';
