@@ -1,5 +1,9 @@
 name: Test and publish site
 
+# Publishes main (the latest, bleeding-edge scripts in js/) and, in stable/, the file of every stable release
+# (see APPROVAL.md): stable/<id>/<id>-<version>.js for each release, and stable/<id>/<id>.js for the approved
+# version in approvals.json. The Release workflow runs this after each release.
+
 on:
   push:
     branches: [main]
@@ -27,6 +31,21 @@ jobs:
       - run: npm test
       - name: Build site
         run: npm run build
+      - name: Add stable releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for tag in $(gh release list --limit 1000 --json tagName --jq '.[].tagName'); do
+            [[ $tag =~ ^([a-z0-9-]+)-v([0-9]+\.[0-9]+\.[0-9]+)$ ]] || continue
+            id=${BASH_REMATCH[1]}; version=${BASH_REMATCH[2]}
+            gh release download "$tag" --pattern "$id-$version.js" --dir "_site/stable/$id"
+          done
+          for id in $(jq -r 'keys[]' approvals.json); do
+            file="_site/stable/$id/$id-$(jq -r --arg id "$id" '.[$id].version' approvals.json).js"
+            if [ -f "$file" ]; then cp "$file" "_site/stable/$id/$id.js"; else echo "::warning::$file is not released: no stable/$id/$id.js"; fi
+          done
       - name: Upload site
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4

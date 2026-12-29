@@ -1,0 +1,52 @@
+# Releases and script approval
+
+Tribal Wars only allows scripts that the game has approved, and each new version needs approval again. So there are two channels:
+
+- **Latest:** GitHub Pages publishes `main` on every merge at `js/scripts/<id>/<id>.js`. This is bleeding edge: it is never submitted for approval.
+- **Stable:** a release freezes one version of one script at `stable/<id>/<id>-<version>.js`, a URL whose content never changes. That file is what you submit. Once it is approved, `stable/<id>/<id>.js` serves it, and it is the URL to give players.
+
+Each script is released and approved on its own, under its own version from `versions.json`. Only the scripts in `js/scripts/` are released. Each one bundles the shared code it uses, so the optional `js/shared/tribal-wars.js` is never submitted. `approvals.json` records the last approved version of each script.
+
+## Making a release
+
+Run **Actions → Release → Run workflow** on `main`. Leave **Script ids** empty to release every script whose current version has no release yet, or name some, for example `farm-shaper,relic-planner`. From a terminal: `gh workflow run release.yml -f scripts=farm-shaper`.
+
+For each script, the workflow:
+
+1. runs the tests and builds the script.
+2. creates the tag and GitHub Release `<id>-v<version>` (for example `farm-shaper-v0.5.5`), with the built file `<id>-<version>.js` (not minified) attached. The release notes are the submission text.
+3. opens an issue `Approve <Script> <version>`, labelled `script-approval`, with the text to submit: name, version, stable script URL and quickbar code, source link at the tag, description, where it runs, whether it changes game state, how to use it, and the commits since the last approved version. It closes the issue of any older release of the same script as superseded.
+4. redeploys Pages, which adds every release under `stable/`.
+
+A version is released once: running the workflow again skips scripts whose current version already has a release. To release a change, bump its version first (`npm run bump`, merged to `main` as usual).
+
+## Submitting it (unverified)
+
+According to [InnoGames support](https://support.innogames.com/kb/TribalWars/en_DK/6023), you submit a script, or a new version of one, in-game on the beta server **zz1**. The game then reviews it for legality, security and the game rules. These steps have not been checked against the live form yet. Correct them here after the first submission.
+
+1. Check the issue's script URL loads and its first line reads `// Version: <version>`. Pages can take a few minutes to deploy.
+2. Log in to zz1, open its script submission page and fill in the form from the issue. Attach the file from the release if the form asks for one.
+
+## Recording an approval
+
+1. Add the **`approved`** label to the script's issue.
+2. The **Script approval** workflow opens a pull request, `Record approval of <id> <version>`, that adds that version, its commit and today's date to `approvals.json`.
+3. Merge it. Pages redeploys, so `stable/<id>/<id>.js` now serves that version, and the workflow closes the issue.
+
+## One-time repository setup
+
+- **Settings → Actions → General → Workflow permissions:** tick **Allow GitHub Actions to create and approve pull requests**. Without it, the `approved` label step fails.
+- The Release workflow creates the `script-approval` and `approved` labels itself.
+- Pull requests opened by a workflow do not trigger other workflows, so the tests do not run on them. They change only `approvals.json`, and the tests run again after the merge.
+
+## Running it locally
+
+```sh
+npm run approval                                  # writes _approval/ (gitignored) for each script whose version is not approved
+npm run approval -- farm-shaper,relic-planner     # the same for the scripts named
+npm run approval -- --list                        # <id> <version> <tag> for every script
+npm run approval -- --mark farm-shaper            # records farm-shaper's current version, at HEAD, as approved
+npm run approval -- --mark farm-shaper@0.5.5@abc1234,relic-planner   # a given version and commit; several at once
+```
+
+`_approval/` holds `pending.json`, `summary.md`, and for each script `<id>/<id>-<version>.js` and `<id>/submission.md`. Commit `approvals.json` through a pull request, as for any other change.

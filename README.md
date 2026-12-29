@@ -27,6 +27,7 @@ Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance, Watchtower High
 - `site/`: the landing page.
 - `scripts/`: build tooling.
 - `.github/workflows/pages.yml`: tests, builds and publishes the site to GitHub Pages.
+- `.github/workflows/release.yml`, `.github/workflows/approval.yml`, `scripts/approval.mjs` and `approvals.json`: stable releases, their approval submissions and the approved versions (see [APPROVAL.md](APPROVAL.md)).
 - `_site/`: build output (not committed). `_site/js/scripts/<script-name>/<script-name>.js` holds each built script.
 
 Each village-renaming script is a self-contained classic JavaScript bundle. It includes the shared utilities it needs and does not require the shared bundle to be loaded first. The optional `js/shared/tribal-wars.js` bundle exposes reusable utilities as `TwScriptsCore`.
@@ -86,7 +87,7 @@ npm test
 
 ## Publishing
 
-The **Test and publish site** workflow runs the tests and builds the site on every push and pull request. Pushes to `main` (and manual runs) then deploy `_site/` to GitHub Pages. Built files are no longer committed. In the repository's **Settings → Pages**, set **Source** to **GitHub Actions** once.
+The **Test and publish site** workflow runs the tests and builds the site on every push and pull request. Pushes to `main` (and manual runs) then deploy `_site/` to GitHub Pages, so `js/` always holds the latest scripts. It also adds every stable release under `stable/` (see [Releases and script approval](#releases-and-script-approval)). Built files are no longer committed. In the repository's **Settings → Pages**, set **Source** to **GitHub Actions** once.
 
 The site root serves the landing page, `js/` the built scripts, and `test-site/` the mock pages, with the `src/` modules and `test/fixtures/` files they import.
 
@@ -107,6 +108,10 @@ npm run bump -- --major   # 0.5.0 -> 1.0.0
 ```
 
 It bumps only what changed. A script's fingerprint covers the `src/shared/` modules it imports, so changing a shared module bumps the shared bundle and every script that uses that module, and leaves the others alone. An unchanged version therefore means an unchanged script. A new script starts at 0.1.0. The tests fail while any version is out of date, so a change can't be published without a bump. Commit `versions.json` with the change. To check for a cached copy, compare the first line of the loaded script with the published file.
+
+## Releases and script approval
+
+Each script version has to be approved by the game before it may be used. `js/` on the site follows `main` (bleeding edge). The **Release** workflow (run by hand) freezes a script's current version as the GitHub Release `<id>-v<version>`, served at `stable/<id>/<id>-<version>.js`, and opens an issue with the text to submit in the game. Once it is approved, `stable/<id>/<id>.js` serves it. [APPROVAL.md](APPROVAL.md) describes the whole process.
 
 ## Nukes to Clear
 
