@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createJsonStore } from '../../src/shared/json-store.mjs';
-import { fieldDistance, formatDuration, parseCoordinates, parseLastCoordinates, travelMinutes } from '../../src/shared/coordinates.mjs';
+import { fieldDistance, formatDuration, parseCoordinateList, parseCoordinates, parseLastCoordinates, travelMinutes } from '../../src/shared/coordinates.mjs';
 import { isCatapultTarget, minimumLevel } from '../../src/shared/buildings.mjs';
 import { getCurrentVillage, getWorld } from '../../src/shared/game-data.mjs';
 import { escapeHtml } from '../../src/shared/tribal-wars-ui.mjs';
@@ -43,6 +43,12 @@ test('coordinates are parsed, measured and formatted', () => {
   assert.equal(parseCoordinates('none'), null);
   assert.equal(fieldDistance({ x: 0, y: 0 }, { x: 3, y: 4 }), 5);
   assert.equal(formatDuration(travelMinutes({ x: 0, y: 0 }, { x: 3, y: 4 }, 30)), '2:30:00');
+});
+
+test('coordinate lists keep order, drop repeats and ignore separators', () => {
+  assert.deepEqual(parseCoordinateList('500|500 501|499\n500|500, 012|034').map((point) => point.coord), ['500|500', '501|499', '12|34']);
+  assert.deepEqual(parseCoordinateList(''), []);
+  assert.deepEqual(parseCoordinateList(null), []);
 });
 
 test('building rules respect world minimums and untargetable buildings', () => {

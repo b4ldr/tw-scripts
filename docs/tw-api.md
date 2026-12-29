@@ -1,0 +1,82 @@
+# Tribal Wars data sources
+
+InnoGames publishes no API guide for Tribal Wars, so this is our own reference. It lists the data sources we have confirmed, how to call them, what they return, the fixture that shows it, and what is still unverified. Check here before parsing game HTML, and add a source here when you confirm a new one.
+
+Rules (see `CLAUDE.md`): read-only requests only, to the game's own server, a few a run, spaced (`src/shared/request-throttle.mjs`) and cached where the data rarely changes. Anything that changes game state needs its own click.
+
+## `game_data` (page global)
+
+Present on every game page. Read it through `src/shared/game-data.mjs`.
+
+| Field | Meaning |
+|---|---|
+| `world` | World id, for example `en158`. Use it to namespace stored settings. |
+| `screen`, `mode` | The current screen and mode (also in the URL). |
+| `player.id`, `player.name` | You. |
+| `village.id`, `village.x`, `village.y` | The current village. |
+| `group_id` | The village group active in the game (`'0'` = all villages). |
+| `units` | The world's units, for example `['spear', 'sword', 'axe', 'archer', …]`. `archer` and `marcher` appear only on archer worlds, so this replaces a `get_unit_info` request when you only need to know which units exist. |
+
+## `interface.php` (public world settings)
+
+GET `/interface.php?func=<name>`, XML, no login needed. Loaded and cached for 7 days per world by `src/shared/world-config.mjs`.
+
+| `func` | Returns |
+|---|---|
+| `get_config` | World settings: speed, unit speed, archers, paladin, night bonus (`night.active`, `start_hour`, `end_hour`, `def_factor`), … |
+| `get_unit_info` | Per unit: build time, pop, speed, attack, defence values, carry. |
+| `get_building_info` | Per building: max level, costs, build time factors. |
+
+## World-data files
+
+GET `/map/village.txt`, `/map/player.txt`, `/map/ally.txt`: CSV of every village, player and tribe on the world, updated about hourly. Not used by any script yet; cache them if you do.
+
+## Relics page: inventory JSON
+
+GET `game.php?village=<id>&screen=relic_system` (Inventory is the default tab; `mode=inventory` also works). Read it through `src/shared/relics.mjs`.
+
+The page calls `RelicSystem.Inventory.init(relics, villageId, true, 100, …)` in an inline script. `relics` is a JSON array with **every** relic you own (the grid pages it in the browser, 24 a page); `100` is the inventory limit. Each relic:
+
+| Field | Meaning |
+|---|---|
+| `id`, `name`, `type`, `type_name` | For example `1`, `"Superior Backpack"`, `"backpack"`. |
+| `quality`, `quality_name`, `quality_rank` | `shoddy`/`polished`/`refined`/`superior`/`renowned` (shown as Shoddy, Sturdy, Enhanced, Superior, Renowned). |
+| `range` | Fields it covers (2, 2, 3, 3, 4 by quality). |
+| `main_stat` | `{ type, effect_type, name }`, for example `"-8% Barracks Recruit Costs"`. It has **no stat id**: match its text, with the number replaced by `x`, to the stat list below. |
+| `sub_stats` | Two `{ id, effect_type, name, perfect }`. `id` matches the stat list (`s:<id>`). A perfect sub-stat has a doubled value. |
+| `village_id` | Host village, or null in the inventory. |
+| `equipped_at` | When you equipped it; null for a relic captured with a village. |
+| `remaining_removal_cooldown` | Set during the 24-hour cooldown after equipping. |
+| `inactive_until` | Set while the relic gives no buff (after a conquest, or equipped in a village with loyalty below 100). |
+| `locked_state` | Set when it can't be removed (village loyalty below 100). |
+| `trade_offer_id` | Set while it is offered for trade. |
+
+Also on the page: `RelicSystem.removal_cooldown = 86400 * 1000` and `RelicSystem.cooldown_reduction`.
+
+**Stat list:** `#inventory_filter_slot1`, optgroup "Sub-Stat": `<option value="s:<id>">Axeman: +x% offense and defense power</option>`. en158 has 38 stats and no archer stats. Ids or labels differ between worlds (en159 labelled `s:26` "Mounted archer: attack power"), so match on the label text. Only English labels have been seen.
+
+Fixtures: `test/fixtures/relic-planner/relic_inventory.html` (Inventory tab, 99 relics), `relic_overview.html` (the overview tab with the 10 relic slots).
+
+## Village groups
+
+**Group list.** `game.php?village=<id>&screen=groups&ajax=load_group_menu` returns `{ result: [{ type, group_id, name, group, link }], village_id, group_id }`, where `type` is `group_all` (`group_id` `0`), `group_static`, `group_dynamic` (with `group.filters`) or `separator`. Fixture: `load_group_menu.json`. Not used by any script yet.
+
+**Villages of a group.** POST `game.php?village=<id>&screen=groups&ajax=load_villages_from_group` (the page's `#show_groups_villages_link` holds the URL). Group `0` is all your villages. It returns JSON `{ response: { html }, game_data }`. `html` holds one row per village: `a.select-village[data-village-id][data-group-id]` with the village name, and a cell with `x|y`. Some of your own villages keep a default name such as "Barbarian village", so don't filter by name. Read it through `src/shared/village-groups.mjs`. Fixture: `load_villages_from_group.json`.
+
+- Confirmed: the method (POST) and the response layout.
+- **Unverified:** the body. We send `group_id=<id>` (with the CSRF token added by `src/shared/game-request.mjs`).
+
+## Map settings
+
+On `screen=map`, inline script lines set:
+
+- `TWMap.tileSize = [53, 38]`: field size in pixels.
+- `TWMap.size`, `TWMap.con.CON_COUNT`, `TWMap.con.SEC_COUNT`: map and sector layout.
+- `TWMap.sectorPrefech = [{ x, y, tiles, data: { villages, players, allies } }]`: the first sectors. `villages[xOffset][yOffset] = [id, image, name or 0, points, ownerId, …]`.
+- `TWMap.relics.quality_info = { shoddy: { range: 2, color: [65, 65, 65] }, … }`: the game's own range and colour per quality (2, 2, 3, 3, 4).
+
+Fixture: `test/fixtures/relic-planner/map_config.html` (config lines as served; made-up villages). **Unverified:** how coordinates map to pixels and how to hook into sector redraws (both live in the game's `map.js`).
+
+## Game actions (change state: one click each)
+
+- POST `game.php?village=<id>&screen=info_command&ajaxaction=edit_other_comment&id=<command>`: rename an incoming command (`src/shared/command-rename.mjs`).

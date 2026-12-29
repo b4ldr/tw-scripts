@@ -13,6 +13,7 @@ export const SCRIPT_ENTRIES = {
   'watchtower-highlight': 'src/scripts/watchtower-highlight/entry.mjs',
   'incoming-tagger': 'src/scripts/incoming-tagger/entry.mjs',
   'village-renamer': 'src/scripts/village-renamer/entry.mjs',
+  'relic-planner': 'src/scripts/relic-planner/entry.mjs',
 };
 
 // The optional shared library, built to js/shared/tribal-wars.js and exposed as `TwScriptsCore`.

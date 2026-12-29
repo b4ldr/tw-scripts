@@ -1,6 +1,6 @@
 # Tribal Wars Scripts
 
-Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance, Watchtower Highlight, Incoming Tagger and Village Renamer. The published site at https://b4ldr.github.io/tw-scripts/ lists each script with a **Copy** button for its quickbar code and links to mock test pages that never contact the game.
+Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance, Watchtower Highlight, Incoming Tagger, Relic Planner and Village Renamer. The published site at https://b4ldr.github.io/tw-scripts/ lists each script with a **Copy** button for its quickbar code and links to mock test pages that never contact the game.
 
 ## Project layout
 
@@ -10,13 +10,16 @@ Quickbar scripts for Tribal Wars: Farm Shaper, Support Distance, Watchtower High
 - `src/scripts/support-distance/`: support-distance modules and entry point.
 - `src/scripts/watchtower-highlight/`: watchtower-highlight modules and entry point.
 - `src/scripts/incoming-tagger/`: incoming-tagger modules and entry point.
+- `src/scripts/relic-planner/`: relic-planner modules and entry point.
 - `test/shared/` and `test/scripts/<script-name>/`: automated tests for each area.
 - `test/fixtures/village-renamer/`: real-world village-name test data.
 - `test/fixtures/farm-shaper/`: simplified scout-report markup (not captured from a live world).
 - `test/fixtures/support-distance/`: the Defenses table of a rally point Troops tab (trimmed to 25 villages) and the support overview (trimmed to 7 of your villages, 60 supports), both saved from a live world, with the player name, player ID and form tokens replaced.
 - `test/fixtures/incoming-tagger/`: the Night Bonus table of the game settings page, saved from a live world (en158).
 - `test/fixtures/watchtower-highlight/`: the incoming overview of a watchtower world (103 attacks: 4 small, 99 not yet seen by a watchtower, all labelled Ram) with its filter panel, saved from a live world, with player names and IDs, village names and form tokens replaced. Watchtower Highlight and Incoming Tagger both use it.
+- `test/fixtures/relic-planner/`: saved from a live world (en158) with player names and IDs, village names, coordinates and form tokens replaced: the relics Inventory tab (`relic_inventory.html`, 99 relics and the stat list), the relics overview (`relic_overview.html`), the group menu (`load_group_menu.json`), a village list from `load_villages_from_group` (`load_villages_from_group.json`, 6 synthetic villages) and the map's `TWMap` settings (`map_config.html`).
 - `test-site/`: mock test pages and simulated game data.
+- `docs/tw-api.md`: the game data sources we have confirmed (URLs, parameters, response layout) and what is still unverified.
 - `site/`: the landing page.
 - `scripts/`: build tooling.
 - `.github/workflows/pages.yml`: tests, builds and publishes the site to GitHub Pages.
@@ -32,13 +35,17 @@ For a new script, add its modules and entry point under `src/scripts/<script-nam
 
 - `game-page.mjs`: detect the current game screen (optionally also a mode, such as `{ mode: 'units' }`) and build game URLs that keep the village and sitter context.
 - `game-request.mjs`: send game AJAX actions.
+- `request-throttle.mjs`: space out repeated requests.
 - `game-data.mjs`: read `game_data` (world, current village).
 - `tribal-wars-ui.mjs`: open a dialog through the game's `Dialog` API (or a native dialog), show game success/error messages, escape HTML.
 - `json-store.mjs`: namespaced, versioned JSON in localStorage.
 - `world-config.mjs`: load and cache `interface.php` world settings, unit info and building info.
 - `report.mjs`: parse an opened report (villages, defending units, scouted buildings).
 - `buildings.mjs`: building names, minimum levels and catapult rules.
-- `coordinates.mjs`: parse coordinates, distances and travel times.
+- `coordinates.mjs`: parse coordinates (one, or every `x|y` in a pasted list), distances and travel times.
+- `relics.mjs`: detect the relics page; read the inventory JSON from `RelicSystem.Inventory.init([...])` (every relic with quality, range, host village, cooldown, inactive and locked state, main stat and sub-stats) and the stat list (`#inventory_filter_slot1`); give a relic's buffs as stat ids and values, and its state (free, equipped, cooldown, locked, inactive or captured, in trade). Constants: the 20% stat cap and the 10 relic villages.
+- `relic-coverage.mjs`: which villages a relic covers (`fieldDistance <= range`), and buff totals per village and stat with the 20% cap: add or remove a relic's buffs and work out what a relic would add.
+- `village-groups.mjs`: the active group (`game_data.group_id`; group 0 is all villages) and your villages with coordinates from the `load_villages_from_group` request.
 - `village-anchor.mjs`: read a game village link (`.village_anchor`): village ID, owner ID, label and coordinates.
 - `incomings.mjs`: detect the incoming overview and read it (`#incomings_table`): each command's ID, label, target and origin villages, player, distance, watchtower intel (size, not seen yet, nobleman, detection time), and its arrival: clock time to the millisecond, countdown, and `arrivesAt` (milliseconds after today's midnight in server time, with the day taken from the countdown).
 - `watchtower-colours.mjs`: colour whole incoming rows by watchtower size (green, orange, red) with a purple bar for a nobleman (used by Watchtower Highlight).
@@ -55,7 +62,7 @@ npm run build
 npm run serve
 ```
 
-Then open http://127.0.0.1:8000/ for the landing page. While working on the mock pages you can instead serve the repository root (`python3 -m http.server 8000 --bind 127.0.0.1`), so source changes show up without a rebuild, and open http://127.0.0.1:8000/test-site/farm-shaper-test.html, http://127.0.0.1:8000/test-site/support-distance-test.html, http://127.0.0.1:8000/test-site/watchtower-highlight-test.html, http://127.0.0.1:8000/test-site/incoming-tagger-test.html or http://127.0.0.1:8000/test-site/village-renamer-test.html.
+Then open http://127.0.0.1:8000/ for the landing page. While working on the mock pages you can instead serve the repository root (`python3 -m http.server 8000 --bind 127.0.0.1`), so source changes show up without a rebuild, and open http://127.0.0.1:8000/test-site/farm-shaper-test.html, http://127.0.0.1:8000/test-site/support-distance-test.html, http://127.0.0.1:8000/test-site/watchtower-highlight-test.html, http://127.0.0.1:8000/test-site/incoming-tagger-test.html, http://127.0.0.1:8000/test-site/relic-planner-test.html or http://127.0.0.1:8000/test-site/village-renamer-test.html.
 
 The Village Renamer mock page reads its village names from `test/fixtures/village-renamer/village_names.txt`. Village IDs and coordinates are synthetic.
 
@@ -89,6 +96,47 @@ npm run bump -- --major   # 0.5.0 -> 1.0.0
 ```
 
 It bumps only what changed. A script's fingerprint covers the `src/shared/` modules it imports, so changing a shared module bumps the shared bundle and every script that uses that module, and leaves the others alone. An unchanged version therefore means an unchanged script. A new script starts at 0.1.0. The tests fail while any version is out of date, so a change can't be published without a bump. Commit `versions.json` with the change. To check for a cached copy, compare the first line of the loaded script with the published file.
+
+## Relic Planner
+
+The build creates `js/scripts/relic-planner/relic-planner.js`. Quickbar link:
+
+```js
+javascript:$.getScript('https://b4ldr.github.io/tw-scripts/js/scripts/relic-planner/relic-planner.js');
+```
+
+**Where:** the relics page, Inventory tab (`screen=relic_system`, with no `mode` or `mode=inventory`). From any other page it opens that tab, keeping the village and sitter context; click the link again there. (A map view is planned.)
+
+**What it does:** suggests where to equip your relics for **one goal**. It only suggests: it never equips, moves or removes a relic. It reads every relic from the page (the inventory JSON, not the paged grid), and your villages with their coordinates from one `load_villages_from_group` request (group 0, all villages). The village list is loaded once per run.
+
+A relic buffs its host village and your villages within its range (`fieldDistance <= range`: Shoddy and Sturdy 2, Enhanced and Superior 3, Renowned 4). Buffs from several relics add up only on the exact same stat, and each stat is capped at 20% per village. At most 10 villages can hold an active relic, one relic each.
+
+Settings (saved for each world in this browser):
+
+- **Goal**: Attack, Defence, Troops, Resources or Noble. Each goal is a priority list of items, and each item counts the stats that help it. Every stat keeps its own 20% cap, and different units are never added together.
+  - Attack: Axe, Light cavalry, Mounted archer (archer worlds only), Ram, Catapult. "Offense and defense power" and "attack power" both count; for rams and catapults, "damage against buildings" and "attack power".
+  - Defence: Heavy cavalry, Swordsman, Spear fighter (offense and defense, defense power), Catapult (defense power), Archer (archer worlds only).
+  - Troops: Barracks, Stable, Workshop (recruit speed and recruit costs).
+  - Resources: Wood, Clay, Iron (production).
+  - Noble: Academy recruit speed and noble recruit costs.
+  Reorder items with **▲** and **▼**, and untick any to leave them out. Items that no relic you could use helps are left out with a warning.
+- **Villages**: **All villages**, or **Coordinates** (paste coordinates; only your own villages there are planned for, and the rest are listed as ignored). Relics can still be placed in any of your villages.
+- **Strategy**: **Max total benefit** (the default: each step places the relic that improves the score most), **Max coverage** (first reach as many target villages as possible with at least one buff, then as Max total benefit) or **Greedy (fill one village first)** (fill the best-covered village until no relic raises it, then move on). Max total benefit and Max coverage then try swapping and moving each placed relic and keep any change that improves the plan. This is calculation only and sends no requests.
+- **Scoring**: how two plans are compared. Each item's coverage is the capped % its stats reach, summed over the target villages, as a fraction of the most possible. **Balanced** (default) lifts the weakest item first. **Weights** gives each item a weight (4, 3, 2, 1… by default) and adds weight × coverage. **Strict priority** follows the list order; the next item only breaks ties.
+- **Debug** (off by default): in the Changes table, show for each buff the number of target villages it raises, how much each village gains when the cap cuts it short (`+10% in 1 village, +5% in 2 villages`) and how many villages in range were already at 20%.
+- **Keep equipped relics** (off by default): tick it to leave every relic in place and plan only the free slots. Off, the plan may move equipped relics, but it starts from where they are and moves one only when that improves the plan, since each move starts a 24-hour cooldown.
+
+Relics that can't move stay put whatever you choose: those in their 24-hour cooldown, those in a village with loyalty below 100 (locked) and inactive relics. Inactive relics (after a conquest) give no buff and take no relic slot. Relics offered for trade are left out.
+
+The results show how many target villages have a buff for the goal now and with the plan, then:
+
+- **Changes**: one row per relic: its buffs, its village, **Keep**, **Move** (from which village) or **Equip** (and which relic it replaces there), how many target villages it covers, and its buffs (**Adds**). A village already near the 20% cap for a stat gains less (the cap is per village and per stat); tick **Debug** to see how many villages each buff raises. Then the relics to take off.
+- **Villages**: one row per target village that has a relic or a buff: its coordinates (a link) and name, its relic (or None) with what happens to it (keep, move here, equip or stays put; inactive relics give no buff and are left out), and every buff it gets with the plan, added up per stat and capped at 20%, with the value today when it changes. The unit in each buff is bold, and the goal's stats come first. A note counts the target villages that get no buff.
+- Relics that stay put, and relics with no stat for this goal.
+
+**Limits:** no data source gives loyalty, so the planner can't tell that a relic equipped in a recently conquered village stays inactive until its loyalty is back at 100. Don't follow those suggestions. The relic limit is a fixed 10 (in the game it grows with your village count). Items are matched to the world's stats by their English labels, so other languages are unverified, and stat ids differ between worlds. The ranges match the game's own map settings, but only range 2 has been checked on a live map; that ranges 3 and 4 also cover every field within `fieldDistance <= range` is unverified, as is the `group_id` body of the village request. The script has only been run on mock pages. See `docs/tw-api.md` for the data sources.
+
+**Testing without the game.** Open the [mock page](https://b4ldr.github.io/tw-scripts/test-site/relic-planner-test.html), or http://127.0.0.1:8000/test-site/relic-planner-test.html locally, and choose **Run Relic Planner**. The relics come from the saved inventory; the villages and their coordinates are made up, with every relic's host among them. The village request goes to a fake game. The mock saves its settings under `mock-world`, never contacts the game, and runs only on localhost or the published GitHub Pages site.
 
 ## Village Renamer
 
