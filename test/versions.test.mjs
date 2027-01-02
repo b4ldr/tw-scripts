@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VERSION_TARGETS } from '../scripts/build.mjs';
-import { FIRST_VERSION, VERSIONS_FILE, bumpVersion, bumpVersions, checkVersions, readVersions } from '../scripts/versions.mjs';
+import { FIRST_VERSION, NOTICE, VERSIONS_FILE, bumpVersion, bumpVersions, checkVersions, fingerprint, readVersions } from '../scripts/versions.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -72,4 +72,11 @@ test('a script that starts importing another shared module is bumped, and remove
   assert.deepEqual(Object.keys(await readVersions(directory)), ['shared', 'scripts/y']);
   assert.match(await readFile(join(directory, VERSIONS_FILE), 'utf8'), /\n$/);
   await assert.rejects(bumpVersions(directory, remaining, { level: 'huge' }), /Unknown bump level/);
+});
+
+test('the fingerprint covers the licence notice, so changing it bumps every file', async (context) => {
+  const directory = await project(context);
+  const inputs = ['src/shared/a.mjs'];
+  assert.equal(await fingerprint(directory, inputs), await fingerprint(directory, inputs, NOTICE));
+  assert.notEqual(await fingerprint(directory, inputs), await fingerprint(directory, inputs, ['// Other notice']));
 });

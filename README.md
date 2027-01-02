@@ -107,7 +107,7 @@ npm run bump -- --minor   # 0.5.0 -> 0.6.0
 npm run bump -- --major   # 0.5.0 -> 1.0.0
 ```
 
-It bumps only what changed. A script's fingerprint covers the `src/shared/` modules it imports, so changing a shared module bumps the shared bundle and every script that uses that module, and leaves the others alone. An unchanged version therefore means an unchanged script. A new script starts at 0.1.0. The tests fail while any version is out of date, so a change can't be published without a bump. Commit `versions.json` with the change. To check for a cached copy, compare the first line of the loaded script with the published file.
+It bumps only what changed. A script's fingerprint covers the `src/shared/` modules it imports, so changing a shared module bumps the shared bundle and every script that uses that module, and leaves the others alone. The fingerprint also covers the licence notice that the build puts under each file's `// Version:` line (`NOTICE` in `scripts/versions.mjs`), so changing the notice bumps everything. An unchanged version therefore means an unchanged script. A new script starts at 0.1.0. The tests fail while any version is out of date, so a change can't be published without a bump. Commit `versions.json` with the change. To check for a cached copy, compare the first line of the loaded script with the published file.
 
 ## Releases and script approval
 

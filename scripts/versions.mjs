@@ -6,7 +6,9 @@ import { build } from 'esbuild';
 // versions.json records, for each built file, its version and a fingerprint of every source file bundled
 // into it. A script's fingerprint covers the src/shared/ modules it imports, so changing one of those
 // changes the fingerprint of the shared bundle and of every script that uses it, and `npm run bump`
-// bumps exactly those. test/versions.test.mjs fails while any fingerprint is out of date.
+// bumps exactly those. The fingerprint also covers NOTICE, the lines build.mjs puts under each file's
+// `// Version:` line, so changing the notice bumps everything. test/versions.test.mjs fails while any
+// fingerprint is out of date.
 export const VERSIONS_FILE = 'versions.json';
 export const FIRST_VERSION = '0.1.0';
 export const LEVELS = ['patch', 'minor', 'major'];
@@ -27,9 +29,13 @@ export async function bundleInputs(root, entry) {
   return Object.keys(result.metafile.inputs).sort();
 }
 
-// sha256 over each input's path and contents. Line endings are normalised so a checkout with CRLF matches.
-export async function fingerprint(root, inputs) {
+// The licence and source lines under the `// Version:` line of every built file.
+export const NOTICE = ['// Copyright (c) 2026, John Bond. SPDX-License-Identifier: BSD-3-Clause', '// Source: https://github.com/b4ldr/tw-scripts'];
+
+// sha256 over NOTICE and each input's path and contents. Line endings are normalised so a checkout with CRLF matches.
+export async function fingerprint(root, inputs, notice = NOTICE) {
   const hash = createHash('sha256');
+  hash.update(`${notice.join('\n')}\0`);
   for (const input of inputs) {
     const content = (await readFile(join(root, input), 'utf8')).replace(/\r\n/g, '\n');
     hash.update(`${input}\0${content}\0`);
