@@ -25,7 +25,9 @@ For example, for players: `javascript:$.getScript('https://b4ldr.github.io/tw-sc
 
 ## Making a release
 
-Run **Actions → Release → Run workflow** on `main`. Leave **Script ids** empty to release every script whose current version has no release yet, or name some, for example `farm-shaper,relic-planner`. From a terminal: `gh workflow run release.yml -f scripts=farm-shaper`.
+Releases are automatic: every push to `main` that changes `versions.json` (that is, a merged version bump) runs the **Release** workflow, which releases each script whose current version has no release yet. Scripts whose version did not change are skipped.
+
+To run it by hand, for example after a failed run, use **Actions → Release → Run workflow** on `main`. Leave **Script ids** empty for every script with an unreleased version, or name some, for example `farm-shaper,relic-planner`. From a terminal: `gh workflow run release.yml -f scripts=farm-shaper`.
 
 For each script, the workflow:
 

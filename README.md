@@ -111,7 +111,7 @@ It bumps only what changed. A script's fingerprint covers the `src/shared/` modu
 
 ## Releases and script approval
 
-Each script version has to be approved by the game before it may be used. `js/` on the site follows `main` (bleeding edge). The **Release** workflow (run by hand) freezes a script's current version as the GitHub Release `<id>-v<version>`, served at `stable/<id>/<id>-<version>.js`, and opens an issue with the text to submit in the game. The fixed URL `stable/<id>/<id>.js` serves the approved version, or the newest release while none is approved, so players never have to change their quickbar link. [APPROVAL.md](APPROVAL.md) describes the whole process.
+Each script version has to be approved by the game before it may be used. `js/` on the site follows `main` (bleeding edge). The **Release** workflow (run on each merged version bump, or by hand) freezes a script's current version as the GitHub Release `<id>-v<version>`, served at `stable/<id>/<id>-<version>.js`, and opens an issue with the text to submit in the game. The fixed URL `stable/<id>/<id>.js` serves the approved version, or the newest release while none is approved, so players never have to change their quickbar link. [APPROVAL.md](APPROVAL.md) describes the whole process.
 
 ## Nukes to Clear
 

@@ -1,10 +1,13 @@
 name: Release
 
-# Run by hand (Actions → Release → Run workflow). For each script whose current version on main has no
-# release yet (or only those named), creates the tag and GitHub Release <id>-v<version> with the built file,
+# Runs on every push to main that changes versions.json (a version bump), and by hand (Actions → Release →
+# Run workflow). For each script whose current version on main has no release yet (or, by hand, only those named), creates the tag and GitHub Release <id>-v<version> with the built file,
 # opens its approval issue (closing the issue of an older release of that script), then redeploys Pages so
 # the file is served at stable/<id>/<id>-<version>.js. See APPROVAL.md.
 on:
+  push:
+    branches: [main]
+    paths: [versions.json, .github/workflows/release.yml]
   workflow_dispatch:
     inputs:
       scripts:
