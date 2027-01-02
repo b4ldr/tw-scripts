@@ -6,7 +6,7 @@ Tribal Wars quickbar scripts, built with esbuild and published to GitHub Pages (
 
 - `npm test`: runs every `test/**/*.test.mjs` with `node --test`. To run some files, pass them or a glob (`node --test test/shared/*.test.mjs`); a bare directory is not accepted.
 - `npm run build`: builds the site into `_site/` (gitignored). That includes the scripts in `_site/js/`, the landing page, the mock pages, `src/` and the test fixtures.
-- `npm run bump`: bumps the patch version of the shared bundle and of every script whose bundled sources changed (`-- --minor` or `-- --major` for bigger bumps). Versions and source fingerprints live in `versions.json`.
+- `npm run bump`: makes the shared bundle and every script whose bundled sources changed a release candidate of the next patch version (0.1.17 → 0.1.18_rc1, then _rc2; `-- --minor` or `-- --major` for bigger steps). `npm run bump -- --release [id,...]` turns candidates into releases (0.1.18_rc2 → 0.1.18); run it only when the user asks for a release. Only `x.y.z` versions are released by the Release workflow; candidates are on the bleeding-edge links only. Versions and source fingerprints live in `versions.json`.
 - `npm run approval`: writes `_approval/` with the built file and submission text of each script whose version is not recorded as approved in `approvals.json` (`-- <id>,...` for given scripts, `-- --mark <id>` records the current version as approved). The `Release` workflow uses it to make stable releases and their approval issues; see `APPROVAL.md`.
 - `npm run serve`: serves `_site/` at http://127.0.0.1:8000 so you can try the mock pages in a browser (`scripts/serve.mjs`, Node only; it sends `Cache-Control: no-store`, so a reload shows the latest build). `node scripts/serve.mjs .` serves the repository root instead.
 
@@ -27,7 +27,7 @@ Every new script, feature or behaviour change ships with all of these:
 
 ## Adding a script
 
-- Create `src/scripts/<name>/entry.mjs` and add it to `SCRIPT_ENTRIES` in `scripts/build.mjs`, then run `npm run bump` to give it version `0.1.0`. It builds to `js/scripts/<name>/<name>.js`, which is an IIFE with a `// Version:` banner.
+- Create `src/scripts/<name>/entry.mjs` and add it to `SCRIPT_ENTRIES` in `scripts/build.mjs`, then run `npm run bump` to give it version `0.1.0_rc1`. It builds to `js/scripts/<name>/<name>.js`, which is an IIFE with a `// Version:` banner.
 - Users run it with `javascript:$.getScript('https://b4ldr.github.io/tw-scripts/js/scripts/<name>/<name>.js');`.
 - Entry points catch errors and show them with `alert('<Script name>: ' + message)`.
 - Inject dependencies (`window`, `document`, `storage`, `fetch`/`send`, `open`, timers, `now`) rather than using globals directly, so tests can replace them.

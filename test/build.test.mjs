@@ -22,7 +22,7 @@ test('builds one standalone, versioned script per entry plus the shared bundle',
     assert.deepEqual(await readdir(join(outputDirectory, 'scripts', name)), [`${name}.js`]);
     const script = await readFile(join(outputDirectory, 'scripts', name, `${name}.js`), 'utf8');
     const { version } = versions[`scripts/${name}`];
-    assert.match(version, /^\d+\.\d+\.\d+$/);
+    assert.match(version, /^\d+\.\d+\.\d+(_rc\d+)?$/, 'a release or a release candidate');
     assert.ok(script.startsWith(`// Version: ${version}\n`), `${name} carries its own version`);
     assert.match(script.split('\n', 3)[1], /SPDX-License-Identifier: BSD-3-Clause/, `${name} declares its licence`);
     assert.doesNotThrow(() => new Script(script));

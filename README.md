@@ -102,16 +102,17 @@ Each script and the shared bundle (`js/shared/tribal-wars.js`) has its own versi
 Versions are kept in `versions.json`, with a fingerprint of every source file bundled into each file. After changing code, run:
 
 ```sh
-npm run bump              # patch: 0.5.0 -> 0.5.1
-npm run bump -- --minor   # 0.5.0 -> 0.6.0
-npm run bump -- --major   # 0.5.0 -> 1.0.0
+npm run bump                       # a release candidate: 0.5.0 -> 0.5.1_rc1, then 0.5.1_rc2, ...
+npm run bump -- --minor            # 0.5.0 -> 0.6.0_rc1
+npm run bump -- --major            # 0.5.0 -> 1.0.0_rc1
+npm run bump -- --release <id>,... # a release: 0.5.1_rc2 -> 0.5.1 (no ids: every candidate)
 ```
 
-It bumps only what changed. A script's fingerprint covers the `src/shared/` modules it imports, so changing a shared module bumps the shared bundle and every script that uses that module, and leaves the others alone. The fingerprint also covers the licence notice that the build puts under each file's `// Version:` line (`NOTICE` in `scripts/versions.mjs`), so changing the notice bumps everything. An unchanged version therefore means an unchanged script. A new script starts at 0.1.0. The tests fail while any version is out of date, so a change can't be published without a bump. Commit `versions.json` with the change. To check for a cached copy, compare the first line of the loaded script with the published file.
+A bump always makes a release candidate (`x.y.z_rcN`), which is published on the bleeding-edge link only; the Release workflow releases only `x.y.z` versions, so a version reaches `stable/` only after `--release` (see [Releases and script approval](#releases-and-script-approval)). `--release` changes only the version and refuses if the sources changed since the last bump. It bumps only what changed. A script's fingerprint covers the `src/shared/` modules it imports, so changing a shared module bumps the shared bundle and every script that uses that module, and leaves the others alone. The fingerprint also covers the licence notice that the build puts under each file's `// Version:` line (`NOTICE` in `scripts/versions.mjs`), so changing the notice bumps everything. An unchanged version therefore means an unchanged script. A new script starts at 0.1.0_rc1. The tests fail while any version is out of date, so a change can't be published without a bump. Commit `versions.json` with the change. To check for a cached copy, compare the first line of the loaded script with the published file.
 
 ## Releases and script approval
 
-Each script version has to be approved by the game before it may be used. `js/` on the site follows `main` (bleeding edge). The **Release** workflow (run on each merged version bump, or by hand) freezes a script's current version as the GitHub Release `<id>-v<version>`, served at `stable/<id>/<id>-<version>.js`, and opens an issue with the text to submit in the game. The fixed URL `stable/<id>/<id>.js` serves the approved version, or the newest release while none is approved, so players never have to change their quickbar link. [APPROVAL.md](APPROVAL.md) describes the whole process.
+Each script version has to be approved by the game before it may be used. `js/` on the site follows `main` (bleeding edge). Changes get release candidate versions (`x.y.z_rcN`), which are only on `js/`. Once one is tested, `npm run bump -- --release <id>` turns it into `x.y.z`; merged, that runs the **Release** workflow (which skips candidates; it can also be run by hand), which freezes a script's current version as the GitHub Release `<id>-v<version>`, served at `stable/<id>/<id>-<version>.js`, and opens an issue with the text to submit in the game. The fixed URL `stable/<id>/<id>.js` serves the approved version, or the newest release while none is approved, so players never have to change their quickbar link. [APPROVAL.md](APPROVAL.md) describes the whole process.
 
 ## Nukes to Clear
 
