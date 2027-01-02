@@ -33,7 +33,8 @@ function versionOf(versions, name) {
   return version;
 }
 
-const banner = (version) => ({ js: `// Version: ${version}` });
+// The first line is read by the landing page and test/build.test.mjs; keep it first.
+const banner = (version) => ({ js: [`// Version: ${version}`, '// Copyright (c) 2026, John Bond. SPDX-License-Identifier: BSD-3-Clause', '// Source: https://github.com/b4ldr/tw-scripts'].join('\n') });
 
 // Everything GitHub Pages serves is assembled here; it is build output and is not committed.
 export const defaultSiteDirectory = '_site';

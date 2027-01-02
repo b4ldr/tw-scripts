@@ -24,6 +24,7 @@ test('builds one standalone, versioned script per entry plus the shared bundle',
     const { version } = versions[`scripts/${name}`];
     assert.match(version, /^\d+\.\d+\.\d+$/);
     assert.ok(script.startsWith(`// Version: ${version}\n`), `${name} carries its own version`);
+    assert.match(script.split('\n', 3)[1], /SPDX-License-Identifier: BSD-3-Clause/, `${name} declares its licence`);
     assert.doesNotThrow(() => new Script(script));
   }
 

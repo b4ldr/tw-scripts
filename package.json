@@ -1,6 +1,7 @@
 {
   "name": "tribal-wars-village-renamer",
   "private": true,
+  "license": "BSD-3-Clause",
   "scripts": {
     "build": "node scripts/build.mjs",
     "bump": "node scripts/bump-versions.mjs",
