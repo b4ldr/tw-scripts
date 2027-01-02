@@ -80,6 +80,8 @@ Also on the page: `RelicSystem.removal_cooldown = 86400 * 1000` and `RelicSystem
 
 **Stat list:** `#inventory_filter_slot1`, optgroup "Sub-Stat": `<option value="s:<id>">Axeman: +x% offense and defense power</option>`. en158 has 38 stats and no archer stats. Ids or labels differ between worlds (en159 labelled `s:26` "Mounted archer: attack power"), so match on the label text. Only English labels have been seen.
 
+**Relic slots** are on the **Overview** tab, not the Inventory tab: GET `game.php?village=<id>&screen=relic_system&mode=overview`. `#relic_slots` holds one `div.relic-slot` per slot, `.used` when a relic is in it (with its name, stats, range and "Affected other villages"); the page says "Conquer more villages to unlock relic slots." Slots not yet unlocked are said to have the class `locked` (from another relic script; **unverified**: the fixture has 10 slots, all used). Read it with `readRelicSlots` in `src/shared/relics.mjs`.
+
 Fixtures: `test/fixtures/relic-planner/relic_inventory.html` (Inventory tab, 99 relics), `relic_overview.html` (the overview tab with the 10 relic slots).
 
 ## Village groups

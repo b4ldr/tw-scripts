@@ -1,6 +1,6 @@
 import { MAX_RELIC_VILLAGES, RELIC_STAT_CAP, relicBuffs, relicState } from '../../shared/relics.mjs';
 import { addBuffs, cappedTotal, relicCovers } from '../../shared/relic-coverage.mjs';
-import { compareScores, scoreVector } from './scoring.mjs';
+import { compareScores, itemUtility, scoreVector } from './scoring.mjs';
 
 export const STRATEGIES = [
   { id: 'total', label: 'Max total benefit' },
@@ -11,18 +11,24 @@ export const STRATEGIES = [
 const CAP = RELIC_STAT_CAP;
 const EPSILON = 1e-9;
 const MAX_SWAP_ROUNDS = 30;
+// How often it checks the clock (placements tried), and how long it may run before it pauses, so the page
+// stays responsive on large accounts without slowing down small ones.
+export const CHECK_EVERY = 500;
+export const PAUSE_AFTER_MS = 40;
 const USABLE = new Set(['free', 'equipped', 'locked', 'cooldown']);
 
 function compareKeys(a, b) {
   return compareScores(a, b);
 }
 
-// Plans where to equip relics. A pure function: nothing is sent.
+// Plans where to equip relics. Nothing is sent: it only calculates.
 // relics: from parseRelicInventory. catalogue: the world's stat list. villages: all your villages (hosts).
 // targets: the villages to optimise (a subset of `villages`). items: the goal's items in priority order.
 // strategy: total | coverage | greedy. scoring: balanced | weights | strict.
 // keepEquipped: leave every equipped relic where it is (relics on cooldown or locked never move).
-export function planRelics({ relics, catalogue, villages, targets, items, strategy = 'total', scoring = 'balanced', keepEquipped = false, maxSlots = MAX_RELIC_VILLAGES }) {
+// maxSlots: your relic slots. pause(): awaited after PAUSE_AFTER_MS of work by the clock `now()` (ms), to let
+// the browser draw. onProgress(text): how far it is, for example "relic 3 of 10".
+export async function planRelics({ relics, catalogue, villages, targets, items, strategy = 'total', scoring = 'balanced', keepEquipped = false, maxSlots = MAX_RELIC_VILLAGES, pause = async () => {}, now = () => Date.now(), onProgress = () => {} }) {
   const warnings = [];
   const villageById = new Map(villages.map((village) => [village.id, village]));
   const entries = relics.map((relic) => ({ relic, ...relicState(relic), buffs: relicBuffs(relic, catalogue) }));
@@ -57,6 +63,7 @@ export function planRelics({ relics, catalogue, villages, targets, items, strate
       if (s !== undefined) merged.set(s, (merged.get(s) ?? 0) + buff.value);
     }
     entry.goal = [...merged].map(([s, value]) => ({ s, value }));
+    entry.itemList = [...new Set(entry.goal.map(({ s }) => itemOfStat[s]))];
     entry.signature = `${entry.relic.range}|${entry.goal.map(({ s, value }) => `${s}:${value}`).sort().join(',')}`;
   }
 
@@ -72,10 +79,15 @@ export function planRelics({ relics, catalogue, villages, targets, items, strate
     return list;
   };
 
-  // Plan state: raw (uncapped) totals per target and goal stat, capped coverage per item.
+  // Plan state: raw (uncapped) totals per target and goal stat, capped coverage per item, and per target
+  // and item the capped % (itemValue) and what it counts for in the score (scored: see itemUtility).
   const raw = new Float64Array(T * S);
   const goalSum = new Float64Array(T);
   const coverage = new Float64Array(I);
+  const itemValue = new Float64Array(T * I);
+  const scored = new Float64Array(I);
+  const itemCap = activeItems.map((item) => CAP * item.statIds.length);
+  const utility = (i, value) => itemUtility(value, itemCap[i], scoring);
   let coveredCount = 0;
   const apply = (entry, hostId, sign) => {
     for (const t of targetsInRange(hostId, entry.relic.range)) {
@@ -84,7 +96,14 @@ export function planRelics({ relics, catalogue, villages, targets, items, strate
         const index = t * S + s;
         const before = Math.min(raw[index], CAP);
         raw[index] += sign * value;
-        coverage[itemOfStat[s]] += Math.min(raw[index], CAP) - before;
+        const change = Math.min(raw[index], CAP) - before;
+        const i = itemOfStat[s];
+        coverage[i] += change;
+        if (change !== 0) {
+          const old = itemValue[t * I + i];
+          itemValue[t * I + i] = old + change;
+          scored[i] += utility(i, old + change) - utility(i, old);
+        }
         goalSum[t] += sign * value;
       }
       const isCovered = goalSum[t] > EPSILON;
@@ -92,25 +111,35 @@ export function planRelics({ relics, catalogue, villages, targets, items, strate
     }
   };
   const scratch = new Float64Array(I);
-  // Fills `scratch` with the coverage the pair would add; returns how many uncovered targets it reaches.
+  const added = new Float64Array(I);
+  // Fills `scratch` with what the pair would add to the score. Returns how many uncovered targets it
+  // reaches and its waste: the goal % the cap would cut off.
   const delta = (entry, hostId) => {
     scratch.fill(0);
     let newlyCovered = 0;
+    let waste = 0;
     for (const t of targetsInRange(hostId, entry.relic.range)) {
       let gained = false;
+      for (const i of entry.itemList) added[i] = 0;
       for (const { s, value } of entry.goal) {
         const index = t * S + s;
-        const added = Math.min(raw[index] + value, CAP) - Math.min(raw[index], CAP);
-        scratch[itemOfStat[s]] += added;
+        const gain = Math.min(raw[index] + value, CAP) - Math.min(raw[index], CAP);
+        added[itemOfStat[s]] += gain;
+        waste += value - gain;
         if (value > 0) gained = true;
+      }
+      for (const i of entry.itemList) {
+        if (added[i] === 0) continue;
+        const old = itemValue[t * I + i];
+        scratch[i] += utility(i, old + added[i]) - utility(i, old);
       }
       if (gained && goalSum[t] <= EPSILON) newlyCovered += 1;
     }
-    return newlyCovered;
+    return { newlyCovered, waste };
   };
   const vector = (values) => scoreVector(values, activeItems, T, scoring);
-  const vectorWithScratch = () => vector(Array.from(coverage, (value, index) => value + scratch[index]));
-  const currentVector = () => vector(coverage);
+  const vectorWithScratch = () => vector(Array.from(scored, (value, index) => value + scratch[index]));
+  const currentVector = () => vector(scored);
   const villageCoverage = (t, entry = null, hostId = null) => {
     const values = new Float64Array(I);
     for (let s = 0; s < S; s += 1) values[itemOfStat[s]] += Math.min(raw[t * S + s], CAP);
@@ -153,7 +182,11 @@ export function planRelics({ relics, catalogue, villages, targets, items, strate
     for (const entry of movable) if (villageById.has(entry.relic.villageId)) apply(entry, entry.relic.villageId, -1);
   }
 
-  const slots = Math.max(0, maxSlots - fixedActive.length);
+  // The game never has more active relics than slots: more means the slots were read wrong.
+  const activeNow = fixedActive.length + movable.length;
+  const slotCount = Math.max(maxSlots, activeNow);
+  if (slotCount > maxSlots) warnings.push(`You have ${activeNow} active relics but only ${maxSlots} relic slots were found, so ${activeNow} slots are assumed.`);
+  const slots = Math.max(0, slotCount - fixedActive.length);
   const freeHosts = new Set(villages.map((village) => village.id).filter((id) => !occupied.has(id)));
   const placements = [];
   const place = (entry, hostId) => {
@@ -188,25 +221,38 @@ export function planRelics({ relics, catalogue, villages, targets, items, strate
   if (I === 0) warnings.push('No stat of this goal can be improved with your relics.');
   const canPlan = T > 0 && I > 0;
 
+  // A pair's key: the plan's score with it, then less waste (goal % lost to the cap) on a tie. The waste
+  // comes after the score, so a pair that only changes the waste never counts as better than the plan now.
   const totalKey = (entry, hostId) => {
-    delta(entry, hostId);
-    return vectorWithScratch();
+    const { waste } = delta(entry, hostId);
+    return [...vectorWithScratch(), -waste];
   };
   const coverageKey = (entry, hostId) => {
-    const newly = delta(entry, hostId);
-    return [coveredCount + newly, ...vectorWithScratch()];
+    const { newlyCovered, waste } = delta(entry, hostId);
+    return [coveredCount + newlyCovered, ...vectorWithScratch(), -waste];
   };
   const currentKey = (withCoverage) => (withCoverage ? [coveredCount, ...currentVector()] : currentVector());
 
+  let tried = 0;
+  let since = now();
+  const breathe = async () => {
+    tried += 1;
+    if (tried % CHECK_EVERY !== 0 || now() - since < PAUSE_AFTER_MS) return;
+    await pause();
+    since = now();
+  };
+  const progress = () => onProgress(`relic ${Math.min(placements.length + 1, slots)} of ${slots}`);
+
   // One step of Max total benefit (or Max coverage while it still reaches new villages).
-  const bestStep = (useCoverage) => {
+  const bestStep = async (useCoverage) => {
     let best = null;
-    const now = currentKey(useCoverage);
+    const current = currentKey(useCoverage);
     for (const entry of candidates()) {
       for (const hostId of hostList()) {
         if (targetsInRange(hostId, entry.relic.range).length === 0) continue;
+        await breathe();
         const key = useCoverage ? coverageKey(entry, hostId) : totalKey(entry, hostId);
-        if (useCoverage ? key[0] <= now[0] : compareKeys(key, now) <= 0) continue;
+        if (useCoverage ? key[0] <= current[0] : compareKeys(key, current) <= 0) continue;
         const full = [...key, ...tie(entry, hostId)];
         if (!best || compareKeys(full, best.key) > 0) best = { entry, hostId, key: full };
       }
@@ -214,17 +260,19 @@ export function planRelics({ relics, catalogue, villages, targets, items, strate
     return best;
   };
 
-  const runTotal = (useCoverage) => {
+  const runTotal = async (useCoverage) => {
     while (placements.length < slots) {
-      const step = bestStep(useCoverage);
+      progress();
+      const step = await bestStep(useCoverage);
       if (!step) break;
       place(step.entry, step.hostId);
     }
   };
 
-  const swapPass = (useCoverage) => {
+  const swapPass = async (useCoverage) => {
     const keyFor = (entry, hostId) => (useCoverage ? coverageKey(entry, hostId) : totalKey(entry, hostId));
     for (let round = 0; round < MAX_SWAP_ROUNDS; round += 1) {
+      onProgress(`trying swaps, round ${round + 1}`);
       let improved = false;
       for (const placement of [...placements]) {
         const { entry, hostId } = placement;
@@ -232,11 +280,13 @@ export function planRelics({ relics, catalogue, villages, targets, items, strate
         let best = { entry, hostId, key: keyFor(entry, hostId) };
         for (const host of hostList()) {
           if (host === hostId || targetsInRange(host, entry.relic.range).length === 0) continue;
+          await breathe();
           const key = keyFor(entry, host);
           if (compareKeys(key, best.key) > 0) best = { entry, hostId: host, key };
         }
         for (const other of candidates()) {
           if (other === entry) continue;
+          await breathe();
           const key = keyFor(other, hostId);
           if (compareKeys(key, best.key) > 0) best = { entry: other, hostId, key };
         }
@@ -247,9 +297,10 @@ export function planRelics({ relics, catalogue, villages, targets, items, strate
     }
   };
 
-  const runGreedy = () => {
+  const runGreedy = async () => {
     const done = new Set();
     while (placements.length < slots) {
+      progress();
       // Focus: the target village one pair can raise the most.
       let focus = null;
       const nowByTarget = new Map();
@@ -260,6 +311,7 @@ export function planRelics({ relics, catalogue, villages, targets, items, strate
       for (const entry of candidates()) {
         for (const hostId of hostList()) {
           let pairKey = null;
+          await breathe();
           for (const t of targetsInRange(hostId, entry.relic.range)) {
             if (done.has(t)) continue;
             const after = villageCoverage(t, entry, hostId);
@@ -275,18 +327,20 @@ export function planRelics({ relics, catalogue, villages, targets, items, strate
       // Fill it until no free pair raises it.
       while (placements.length < slots) {
         let best = null;
-        const now = villageCoverage(focus.t);
+        const current = villageCoverage(focus.t);
         for (const entry of candidates()) {
           for (const hostId of hostList()) {
             if (!targetsInRange(hostId, entry.relic.range).includes(focus.t)) continue;
+            await breathe();
             const after = villageCoverage(focus.t, entry, hostId);
-            if (compareKeys(after, now) <= 0) continue;
+            if (compareKeys(after, current) <= 0) continue;
             const key = [...after, ...totalKey(entry, hostId), ...tie(entry, hostId)];
             if (!best || compareKeys(key, best.key) > 0) best = { entry, hostId, key };
           }
         }
         if (!best) break;
         place(best.entry, best.hostId);
+        progress();
       }
       done.add(focus.t);
     }
@@ -295,7 +349,7 @@ export function planRelics({ relics, catalogue, villages, targets, items, strate
   if (canPlan) {
     if (strategy === 'greedy') {
       pool.push(...movable);
-      runGreedy();
+      await runGreedy();
     } else {
       // Start from where your relics are today, so a relic moves only when that strictly helps.
       for (const entry of movable) {
@@ -304,9 +358,9 @@ export function planRelics({ relics, catalogue, villages, targets, items, strate
           place(entry, entry.relic.villageId);
         } else pool.push(entry);
       }
-      if (strategy === 'coverage') runTotal(true);
-      runTotal(false);
-      swapPass(strategy === 'coverage');
+      if (strategy === 'coverage') await runTotal(true);
+      await runTotal(false);
+      await swapPass(strategy === 'coverage');
     }
   } else pool.push(...movable);
 
@@ -409,7 +463,7 @@ export function planRelics({ relics, catalogue, villages, targets, items, strate
       maximum: activeItems.map((item) => CAP * item.statIds.length * T),
     },
     villages: villageRows,
-    slots: { max: maxSlots, fixed: fixedActive.length, planned: placements.length },
+    slots: { max: slotCount, fixed: fixedActive.length, planned: placements.length },
     warnings,
   };
 }

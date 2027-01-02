@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compareScores, itemMaximum, scoreVector } from '../../../src/scripts/relic-planner/scoring.mjs';
+import { BALANCE_POWER, compareScores, itemMaximum, itemUtility, scoreVector } from '../../../src/scripts/relic-planner/scoring.mjs';
 
 const items = [
   { id: 'axe', statIds: ['3', '24'], weight: 3 },
@@ -28,4 +28,15 @@ test('compares from the first number, ignoring rounding noise', () => {
   assert.ok(compareScores([1, 2], [1, 3]) < 0);
   assert.equal(compareScores([1, 2], [1, 2 + 1e-12]), 0);
   assert.ok(compareScores([1, 2, 1], [1, 2]) > 0);
+});
+
+test('Balanced counts each village with diminishing returns; the others count the % as it is', () => {
+  assert.equal(BALANCE_POWER, 0.65);
+  assert.equal(itemUtility(0, 40, 'balanced'), 0);
+  assert.equal(itemUtility(40, 40, 'balanced'), 40, 'at the cap it counts in full');
+  assert.ok(Math.abs(itemUtility(10, 40, 'balanced') - 40 * 0.25 ** 0.65) < 1e-9);
+  assert.ok(itemUtility(10, 40, 'balanced') - itemUtility(0, 40, 'balanced') > itemUtility(40, 40, 'balanced') - itemUtility(30, 40, 'balanced'), 'the first 10% count for more than the last 10%');
+  assert.equal(itemUtility(10, 40, 'weights'), 10);
+  assert.equal(itemUtility(10, 40, 'strict'), 10);
+  assert.equal(itemUtility(5, 0, 'balanced'), 0, 'no stats: nothing to count');
 });

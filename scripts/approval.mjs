@@ -3,7 +3,8 @@
 //   node scripts/approval.mjs [<id>,...]              writes _approval/: for each script named (default: each
 //                                                     whose current version is not the approved one), its built
 //                                                     file and the release notes / submission text
-//   node scripts/approval.mjs --list                  prints `<id> <version> <tag>` for every script
+//   node scripts/approval.mjs --list                  prints `<id> <version> <tag>` for every script at a
+//                                                     release version (release candidates, x.y.z_rcN, are left out)
 //   node scripts/approval.mjs --stable-index <dir>    in <dir> (the site's stable/ folder, holding the released
 //                                                     <id>/<id>-<version>.js files): copies each script's stable
 //                                                     version to <id>/<id>.js and writes index.json for the
@@ -20,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { SCRIPTS, quickbarCode } from '../site/landing.mjs';
 import { SCRIPT_ENTRIES, buildProject } from './build.mjs';
-import { bundleInputs, readVersions } from './versions.mjs';
+import { bundleInputs, isReleaseCandidate, readVersions } from './versions.mjs';
 
 export const APPROVALS_FILE = 'approvals.json';
 export const OUTPUT_DIRECTORY = '_approval';
@@ -44,11 +45,12 @@ export async function writeApprovals(root, approvals) {
   await writeFile(join(root, APPROVALS_FILE), `${JSON.stringify(sorted, null, 2)}\n`);
 }
 
-// The scripts whose current version (versions.json) is not the approved one (approvals.json).
+// The scripts whose current version (versions.json) is a release (not a release candidate, x.y.z_rcN) and
+// not the approved one (approvals.json).
 export function pendingScripts(scripts, versions, approvals) {
   return scripts
     .map((script) => ({ script, version: versions[`scripts/${script.id}`]?.version ?? null, approved: approvals[script.id] ?? null }))
-    .filter(({ version, approved }) => version && approved?.version !== version);
+    .filter(({ version, approved }) => version && !isReleaseCandidate(version) && approved?.version !== version);
 }
 
 // The tag and GitHub Release of one script version, for example farm-shaper-v0.5.5.
@@ -199,6 +201,10 @@ export async function prepareSubmissions(root, { ids = null, outputDirectory = O
   for (const id of ids ?? []) if (!known.includes(id)) throw new Error(`Unknown script: ${id}. Use one of: ${known.join(', ')}.`);
   const versions = await readVersions(root);
   const approvals = await readApprovals(root);
+  for (const id of ids ?? []) {
+    const version = versions[`scripts/${id}`]?.version;
+    if (version && isReleaseCandidate(version)) throw new Error(`${id} is at ${version}, a release candidate. Release it first: npm run bump -- --release ${id}.`);
+  }
   const pending = ids
     ? scripts.filter((script) => ids.includes(script.id)).map((script) => ({ script, version: versions[`scripts/${script.id}`].version, approved: approvals[script.id] ?? null }))
     : pendingScripts(scripts, versions, approvals);
@@ -257,6 +263,7 @@ async function main() {
     const versions = await readVersions(root);
     for (const { id } of SCRIPTS) {
       const version = versions[`scripts/${id}`].version;
+      if (isReleaseCandidate(version)) continue;
       console.log(`${id} ${version} ${releaseTag(id, version)}`);
     }
     return;

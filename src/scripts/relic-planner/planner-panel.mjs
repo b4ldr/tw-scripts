@@ -57,7 +57,7 @@ export function createSettingsStore(storage, world) {
 
 // The shared controls: Goal, Villages (mode), Strategy, Scoring, Keep equipped relics, the goal's
 // priority list (reorder with ▲/▼, switch items off, weights for Weights scoring), and Plan.
-// `onPlan(settings, items)` runs the plan and returns the results HTML.
+// `onPlan(settings, report)` runs the plan and returns the results HTML; `report(text)` shows its progress.
 export function mountPlannerPanel({ document, anchor, catalogue, units, settingsStore, onPlan }) {
   writeStyles(document);
   document.getElementById(PANEL_ID)?.remove();
@@ -173,7 +173,7 @@ export function mountPlannerPanel({ document, anchor, catalogue, units, settings
     button.disabled = true;
     status.textContent = 'Planning…';
     try {
-      results.innerHTML = await onPlan({ ...settings }, resolved.items.map((item) => ({ ...item })), resolved.warnings);
+      results.innerHTML = await onPlan({ ...settings }, (text) => { status.textContent = text; });
       status.textContent = 'Done. Nothing was changed in the game: equip the relics yourself.';
     } catch (error) {
       status.textContent = error.message;

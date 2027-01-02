@@ -89,7 +89,7 @@ export const SCRIPTS = [
     path: 'js/scripts/relic-planner/relic-planner.js',
     summary: 'Suggests where to equip your relics for one goal (Attack, Defence, Troops, Resources or Noble), so their buffs reach as many of your villages as possible, as tables on the relics page or drawn on the map. It counts each relic\'s range, stacks buffs only on the exact same stat and caps each stat at 20% per village.',
     where: 'Relics page (Inventory tab), or the map.',
-    effect: 'Reads the relics page and your village list (one request) and shows a plan. On a change\'s link, it opens the game\'s own confirmation to equip or remove one relic; nothing changes until you confirm.',
+    effect: 'Reads the relics page, your relic slots and your village list (two requests) and shows a plan. On a change\'s link, it opens the game\'s own confirmation to equip or remove one relic; nothing changes until you confirm.',
     risk: 'changes',
     stage: 'alpha',
     steps: [

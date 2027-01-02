@@ -9,14 +9,25 @@ export const SCORINGS = [
 ];
 
 const EPSILON = 1e-9;
+// Balanced: how fast an item's value in one village levels off (1 would be a straight line).
+export const BALANCE_POWER = 0.65;
 
 // The most an item could reach: every stat at the cap in every target village.
 export function itemMaximum(item, targetCount) {
   return RELIC_STAT_CAP * item.statIds.length * targetCount;
 }
 
+// What an item's capped % in one village counts for. Balanced gives diminishing returns per village
+// (`maximum` × (value / maximum)^0.65, where maximum is the item's cap in one village), so the first few %
+// in a village count for more than topping up a village already near the cap. The others count it as it is.
+export function itemUtility(value, maximum, scoring) {
+  if (scoring !== 'balanced') return value;
+  return maximum > 0 && value > 0 ? maximum * (value / maximum) ** BALANCE_POWER : 0;
+}
+
 // A score is a list of numbers compared from the first: higher is better.
 // balanced: the items' fractions from lowest to highest (lift the weakest first), then in priority order.
+//   Its coverage is summed through itemUtility village by village, so it is at most itemMaximum too.
 // weights: the weighted sum of coverage.
 // strict: coverage in priority order.
 export function scoreVector(coverage, items, targetCount, scoring) {

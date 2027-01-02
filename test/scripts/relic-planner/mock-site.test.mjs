@@ -6,6 +6,15 @@ import { mountRelicPlannerMock } from '../../../test-site/relic-planner-mock.mjs
 
 const fixture = await readFile(new URL('../../fixtures/relic-planner/relic_inventory.html', import.meta.url), 'utf8');
 
+// Waits until the planner's status line says the plan is done (requests are spaced 300 ms apart).
+async function planned(document) {
+  for (let waited = 0; waited < 3000; waited += 25) {
+    if (/Nothing was changed/.test(document.querySelector('[data-status]')?.textContent ?? '')) return;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  assert.fail(`The plan did not finish: ${document.querySelector('[data-status]')?.textContent}`);
+}
+
 function open(url = 'http://127.0.0.1:8000/test-site/relic-planner-test.html') {
   const window = new Window({ url });
   window.document.body.innerHTML = '<div id="mock-page"></div>';
@@ -23,9 +32,10 @@ test('runs the planner on the saved inventory without contacting the game', asyn
   const panel = window.document.getElementById('relic-planner');
   assert.ok(panel);
   panel.querySelector('[data-plan]').click();
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await planned(window.document);
   assert.ok(panel.querySelectorAll('[data-plan-table] tr[data-relic]').length > 0);
-  assert.deepEqual(mock.requests.map((request) => [request.method, request.body]), [['POST', 'group_id=0']]);
+  assert.deepEqual(mock.requests.map((request) => [request.method, request.url.includes('mode=overview') || request.body]), [['GET', true], ['POST', 'group_id=0']]);
+  assert.match(panel.querySelector('[data-summary]').textContent, /10 in all\./, 'the 2 locked slots of the fake game are not counted');
 });
 
 test('every village holding a relic in the saved page is in the made-up village list', () => {
@@ -49,7 +59,7 @@ test('Open ↗ then Run Relic Planner makes the change through confirmation boxe
   const document = window.document;
   document.getElementById('mock-run').click();
   document.querySelector('[data-plan]').click();
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await planned(window.document);
   // All 10 slots are in use: the relics under Remove first come off first, one click and one confirmation each.
   const removals = [...document.querySelectorAll('[data-removed] a[data-open-relics]')];
   assert.ok(removals.length > 0);
@@ -101,9 +111,8 @@ test('the mock map fetches the saved relics page from the fake game and draws th
   assert.ok(document.querySelectorAll('#map .mock-map-village').length > 0, 'villages are on the mock map');
   document.getElementById('mock-run').click();
   document.querySelector('[data-plan]').click();
-  // The two requests are spaced 300 ms apart.
-  await new Promise((resolve) => setTimeout(resolve, 450));
-  assert.deepEqual(mock.requests.map((request) => request.method), ['GET', 'POST']);
+  await planned(document);
+  assert.deepEqual(mock.requests.map((request) => request.method), ['GET', 'GET', 'POST']);
   assert.ok(document.querySelectorAll('[data-legend] li').length > 0);
   assert.ok(document.querySelectorAll('#map canvas.tw-overlay-relic-planner').length > 0);
   document.querySelector('[data-move="5,0"]').click();
@@ -121,7 +130,7 @@ test('Open ↗ on the mock map goes to the mock relics page of that village, wit
   const document = window.document;
   document.getElementById('mock-run').click();
   document.querySelector('[data-plan]').click();
-  await new Promise((resolve) => setTimeout(resolve, 450));
+  await planned(document);
   const link = document.querySelector('a[data-open-relics]');
   link.click();
   const url = new URL(link.href);

@@ -67,7 +67,7 @@ export function renderMapLegend(plan, marks, { location, extraWarnings = [] }) {
   const greys = marks.length - planned.length;
   return `
     ${warnings.length ? `<ul class="rp-warnings" data-warnings>${warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join('')}</ul>` : ''}
-    <p data-summary>Target villages: <strong>${plan.summary.targets}</strong>. With a buff for this goal: <strong>${plan.summary.before.covered}</strong> now, <strong>${plan.summary.after.covered}</strong> with this plan.</p>
+    <p data-summary>Target villages: <strong>${plan.summary.targets}</strong>. With a buff for this goal: <strong>${plan.summary.before.covered}</strong> now, <strong>${plan.summary.after.covered}</strong> with this plan. Relic slots: ${plan.slots.fixed} staying put, ${plan.slots.planned} planned, ${plan.slots.max} in all.</p>
     ${removed ? `<h4>Remove first</h4><ul data-removed>${removed}</ul>` : ''}
     ${items ? `<h4>On the map</h4><ol class="rp-legend" data-legend>${items}</ol>` : '<p data-empty>No relic placement improves this goal.</p>'}
     <p class="rp-note">Shaded fields are each relic's range; darker where ranges overlap.${greys ? ` Grey: ${greys} relics staying put.` : ''} ⌖ centres the map on a village. For the full tables, run the script on the relics page.</p>`;

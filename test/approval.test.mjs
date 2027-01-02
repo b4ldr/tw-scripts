@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SCRIPTS } from '../site/landing.mjs';
 import { APPROVALS_FILE, approvalMarker, compareVersions, stableIndex, writeStableIndex, htmlToText, markApproved, parseApprovalRef, pendingScripts, prepareSubmissions, readApprovals, releaseTag, stablePath, submissionText } from '../scripts/approval.mjs';
-import { readVersions } from '../scripts/versions.mjs';
+import { isReleaseCandidate, readVersions, releaseVersion } from '../scripts/versions.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const script = { id: 'x', name: 'Script X', path: 'js/scripts/x/x.js', summary: 'Does X.', where: 'Anywhere.', effect: 'Reads only.', risk: 'safe', steps: ['Click <strong>Run</strong> &amp; wait.', 'Done.'] };
@@ -21,7 +21,7 @@ test('approvals.json names only published scripts, each with a version no newer 
   const approvals = await readApprovals(root);
   const versions = await readVersions(root);
   const ids = SCRIPTS.map((entry) => entry.id);
-  const parts = (version) => version.split('.').map(Number);
+  const parts = (version) => releaseVersion(version).split('.').map(Number);
   for (const [id, record] of Object.entries(approvals)) {
     assert.ok(ids.includes(id), `${APPROVALS_FILE}: unknown script ${id}`);
     assert.match(record.version, /^\d+\.\d+\.\d+$/);
@@ -37,6 +37,8 @@ test('a script is pending until its current version is approved', () => {
   assert.deepEqual(pendingScripts([script, y], versions, {}).map((item) => item.script.id), ['x', 'y']);
   const pending = pendingScripts([script, y], versions, { x: { version: '1.0.0' }, y: { version: '2.0.0' } });
   assert.deepEqual(pending, [{ script, version: '1.0.1', approved: { version: '1.0.0' } }]);
+  const candidates = { 'scripts/x': { version: '1.0.2_rc1' }, 'scripts/y': { version: '2.0.0' } };
+  assert.deepEqual(pendingScripts([script, y], candidates, {}).map((item) => item.script.id), ['y'], 'a release candidate is never pending');
 });
 
 test('parses approval refs and rejects anything else', () => {
@@ -92,10 +94,17 @@ test('writes the built file and the submission for each pending script', async (
   assert.match(await readFile(join(output, 'summary.md'), 'utf8'), /^# Scripts\n/);
 });
 
-test('writes only the scripts asked for, approved or not', async (context) => {
+test('writes only the scripts asked for, approved or not, and refuses release candidates', async (context) => {
   const output = await directory(context);
-  const list = await prepareSubmissions(root, { ids: ['relic-planner'], outputDirectory: output });
-  assert.deepEqual(list.map((item) => [item.id, item.tag]), [['relic-planner', releaseTag('relic-planner', (await readVersions(root))['scripts/relic-planner'].version)]]);
+  const versions = await readVersions(root);
+  const version = (id) => versions[`scripts/${id}`].version;
+  const released = SCRIPTS.find(({ id }) => !isReleaseCandidate(version(id)));
+  const candidate = SCRIPTS.find(({ id }) => isReleaseCandidate(version(id)));
+  if (released) {
+    const list = await prepareSubmissions(root, { ids: [released.id], outputDirectory: output });
+    assert.deepEqual(list.map((item) => [item.id, item.tag]), [[released.id, releaseTag(released.id, version(released.id))]]);
+  }
+  if (candidate) await assert.rejects(prepareSubmissions(root, { ids: [candidate.id], outputDirectory: output }), /a release candidate\. Release it first: npm run bump -- --release/);
   await assert.rejects(prepareSubmissions(root, { ids: ['nope'], outputDirectory: output }), /Unknown script: nope/);
 });
 

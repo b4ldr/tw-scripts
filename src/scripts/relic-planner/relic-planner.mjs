@@ -9,7 +9,7 @@ import { notifyTribalWarsUI } from '../../shared/tribal-wars-ui.mjs';
 import { activeGroupId, ALL_GROUP_ID } from '../../shared/village-groups.mjs';
 import { applyRelicChange } from './apply-change.mjs';
 import { renderComparison } from './compare.mjs';
-import { createVillageLoader, fetchRelicsPage, readRelicsPage, targetsFromCoordinates, targetsFromGroup } from './load-data.mjs';
+import { createVillageLoader, fetchRelicSlots, fetchRelicsPage, readRelicsPage, targetsFromCoordinates, targetsFromGroup } from './load-data.mjs';
 import { resolveGoal } from './goals.mjs';
 import { drawMarks, mapMarks, renderMapLegend } from './map-view.mjs';
 import { createSettingsStore, mountPlannerPanel } from './planner-panel.mjs';
@@ -18,12 +18,15 @@ import { renderPlan } from './table-view.mjs';
 
 // The planner panel and its Plan run, shared by both views. `loadRelics` gives { relics, catalogue }
 // (from the page itself, or one GET on the map); `show(plan, extraWarnings)` returns the results HTML.
-// Requests: your village list (POST load_villages_from_group, group 0) on the first Plan, and the group
-// active in the game (game_data.group_id) in Active group mode; each once per run. Hosts can be any of
-// your villages.
+// Requests: your relic slots (GET of the relics Overview tab) and your village list (POST
+// load_villages_from_group, group 0) on the first Plan, and the group active in the game
+// (game_data.group_id) in Active group mode; each once per run. Hosts can be any of your villages.
 function mountPlanner({ window, document, send, storage, gameData, now, open, anchor, catalogue, loadRelics, show }) {
   const waitForSlot = createRequestThrottle({ intervalMs: 300, wait: (ms) => new Promise((resolve) => window.setTimeout(resolve, ms)), now });
   const villageLoader = createVillageLoader({ send, document, villageId: gameData.village?.id, waitForSlot });
+  let slotsLoaded = null;
+  // Lets the browser draw and handle clicks between the planner's batches of work.
+  const pause = () => new Promise((resolve) => window.setTimeout(resolve, 0));
   const units = Array.isArray(gameData.units) ? gameData.units : [];
   const mounted = mountPlannerPanel({
     document,
@@ -31,13 +34,15 @@ function mountPlanner({ window, document, send, storage, gameData, now, open, an
     catalogue,
     units,
     settingsStore: createSettingsStore(storage, getWorld(window)),
-    async onPlan(settings) {
+    async onPlan(settings, report = () => {}) {
       const { relics, catalogue: stats } = await loadRelics(waitForSlot);
+      slotsLoaded ??= fetchRelicSlots({ send, document, location: window.location, waitForSlot });
+      const { slots: maxSlots, warning: slotWarning } = await slotsLoaded;
       // The goal's items with the saved order, switches and weights, matched to the loaded stat list
       // (on the map the panel was drawn before the stat list was known).
       const { items, warnings: goalWarnings } = resolveGoal(settings.goal, { catalogue: stats, units, saved: settings.goals?.[settings.goal] ?? {} });
       const villages = await villageLoader.allVillages();
-      const extraWarnings = [...goalWarnings];
+      const extraWarnings = [...goalWarnings, ...(slotWarning ? [slotWarning] : [])];
       let targets = villages;
       if (settings.mode === 'group') {
         const groupId = activeGroupId(gameData);
@@ -52,10 +57,13 @@ function mountPlanner({ window, document, send, storage, gameData, now, open, an
         targets = result.targets;
         if (result.notYours.length) extraWarnings.push(`Not your villages, ignored: ${result.notYours.join(', ')}.`);
       }
-      const planWith = (strategy) => planRelics({ relics, catalogue: stats, villages, targets, items, strategy, scoring: settings.scoring, keepEquipped: settings.keepEquipped });
-      const plan = planWith(settings.strategy);
+      const planWith = (strategy, onProgress) => planRelics({ relics, catalogue: stats, villages, targets, items, strategy, scoring: settings.scoring, keepEquipped: settings.keepEquipped, maxSlots, pause, now, onProgress });
+      const plan = await planWith(settings.strategy, (text) => report(`Planning… ${text}`));
       // For Debug (hidden until ticked): every strategy with the same settings. Calculation only, no requests.
-      const plans = STRATEGIES.map(({ id }) => ({ strategy: id, plan: id === settings.strategy ? plan : planWith(id) }));
+      const plans = [];
+      for (const { id, label } of STRATEGIES) {
+        plans.push({ strategy: id, plan: id === settings.strategy ? plan : await planWith(id, () => report(`Comparing strategies… ${label}`)) });
+      }
       return show(plan, extraWarnings) + renderComparison(plans, settings.strategy);
     },
   });

@@ -1,7 +1,9 @@
 name: Release
 
-# Runs on every push to main that changes versions.json (a version bump), and by hand (Actions → Release →
-# Run workflow). For each script whose current version on main has no release yet (or, by hand, only those named), creates the tag and GitHub Release <id>-v<version> with the built file,
+# Runs on every push to main that changes versions.json (a bump or a release), and by hand (Actions → Release →
+# Run workflow). For each script whose current version on main is a release (x.y.z, not a release candidate
+# x.y.z_rcN: those are only on the bleeding-edge js/ links) and has no release yet (or, by hand, only those
+# named), creates the tag and GitHub Release <id>-v<version> with the built file,
 # opens its approval issue (closing the issue of an older release of that script), then redeploys Pages so
 # the file is served at stable/<id>/<id>-<version>.js. See APPROVAL.md.
 on:

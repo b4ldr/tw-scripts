@@ -25,7 +25,16 @@ For example, for players: `javascript:$.getScript('https://b4ldr.github.io/tw-sc
 
 ## Making a release
 
-Releases are automatic: every push to `main` that changes `versions.json` (that is, a merged version bump) runs the **Release** workflow, which releases each script whose current version has no release yet. Scripts whose version did not change are skipped.
+A change gets a **release candidate** version, `x.y.z_rcN` (`npm run bump`: 0.1.17 → 0.1.18_rc1, the next change 0.1.18_rc2). Candidates are never released: once merged they are only on the bleeding-edge link (`js/scripts/<id>/<id>.js`), which is where you test them in the game.
+
+To release, once a candidate works, turn it into a release on a branch and merge that pull request:
+
+```sh
+npm run bump -- --release relic-planner      # 0.1.18_rc2 -> 0.1.18 (several: relic-planner,farm-shaper)
+npm run bump -- --release                    # every script (and the shared bundle) at a candidate
+```
+
+It changes only the version, never the code: it refuses if the sources changed since the last bump, so the release is exactly the candidate you tested. Every push to `main` that changes `versions.json` runs the **Release** workflow, which releases each script at an `x.y.z` version that has no release yet. Candidates, and scripts whose version did not change, are skipped.
 
 To run it by hand, for example after a failed run, use **Actions → Release → Run workflow** on `main`. Leave **Script ids** empty for every script with an unreleased version, or name some, for example `farm-shaper,relic-planner`. From a terminal: `gh workflow run release.yml -f scripts=farm-shaper`.
 
@@ -36,7 +45,7 @@ For each script, the workflow:
 3. opens an issue `Approve <Script> <version>`, labelled `script-approval`, with the text to submit: name, version, stable script URL and quickbar code, source link at the tag, description, where it runs, whether it changes game state, how to use it, and the commits since the last approved version. It closes the issue of any older release of the same script as superseded.
 4. redeploys Pages, which adds every release under `stable/`.
 
-A version is released once: running the workflow again skips scripts whose current version already has a release. To release a change, bump its version first (`npm run bump`, merged to `main` as usual).
+A version is released once: running the workflow again skips scripts whose current version already has a release, or is a candidate. To release a change: `npm run bump`, merge and test the candidate, then `npm run bump -- --release <id>` and merge that.
 
 ## Submitting it (unverified)
 
@@ -62,7 +71,7 @@ According to [InnoGames support](https://support.innogames.com/kb/TribalWars/en_
 ```sh
 npm run approval                                  # writes _approval/ (gitignored) for each script whose version is not approved
 npm run approval -- farm-shaper,relic-planner     # the same for the scripts named
-npm run approval -- --list                        # <id> <version> <tag> for every script
+npm run approval -- --list                        # <id> <version> <tag> for every script at a release version (not a candidate)
 npm run approval -- --mark farm-shaper            # records farm-shaper's current version, at HEAD, as approved
 npm run approval -- --mark farm-shaper@0.5.5@abc1234,relic-planner   # a given version and commit; several at once
 ```

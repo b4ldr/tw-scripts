@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
-import { extractJsonArrayAfter, isRelicsPage, parseRelicInventory, readRelicStatCatalogue, relicBuffs, relicState, statTemplate, statValue } from '../../src/shared/relics.mjs';
+import { extractJsonArrayAfter, isRelicsPage, parseRelicInventory, readRelicSlots, readRelicStatCatalogue, relicBuffs, relicState, statTemplate, statValue } from '../../src/shared/relics.mjs';
 
 const html = await readFile(new URL('../fixtures/relic-planner/relic_inventory.html', import.meta.url), 'utf8');
 
@@ -99,4 +99,13 @@ test('the Inventory tab is the relics page', () => {
   assert.equal(isRelicsPage(at('?screen=relic_system&mode=inventory')), true);
   assert.equal(isRelicsPage(at('?screen=relic_system&mode=overview')), false);
   assert.equal(isRelicsPage(at('?screen=map')), false);
+});
+
+test('reads your relic slots from the Overview tab, leaving out locked ones', async () => {
+  const overview = await readFile(new URL('../fixtures/relic-planner/relic_overview.html', import.meta.url), 'utf8');
+  assert.equal(readRelicSlots(page(overview)), 10, 'the saved page: 10 slots, all used');
+  const slot = (kind) => `<div class="relic-slot${kind}"></div>`;
+  assert.equal(readRelicSlots(page(`<div id="relic_slots">${slot(' used')}${slot('')}${slot(' locked')}${slot(' locked')}</div>`)), 2, 'used and empty slots count, locked ones do not');
+  assert.equal(readRelicSlots(page('<div id="relic_slots"></div>')), null, 'no slots: unknown');
+  assert.equal(readRelicSlots(page(html)), null, 'the Inventory tab has no slots');
 });
