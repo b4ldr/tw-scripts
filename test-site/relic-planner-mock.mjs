@@ -91,8 +91,20 @@ function mockGameRelics(window, rawRelics, { requests, onChange }) {
 
 const MOCK_UNITS = ['spear', 'sword', 'axe', 'spy', 'light', 'heavy', 'ram', 'catapult', 'knight', 'snob', 'militia'];
 
+// The relics Overview tab's slots, as the game lays them out: `unlocked` slots (the first `used` of them
+// hold a relic) and `locked` ones not yet unlocked. The `locked` class is unverified in a live game.
+export function overviewMarkup({ unlocked = 10, used = unlocked, locked = 0 } = {}) {
+  const slot = (kind) => `<div class="relic-slot${kind ? ` ${kind}` : ''}"><div class="description-container"></div></div>`;
+  const slots = [
+    ...Array.from({ length: unlocked }, (_, index) => slot(index < used ? 'used' : '')),
+    ...Array.from({ length: locked }, () => slot('locked')),
+  ];
+  return `<div id="page_relic_overview"><h2>Relics</h2><div id="relic_slots">${slots.join('')}</div></div>`;
+}
+
 // The fake game server: your villages by group (group 0 is every village; the mock's active group,
-// 26642, holds every third one) and, for the map, the saved relics page.
+// 26642, holds every third one), the relics Overview tab (10 slots and 2 locked) and, for the map, the
+// saved relics page.
 function mockSend({ villages, requests, fixture = null }) {
   return async (url, options = {}) => {
     requests.push({ url: String(url), method: options.method ?? 'GET', body: String(options.body ?? '') });
@@ -100,6 +112,7 @@ function mockSend({ villages, requests, fixture = null }) {
       const groupId = new URLSearchParams(String(options.body ?? '')).get('group_id') ?? '0';
       return { ok: true, status: 200, json: async () => groupResponse(groupId === '0' ? villages : villages.filter((village, index) => index % 3 === 0), groupId) };
     }
+    if (String(url).includes('mode=overview')) return { ok: true, status: 200, text: async () => overviewMarkup({ unlocked: 10, locked: 2 }) };
     if (fixture && String(url).includes('screen=relic_system')) return { ok: true, status: 200, text: async () => fixture };
     return { ok: false, status: 404, json: async () => ({}), text: async () => '' };
   };
@@ -230,7 +243,7 @@ export function mountRelicPlannerMock(window, { fixture }) {
   root.innerHTML = `
     <section class="mock-tools">
       <h2>Relics: Inventory</h2>
-      <p>A saved inventory of ${relics.length} relics, and ${villages.length} made-up villages (every village holding a relic, plus more around them). The active group holds every third village, for <strong>Active group</strong>. <strong>Run Relic Planner</strong> stands in for your quickbar link.</p>
+      <p>A saved inventory of ${relics.length} relics, and ${villages.length} made-up villages (every village holding a relic, plus more around them). The active group holds every third village, for <strong>Active group</strong>. The fake game has 10 relic slots and 2 locked ones. <strong>Run Relic Planner</strong> stands in for your quickbar link.</p>
       <p>An <strong>Open ↗</strong> link switches this page to that village (in the game it opens a new tab). Then <strong>Run Relic Planner</strong> again opens the confirmation for the change.</p>
       <p><button type="button" class="mock-run" id="mock-run">Run Relic Planner</button> Current village: <strong id="mock-village"></strong></p>
       <p id="mock-message" role="status"></p>

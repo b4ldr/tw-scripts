@@ -19,6 +19,7 @@ const plan = {
   ],
   removed: [{ relic: relic(5, 'polished', 2), host: host(14, 490, 490) }],
   summary: { targets: 20, before: { covered: 3 }, after: { covered: 9 } },
+  slots: { max: 8, fixed: 1, planned: 2 },
 };
 
 test('numbers the planned relics in their quality colour and greys the relics staying put; inactive ones are left out', () => {
@@ -56,4 +57,5 @@ test('the legend lists each change with a button to centre the map and an Open â
   assert.equal(items[1].querySelector('a[data-open-relics]'), null, 'nothing to do for Keep');
   assert.equal(new URL(window.document.querySelector('[data-removed] a[data-open-relics]').href).hash, '#tw-relic=remove:5:14');
   assert.match(window.document.querySelector('.rp-note').textContent, /Grey: 1 relics staying put/);
+  assert.match(window.document.querySelector('[data-summary]').textContent, /Relic slots: 1 staying put, 2 planned, 8 in all\./);
 });

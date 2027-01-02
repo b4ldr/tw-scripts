@@ -5,8 +5,9 @@ import { isGameScreen } from './game-page.mjs';
 // Confirmed on en158 and en159 (test/fixtures/relic-planner/relic_inventory.html). See docs/tw-api.md.
 export const RELICS_SCREEN = 'relic_system';
 export const RELICS_MODE = 'inventory';
+export const RELICS_OVERVIEW_MODE = 'overview';
 export const RELIC_STAT_CAP = 20;
-// The game unlocks more slots as you gain villages; a static 10 for now.
+// The game unlocks more slots as you gain villages (readRelicSlots reads them); 10 when they can't be read.
 export const MAX_RELIC_VILLAGES = 10;
 const INIT_MARKER = 'RelicSystem.Inventory.init(';
 
@@ -75,6 +76,15 @@ export function parseRelicInventory(source) {
     if (json) return JSON.parse(json).map(normaliseRelic);
   }
   throw new Error('The relic inventory was not found on this page. Open the relics page, Inventory tab.');
+}
+
+// The number of relic slots you have: the Overview tab's slots (`#relic_slots .relic-slot`, "used" when a
+// relic is in it), leaving out locked ones. Null when the page has no slots. Confirmed on en158 with 10 slots,
+// all used; the `locked` class of a slot not yet unlocked is unverified in a live game.
+export function readRelicSlots(document) {
+  const slots = [...document.querySelectorAll('#relic_slots .relic-slot')];
+  if (slots.length === 0) return null;
+  return slots.filter((slot) => !slot.classList.contains('locked')).length;
 }
 
 // The world's stat list: the filter's `s:<id>` options, for example s:3 → "Axeman: +x% offense and defense power".

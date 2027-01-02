@@ -5,14 +5,18 @@ import { Window } from 'happy-dom';
 import { mountRelicPlanner, runRelicPlanner } from '../../../src/scripts/relic-planner/relic-planner.mjs';
 import { targetsFromCoordinates } from '../../../src/scripts/relic-planner/load-data.mjs';
 import { parseRelicInventory } from '../../../src/shared/relics.mjs';
-import { groupResponse, mockVillages } from '../../../test-site/relic-planner-mock.mjs';
+import { groupResponse, mockVillages, overviewMarkup } from '../../../test-site/relic-planner-mock.mjs';
 
 const fixture = await readFile(new URL('../../fixtures/relic-planner/relic_inventory.html', import.meta.url), 'utf8');
+const overviewFixture = await readFile(new URL('../../fixtures/relic-planner/relic_overview.html', import.meta.url), 'utf8');
 const relics = parseRelicInventory(fixture);
 const villages = mockVillages(relics);
 const URL_RELICS = 'https://en158.example/game.php?village=1234&screen=relic_system&mode=inventory';
 
-function open({ url = URL_RELICS, storage = null } = {}) {
+// The relics Overview tab's HTML; the saved page has 10 slots.
+const overviewResponse = (html = overviewFixture) => ({ ok: true, text: async () => html });
+
+function open({ url = URL_RELICS, storage = null, overview = overviewFixture } = {}) {
   const window = new Window({ url });
   window.document.write(fixture);
   if (storage) for (const [key, value] of Object.entries(storage)) window.localStorage.setItem(key, value);
@@ -20,24 +24,29 @@ function open({ url = URL_RELICS, storage = null } = {}) {
   const requests = [];
   const send = async (requestUrl, options) => {
     requests.push({ url: requestUrl, method: options.method, body: String(options.body) });
+    if (String(requestUrl).includes('mode=overview')) return overview === null ? { ok: false, status: 500 } : overviewResponse(overview);
     return { ok: true, json: async () => groupResponse(villages) };
   };
   return { window, requests, send };
 }
 
+const posts = (requests) => requests.filter((request) => request.method === 'POST');
+
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-test('plans from the relics page and shows the table, with one request for your villages', async () => {
+test('plans from the relics page and shows the table, with one request for your slots and one for your villages', async () => {
   const { window, requests, send } = open();
   const panel = mountRelicPlanner({ window, send });
   const document = window.document;
   assert.ok(document.getElementById('relic-planner'));
   assert.deepEqual([...document.querySelectorAll('[data-priority] li')].map((li) => li.dataset.item), ['axe', 'light', 'ram', 'catapult']);
   await panel.plan();
-  assert.equal(requests.length, 1);
-  assert.equal(requests[0].method, 'POST');
-  assert.equal(requests[0].url, '/game.php?village=1234&screen=groups&ajax=load_villages_from_group');
-  assert.equal(requests[0].body, 'group_id=0');
+  assert.deepEqual(requests.map((request) => [request.method, request.url]), [
+    ['GET', 'https://en158.example/game.php?village=1234&mode=overview&screen=relic_system'],
+    ['POST', '/game.php?village=1234&screen=groups&ajax=load_villages_from_group'],
+  ]);
+  assert.equal(requests[1].body, 'group_id=0');
+  assert.match(document.querySelector('[data-summary]').textContent, /10 in all\./, 'the saved Overview tab has 10 slots');
   assert.match(document.querySelector('[data-status]').textContent, /Nothing was changed in the game/);
   assert.equal(document.querySelector('[data-keep]').checked, false, 'Keep equipped relics is off by default');
   const rows = document.querySelectorAll('[data-plan-table] tr[data-relic]');
@@ -89,7 +98,7 @@ test('plans from the relics page and shows the table, with one request for your 
   await panel.plan();
   assert.ok(document.querySelector('[data-empty]'));
   assert.ok(document.querySelector('[data-fixed] summary').textContent.includes('Staying put: 24'), '10 kept and 14 inactive');
-  assert.equal(requests.length, 1, 'the village list is loaded once per run');
+  assert.equal(requests.length, 2, 'the slots and the village list are loaded once per run');
 });
 
 test('reorders, switches off and weights items, and saves the choices per world', async () => {
@@ -218,10 +227,10 @@ test('Active group plans for the group active in the game, with relics placed in
   mode.value = 'group';
   mode.dispatchEvent(new window.Event('change'));
   await panel.plan();
-  assert.deepEqual(requests.map((request) => request.body).sort(), ['group_id=0', 'group_id=26642']);
+  assert.deepEqual(posts(requests).map((request) => request.body).sort(), ['group_id=0', 'group_id=26642']);
   assert.match(document.querySelector('[data-summary]').textContent, new RegExp(`Target villages: ${inGroup.length}\\.`));
   await panel.plan();
-  assert.equal(requests.length, 2, 'each group is loaded once per run');
+  assert.equal(posts(requests).length, 2, 'each group is loaded once per run');
 });
 
 test('Active group with no group active plans for all villages and says so', async () => {
@@ -231,7 +240,7 @@ test('Active group with no group active plans for all villages and says so', asy
   mode.value = 'group';
   mode.dispatchEvent(new window.Event('change'));
   await panel.plan();
-  assert.equal(requests.length, 1);
+  assert.equal(posts(requests).length, 1);
   assert.match(window.document.querySelector('[data-warnings]').textContent, /No group is active in the game/);
   assert.match(window.document.querySelector('[data-summary]').textContent, new RegExp(`Target villages: ${villages.length}\\.`));
 });
@@ -248,6 +257,7 @@ test('on the map it fetches the relics page once, draws the plan and centres the
   const requests = [];
   const send = async (url, options) => {
     requests.push(`${options.method} ${url}`);
+    if (String(url).includes('mode=overview')) return overviewResponse();
     if (String(url).includes('screen=relic_system')) return { ok: true, text: async () => fixture };
     return { ok: true, json: async () => groupResponse(villages) };
   };
@@ -256,8 +266,10 @@ test('on the map it fetches the relics page once, draws the plan and centres the
   await panel.plan();
   assert.deepEqual(requests, [
     'GET https://en158.example/game.php?village=1234&mode=inventory&screen=relic_system',
+    'GET https://en158.example/game.php?village=1234&mode=overview&screen=relic_system',
     'POST /game.php?village=1234&screen=groups&ajax=load_villages_from_group',
   ]);
+  assert.match(window.document.querySelector('[data-summary]').textContent, /10 in all\./);
   const items = [...window.document.querySelectorAll('[data-legend] li')];
   assert.ok(items.length > 0 && items.length <= 10);
   assert.ok(window.document.querySelectorAll('#map canvas.tw-overlay-relic-planner').length > 0, 'each sector gets the overlay');
@@ -266,7 +278,7 @@ test('on the map it fetches the relics page once, draws the plan and centres the
   assert.deepEqual(map.center(), { x, y });
   assert.ok(drawn.length > 0, 'numbers are drawn on the map');
   await panel.plan();
-  assert.equal(requests.length, 2, 'the relics page and the village list are loaded once per run');
+  assert.equal(requests.length, 3, 'the relics page, the slots and the village list are loaded once per run');
   assert.equal(window.document.querySelectorAll('[data-compare] tr').length, 5, 'Debug compares now and the three strategies');
 });
 
@@ -276,4 +288,36 @@ test('the quickbar link on the map shows the map view', () => {
   window.game_data = { world: 'en158', village: { id: 1234 }, units: [] };
   window.TWMap = { mapHandler: { spawnSector() {} }, map: { pixelByCoord: () => [0, 0], sectorSize: 5 } };
   assert.ok(runRelicPlanner(window).panel);
+});
+
+test('plans for the slots you have: two more slots, up to two more relics', async () => {
+  const { window, send } = open({ overview: overviewMarkup({ unlocked: 12, used: 10, locked: 3 }) });
+  const panel = mountRelicPlanner({ window, send });
+  await panel.plan();
+  const [, fixed, planned, max] = window.document.querySelector('[data-summary]').textContent.match(/Relic slots: (\d+) staying put, (\d+) planned, (\d+) in all\./).map(Number);
+  assert.equal(max, 12, 'locked slots are not counted');
+  assert.ok(fixed + planned <= 12);
+  assert.ok(fixed + planned > 10, 'the two free slots are used');
+  assert.equal(window.document.querySelector('[data-warnings]')?.textContent.includes('slots are assumed') ?? false, false);
+});
+
+test('if the Overview tab can\'t be loaded it plans for 10 slots and says so', async () => {
+  const { window, send } = open({ overview: null });
+  const panel = mountRelicPlanner({ window, send });
+  await panel.plan();
+  assert.match(window.document.querySelector('[data-warnings]').textContent, /could not be loaded \(HTTP 500\), so 10 relic slots are assumed/);
+  assert.match(window.document.querySelector('[data-summary]').textContent, /10 in all\./);
+});
+
+test('shows its progress while planning', async () => {
+  const { window, send } = open();
+  const panel = mountRelicPlanner({ window, send });
+  const status = window.document.querySelector('[data-status]');
+  const seen = new Set();
+  new window.MutationObserver(() => seen.add(status.textContent)).observe(status, { childList: true, characterData: true, subtree: true });
+  await panel.plan();
+  await settle();
+  assert.ok([...seen].some((text) => /^Planning… (relic \d+ of \d+|trying swaps, round \d+)$/.test(text)), [...seen].join(' | '));
+  assert.ok([...seen].some((text) => text.startsWith('Comparing strategies…')), 'then the other strategies for Debug');
+  assert.match(status.textContent, /Nothing was changed in the game/);
 });
