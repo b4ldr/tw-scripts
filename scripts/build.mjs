@@ -2,7 +2,7 @@ import { cp, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
-import { readVersions } from './versions.mjs';
+import { NOTICE, readVersions } from './versions.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -34,7 +34,7 @@ function versionOf(versions, name) {
 }
 
 // The first line is read by the landing page and test/build.test.mjs; keep it first.
-const banner = (version) => ({ js: [`// Version: ${version}`, '// Copyright (c) 2026, John Bond. SPDX-License-Identifier: BSD-3-Clause', '// Source: https://github.com/b4ldr/tw-scripts'].join('\n') });
+const banner = (version) => ({ js: [`// Version: ${version}`, ...NOTICE].join('\n') });
 
 // Everything GitHub Pages serves is assembled here; it is build output and is not committed.
 export const defaultSiteDirectory = '_site';
